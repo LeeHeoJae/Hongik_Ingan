@@ -3,9 +3,16 @@ import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/seat/domain/seat.dart';
 
 class SeatCard extends StatelessWidget {
-  const SeatCard({super.key, required this.seat});
+  const SeatCard({
+    super.key,
+    required this.seat,
+    this.changeLabel,
+    this.onHistory,
+  });
 
   final Seat seat;
+  final String? changeLabel;
+  final VoidCallback? onHistory;
 
   @override
   Widget build(BuildContext context) {
@@ -91,6 +98,10 @@ class SeatCard extends StatelessWidget {
               Text('전체 ${seat.totalSeats}석', style: _metaStyle(context)),
             ],
           ),
+          if (changeLabel != null) ...[
+            const SizedBox(height: 4),
+            Text(changeLabel!, style: _metaStyle(context)),
+          ],
           const SizedBox(height: 8),
           _AnimatedSeatProgress(
             value: usageValue,
@@ -103,6 +114,16 @@ class SeatCard extends StatelessWidget {
             '사용률 ${_formatRate(seat.usageRate)}',
             style: _metaStyle(context),
           ),
+          if (onHistory != null)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: onHistory,
+                iconAlignment: IconAlignment.end,
+                icon: const Icon(Icons.chevron_right_rounded, size: 16),
+                label: const Text('추이 보기'),
+              ),
+            ),
         ],
       ),
     );

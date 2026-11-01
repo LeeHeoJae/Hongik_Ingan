@@ -1,0 +1,9 @@
+FROM node:24-alpine
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+COPY server/seat_collector.js ./server/seat_collector.js
+COPY migrations/003_seat_history.sql ./migrations/003_seat_history.sql
+COPY scripts/migrate-seat-history.js ./scripts/migrate-seat-history.js
+USER node
+CMD ["node", "server/seat_collector.js"]

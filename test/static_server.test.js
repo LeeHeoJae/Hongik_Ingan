@@ -20,6 +20,7 @@ function server({ statError, readError, missingIndex = false, vanishedAsset = fa
   const error = (code) => Object.assign(new Error('File unavailable'), { code });
   let route;
   let proxyCalls = 0;
+  let seatHistoryCalls = 0;
   const context = {
     URL,
     __dirname: path.resolve('server'),
@@ -30,6 +31,7 @@ function server({ statError, readError, missingIndex = false, vanishedAsset = fa
       if (name === '../api/proxy') return () => proxyCalls++;
       if (name === './meal_vote_handler') return { createHandler: () => () => {} };
       if (name === './meal_choice_handler') return { createHandler: () => () => {} };
+      if (name === './seat_history_handler') return { createHandler: () => () => seatHistoryCalls++ };
       if (name === 'http') return {
         createServer(handler) {
           route = handler;
@@ -55,7 +57,9 @@ function server({ statError, readError, missingIndex = false, vanishedAsset = fa
   vm.runInNewContext(source, context);
   return {
     get proxyCalls() { return proxyCalls; },
+    get seatHistoryCalls() { return seatHistoryCalls; },
     proxy() { route({ url: '/api/proxy?url=target' }, {}); },
+    seatHistory() { route({ url: '/api/seat-history?location=tBuilding' }, {}); },
     async request(url) {
       const headers = {};
       let body;
@@ -140,4 +144,10 @@ test('proxy routing continues to use the existing handler', () => {
   const subject = server();
   subject.proxy();
   assert.equal(subject.proxyCalls, 1);
+});
+
+test('seat history routes to its handler', () => {
+  const subject = server();
+  subject.seatHistory();
+  assert.equal(subject.seatHistoryCalls, 1);
 });

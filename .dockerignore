@@ -1,0 +1,9 @@
+.git
+.env*
+node_modules
+build
+.dart_tool
+.idea
+.history
+.vercel
+artifacts
