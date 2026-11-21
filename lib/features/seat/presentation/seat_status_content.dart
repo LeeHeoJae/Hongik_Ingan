@@ -155,7 +155,7 @@ class _SeatRefreshWarning extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(Icons.warning_amber_rounded, color: palette.warning, size: 20),
+        Icon(Icons.warning_amber_rounded, color: palette.warning, size: 16),
         const SizedBox(width: 8),
         Expanded(
           child: Text(

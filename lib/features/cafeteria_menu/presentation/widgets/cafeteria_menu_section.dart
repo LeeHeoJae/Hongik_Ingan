@@ -258,7 +258,7 @@ class _MealSection extends StatelessWidget {
                 color: theme.colorScheme.primary.withValues(alpha: 0.09),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, size: 21, color: theme.colorScheme.primary),
+              child: Icon(icon, size: 20, color: theme.colorScheme.primary),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -267,7 +267,7 @@ class _MealSection extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 4),
                   Text(

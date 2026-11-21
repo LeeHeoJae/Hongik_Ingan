@@ -18,7 +18,7 @@ class SeatCard extends StatelessWidget {
     final statusLabel = _statusLabel(seat);
 
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: palette.cardSurface,
         borderRadius: BorderRadius.circular(12),
@@ -42,7 +42,7 @@ class SeatCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
-                  vertical: 5,
+                  vertical: 4,
                 ),
                 decoration: BoxDecoration(
                   color: usageColor.withValues(alpha: 0.12),
@@ -52,7 +52,7 @@ class SeatCard extends StatelessWidget {
                   statusLabel,
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: usageColor,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     height: 1,
                   ),
                 ),
@@ -94,7 +94,7 @@ class SeatCard extends StatelessWidget {
           const SizedBox(height: 8),
           _AnimatedSeatProgress(
             value: usageValue,
-            minHeight: 7,
+            minHeight: 8,
             color: usageColor,
             backgroundColor: palette.cardSurfaceMuted,
           ),
@@ -127,7 +127,7 @@ class SeatCard extends StatelessWidget {
 
     return Theme.of(context).textTheme.bodySmall?.copyWith(
       color: palette.textSecondary,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w500,
       height: 1.1,
     );
   }
