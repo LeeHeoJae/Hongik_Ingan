@@ -59,7 +59,7 @@ class HomeSummarySpacing {
   final double compression;
 
   double get verticalPadding => 8 - 4 * compression;
-  double get labelGap => 3 - compression;
+  double get labelGap => 4 - compression;
   double get contentGap => 4 - 2 * compression;
 }
 

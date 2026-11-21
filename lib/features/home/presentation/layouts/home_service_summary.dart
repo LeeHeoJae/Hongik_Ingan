@@ -310,7 +310,7 @@ class _SummaryContent extends StatelessWidget {
                         color: service.summaryIconColor(Theme.of(context)),
                         size: 18,
                       ),
-                      const SizedBox(width: 5),
+                      const SizedBox(width: 4),
                       Expanded(
                         child: Text(
                           service.title,
@@ -319,7 +319,7 @@ class _SummaryContent extends StatelessWidget {
                           style: textTheme.labelLarge?.copyWith(
                             fontSize: 14,
                             height: 1.25,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -402,7 +402,7 @@ class _SummaryContent extends StatelessWidget {
                             size: 16,
                             color: palette.warning,
                           ),
-                          const SizedBox(width: 5),
+                          const SizedBox(width: 4),
                           Expanded(
                             child: Text(warningText!, style: warningStyle),
                           ),
@@ -418,8 +418,8 @@ class _SummaryContent extends StatelessWidget {
 
         return Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: 17,
-            vertical: 17 - 9 * compression,
+            horizontal: 16,
+            vertical: 16 - 8 * compression,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -442,7 +442,7 @@ class _SummaryContent extends StatelessWidget {
                       size: 20,
                     ),
                   ),
-                  const SizedBox(width: 9),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       service.title,
@@ -456,6 +456,7 @@ class _SummaryContent extends StatelessWidget {
                   Icon(
                     Icons.chevron_right_rounded,
                     color: palette.textSecondary,
+                    size: 16,
                   ),
                 ],
               ),
@@ -498,7 +499,7 @@ class _SummaryContent extends StatelessWidget {
                             size: 16,
                             color: palette.warning,
                           ),
-                          const SizedBox(width: 5),
+                          const SizedBox(width: 4),
                           Expanded(
                             child: Text(
                               data.warning!,
@@ -517,7 +518,7 @@ class _SummaryContent extends StatelessWidget {
                 Column(
                   children: [
                     Divider(height: 1, color: palette.cardOutline),
-                    const SizedBox(height: 9),
+                    const SizedBox(height: 8),
                     for (final fact in data.facts) ...[
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,

@@ -27,14 +27,14 @@ class _CredentialInfoRow extends StatelessWidget {
             color: colorScheme.primary.withValues(alpha: 0.09),
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(icon, size: 21, color: colorScheme.primary),
+          child: Icon(icon, size: 20, color: colorScheme.primary),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),
               Text(
                 description,

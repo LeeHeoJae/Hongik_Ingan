@@ -189,13 +189,13 @@ class _LoginFormState extends State<LoginForm> {
                 title: '인증 정보 처리',
                 description: platformMessage,
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               const _CredentialInfoRow(
                 icon: Icons.phonelink_lock_outlined,
                 title: '자동 로그인 주의',
                 description: '저장된 정보로 로그인을 시도하므로 공용 기기에서는 사용하지 마세요.',
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               const _CredentialInfoRow(
                 icon: Icons.code_rounded,
                 title: '비공식 오픈소스 앱',

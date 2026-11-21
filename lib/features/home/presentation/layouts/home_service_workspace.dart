@@ -227,7 +227,7 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
               naturalSideHeight +
               naturalBottomSideHeight +
               gap -
-              60 * compression;
+              56 * compression;
           final content = math.max(main, side);
           if (widget.reserveWideHeaderSpace) return content + wideHeaderExtent;
           return content +
@@ -285,7 +285,7 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
                           naturalSideHeight -
                           naturalBottomSideHeight -
                           gap +
-                          60 * summaryCompression,
+                          56 * summaryCompression,
                     )
             : viewportContentHeight;
         final detailViewportHeight = math.min(
@@ -303,10 +303,10 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
                   math.max(0.0, measuredHeight - density.heightReduction);
         final mainHeight = uncappedMainHeight;
         final sideHeight = wide
-            ? naturalSideHeight - 30 * summaryCompression
+            ? naturalSideHeight - 28 * summaryCompression
             : auxHeight;
         final bottomSideHeight = wide
-            ? naturalBottomSideHeight - 30 * summaryCompression
+            ? naturalBottomSideHeight - 28 * summaryCompression
             : auxHeight;
         final contentHeight = wide
             ? math.max(mainHeight, sideHeight + gap + bottomSideHeight)
@@ -875,7 +875,7 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
                                           onSize: (size) {
                                             final naturalHeight =
                                                 size.height +
-                                                30 * summaryCompression;
+                                                28 * summaryCompression;
                                             if (!mounted ||
                                                 (_summaryHeights[service] !=
                                                         null &&
