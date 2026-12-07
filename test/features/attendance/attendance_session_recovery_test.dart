@@ -313,7 +313,7 @@ void main() {
       'logged SSO failure reauthenticates at most once ($restored)',
       () async {
         final transport = _Transport(
-          indexBodies: [_ssoError, restored ? _empty : _ssoError],
+          indexBodies: [restored ? _empty : _ssoError],
         );
         final logs = _captureLogs();
         expect(
@@ -328,8 +328,8 @@ void main() {
           transport.posts.where((path) => path.endsWith('LoginExec3.php')),
           hasLength(1),
         );
-        expect(transport.loginRequests, 2);
-        expect(transport.indexRequests, 2);
+        expect(transport.loginRequests, 1);
+        expect(transport.indexRequests, 1);
         final diagnostics = logs.events
             .map((event) => event.message.toString())
             .where((message) => message.startsWith('attendance recovery'))
@@ -372,9 +372,7 @@ void main() {
   test(
     'automatic login recovers the logged SSO error during lecture fetch',
     () async {
-      final transport = _Transport(
-        indexBodies: [_ssoError, _ssoError, _empty, _lecture],
-      );
+      final transport = _Transport(indexBodies: [_ssoError, _empty, _lecture]);
       final container = _container(transport, automaticLogin: true);
       await container.read(attendanceProvider.notifier).fetchLecture();
       expect(container.read(attendanceProvider).currentLecture?.name, 'Course');
@@ -387,7 +385,7 @@ void main() {
 
   test('SSO error after relogin repeats the login immediately', () async {
     // 로그인과 활성화가 다른 IP로 나가 한 번 실패해도, 로그인부터 다시 하면 성공한다.
-    final transport = _Transport(indexBodies: [_ssoError, _ssoError, _empty]);
+    final transport = _Transport(indexBodies: [_ssoError, _empty]);
     final result = await AuthService(transport, reloginAttempts: 3)
         .recoverAttendanceSession(
           studentId: 'student',
@@ -581,9 +579,9 @@ void main() {
   });
 
   test(
-    'failed SSO activation performs LoginExec3 and refreshes cookies',
+    'credential recovery performs LoginExec3 and refreshes cookies',
     () async {
-      final transport = _Transport(loginBodies: [_logout, 'activated']);
+      final transport = _Transport(loginBodies: ['activated']);
       expect(
         (await AuthService(transport).recoverAttendanceSession(
           studentId: 'student',
@@ -597,7 +595,7 @@ void main() {
         hasLength(1),
       );
       expect(transport.savedCookies.map((cookie) => cookie.name), ['SSO']);
-      expect(transport.loginRequests, 2);
+      expect(transport.loginRequests, 1);
     },
   );
 
@@ -657,31 +655,27 @@ void main() {
       expect(container.read(homeControllerProvider).isLoggedIn, isFalse);
       expect(container.read(attendanceProvider).hasCheckedLecture, isFalse);
       expect(transport.savedCookies, isEmpty);
-      expect(transport.loginRequests, 1);
+      expect(transport.loginRequests, 0);
       expect(transport.indexRequests, 1);
     },
   );
 
-  test(
-    'no credentials or network failure does not trigger credential login',
-    () async {
-      for (final networkFailure in [false, true]) {
-        final transport = _Transport(
-          loginBodies: [_logout],
-          failActivation: networkFailure,
-        );
-        expect(
-          (await AuthService(transport).recoverAttendanceSession(
-            studentId: networkFailure ? 'student' : null,
-            readPassword: () async => networkFailure ? 'test-password' : null,
-            canContinue: () => true,
-          )).isRestored,
-          isFalse,
-        );
-        expect(transport.posts, isEmpty);
-      }
-    },
-  );
+  test('no credentials does not trigger credential login', () async {
+    for (final networkFailure in [false, true]) {
+      final transport = _Transport(
+        loginBodies: [_logout],
+        failActivation: networkFailure,
+      );
+      expect(
+        (await AuthService(transport).recoverAttendanceSession(
+          readPassword: () async => null,
+          canContinue: () => true,
+        )).isRestored,
+        isFalse,
+      );
+      expect(transport.posts, isEmpty);
+    }
+  });
 
   test(
     'lecture request recovers once and concurrent requests share recovery',
@@ -759,7 +753,7 @@ void main() {
   test('automatic login uses saved credentials for the same account', () async {
     final transport = _Transport(
       indexBodies: [_logout, _empty, _lecture],
-      loginBodies: [_logout, 'activated'],
+      loginBodies: ['activated'],
     );
     final container = _container(transport, automaticLogin: true);
     await container.read(attendanceProvider.notifier).fetchLecture();
@@ -845,7 +839,7 @@ void main() {
     );
     transport.indexBodies
       ..clear()
-      ..addAll([_ssoError, _ssoError, _empty, _ssoError]);
+      ..addAll([_ssoError, _empty, _ssoError]);
     await attendance.fetchLecture(forceRefresh: true);
     await attendance.fetchLecture(forceRefresh: true);
     expect(
@@ -968,7 +962,7 @@ void main() {
             ..addAll([_ssoError, _empty, _empty]);
           transport.loginBodies
             ..clear()
-            ..addAll([_ssoError, 'activated']);
+            ..addAll(['activated']);
         }
         await attendance.fetchLecture(forceRefresh: true);
         expect(
@@ -1000,7 +994,7 @@ void main() {
     });
     final transport = _Transport(
       indexBodies: [_ssoError, _empty],
-      loginBodies: [_ssoError, 'activated'],
+      loginBodies: ['activated'],
     );
     final container = ProviderContainer.test(
       overrides: [
@@ -1107,7 +1101,7 @@ void main() {
       ..addAll([_ssoError, _empty, _empty]);
     transport.loginBodies
       ..clear()
-      ..addAll([_ssoError, 'activated']);
+      ..addAll(['activated']);
     await container
         .read(attendanceProvider.notifier)
         .fetchLecture(forceRefresh: true, isAutomatic: true);

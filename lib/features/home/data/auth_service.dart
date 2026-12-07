@@ -85,7 +85,8 @@ class AuthService {
     }
   }
 
-  /// Reuse SSO cookies first; reauthenticate only when activation rejects them.
+  /// Reauthenticate directly when credentials are available; otherwise fall
+  /// back to reusing SSO cookies via attendance session activation.
   Future<SessionRecoveryResult> recoverAttendanceSession({
     String? studentId,
     Future<String?> Function()? readPassword,
@@ -94,40 +95,12 @@ class AuthService {
     required bool Function() canContinue,
   }) async {
     if (!canContinue()) return SessionRecoveryResult.cancelled;
-    try {
-      await _activateAttendanceSession(
-        canContinue: canContinue,
-        onAttendancePage: onAttendancePage,
-      );
-      logMsg('attendance recovery result=reactivated', level: LogLevel.info);
-      return canContinue()
-          ? SessionRecoveryResult.restored
-          : SessionRecoveryResult.cancelled;
-    } on AttendanceSessionException catch (error) {
-      logMsg(
-        'attendance recovery activationRejected '
-        'sessionExpired=${error.sessionExpired} '
-        'ssoIntegrationError=${error.ssoIntegrationError}',
-        level: LogLevel.info,
-      );
-      if (!canContinue()) return SessionRecoveryResult.cancelled;
-      if (!error.sessionExpired && !error.ssoIntegrationError) {
-        return SessionRecoveryResult.temporarilyUnavailable;
-      }
-      final recoveryPassword = await readPassword?.call();
-      if (!canContinue()) return SessionRecoveryResult.cancelled;
-      if (studentId == null ||
-          studentId.isEmpty ||
-          recoveryPassword == null ||
-          recoveryPassword.isEmpty) {
-        logMsg(
-          'attendance recovery result=skipped reason=noEligibleCredentials',
-          level: LogLevel.info,
-        );
-        return error.sessionExpired
-            ? SessionRecoveryResult.loginRequired
-            : SessionRecoveryResult.temporarilyUnavailable;
-      }
+    final hasStudentId = studentId != null && studentId.isNotEmpty;
+    final recoveryPassword = hasStudentId ? await readPassword?.call() : null;
+    if (!canContinue()) return SessionRecoveryResult.cancelled;
+    if (hasStudentId &&
+        recoveryPassword != null &&
+        recoveryPassword.isNotEmpty) {
       logMsg('attendance recovery stage=reauthenticate', level: LogLevel.info);
       onReauthenticate?.call();
       final result = await login(
@@ -149,6 +122,35 @@ class AuthService {
       }
       if (result.retryable) return SessionRecoveryResult.retryableFailure;
       return result.failureKind == LoginFailureKind.credentials
+          ? SessionRecoveryResult.loginRequired
+          : SessionRecoveryResult.temporarilyUnavailable;
+    }
+
+    try {
+      await _activateAttendanceSession(
+        canContinue: canContinue,
+        onAttendancePage: onAttendancePage,
+      );
+      logMsg('attendance recovery result=reactivated', level: LogLevel.info);
+      return canContinue()
+          ? SessionRecoveryResult.restored
+          : SessionRecoveryResult.cancelled;
+    } on AttendanceSessionException catch (error) {
+      logMsg(
+        'attendance recovery activationRejected '
+        'sessionExpired=${error.sessionExpired} '
+        'ssoIntegrationError=${error.ssoIntegrationError}',
+        level: LogLevel.info,
+      );
+      if (!canContinue()) return SessionRecoveryResult.cancelled;
+      if (!error.sessionExpired && !error.ssoIntegrationError) {
+        return SessionRecoveryResult.temporarilyUnavailable;
+      }
+      logMsg(
+        'attendance recovery result=skipped reason=noEligibleCredentials',
+        level: LogLevel.info,
+      );
+      return error.sessionExpired
           ? SessionRecoveryResult.loginRequired
           : SessionRecoveryResult.temporarilyUnavailable;
     } catch (e, stack) {

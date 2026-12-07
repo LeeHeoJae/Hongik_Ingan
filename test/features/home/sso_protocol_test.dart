@@ -184,9 +184,9 @@ void main() {
       final reloaded = SchoolTransportWeb(reloadedDio, WebAuthCookieStore());
       expect(await reloaded.hasAuthSession(), isFalse);
       expect(
-        (await AuthService(
-          reloaded,
-        ).recoverAttendanceSession(canContinue: () => true)).isRestored,
+        (await AuthService(reloaded)
+                .recoverAttendanceSession(canContinue: () => true))
+            .isRestored,
         isFalse,
       );
       expect(h.server.cookies.last, isEmpty);
@@ -347,9 +347,8 @@ void main() {
       final h = _Harness(attendance: true);
       expect(await h.auth.checkSessionStatus(), SessionStatus.valid);
       expect(
-        (await h.auth.recoverAttendanceSession(
-          canContinue: () => true,
-        )).isRestored,
+        (await h.auth.recoverAttendanceSession(canContinue: () => true))
+            .isRestored,
         isFalse,
       );
       expect(h.server.paths, ['/index.jsp', '/login.jsp']);
@@ -359,9 +358,8 @@ void main() {
   test('cancelled recovery sends no authentication request', () async {
     final h = _Harness(sso: true);
     expect(
-      (await h.auth.recoverAttendanceSession(
-        canContinue: () => false,
-      )).isRestored,
+      (await h.auth.recoverAttendanceSession(canContinue: () => false))
+          .isRestored,
       isFalse,
     );
     expect(h.server.paths, isEmpty);
@@ -396,7 +394,6 @@ void main() {
       isTrue,
     );
     expect(h.server.paths, [
-      '/login.jsp',
       '/my/login.do',
       '/login/LoginCheck_SSO.php',
       '/login/LoginExec3.php',
@@ -408,9 +405,8 @@ void main() {
   test('expired SSO without credentials cannot recover', () async {
     final h = _Harness();
     expect(
-      (await h.auth.recoverAttendanceSession(
-        canContinue: () => true,
-      )).isRestored,
+      (await h.auth.recoverAttendanceSession(canContinue: () => true))
+          .isRestored,
       isFalse,
     );
     expect(h.server.paths, ['/login.jsp']);
@@ -428,7 +424,12 @@ void main() {
         )).isRestored,
         isFalse,
       );
-      expect(h.server.paths, ['/login.jsp']);
+      expect(h.server.paths, [
+        '/my/login.do',
+        '/login/LoginCheck_SSO.php',
+        '/login/LoginExec3.php',
+        '/login.jsp',
+      ]);
     },
   );
 
@@ -546,91 +547,83 @@ void main() {
   );
 
   for (final recover in [false, true]) {
-    test(
-      recover
-          ? 'SSO foreground check does not cancel an open code entry'
-          : 'attendance control: valid resume check preserves an open code entry',
-      () async {
-        final h = _Harness(sso: true, attendance: true);
-        final container = _attendanceContainer(h);
-        final controller = container.read(attendanceProvider.notifier);
-        h.server.indexFixtures.addAll([
-          (200, _lecture),
-          (200, recover ? _ssoError : _table),
-        ]);
-        await controller.fetchLecture();
-        h.server.gateIndexCall = 2;
-        final resume = container
-            .read(homeControllerProvider.notifier)
-            .revalidateSessionOnResume('', '');
-        await h.server.indexGateStarted.future;
-        final code = Completer<String?>();
-        final submission = controller.performAttendance(
-          requestAuthCode: () => code.future,
-          canContinue: () => container.read(homeControllerProvider).isLoggedIn,
-        );
-        expect(
-          container.read(attendanceProvider).phase,
-          AttendancePhase.enteringCode,
-        );
-        h.server.indexGate.complete();
-        await resume;
-        expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
-        code.complete('1234');
-        final result = await submission;
-        await controller.fetchLecture();
-        expect(result?.message, 'Attendance accepted');
-        expect(h.server.posts, 1);
-        expect(h.server.paths, isNot(contains('/login.jsp')));
-      },
-    );
-  }
-
-  test(
-    'accepted POST timeout requires confirmation before another manual submission',
-    () async {
+    test(recover ? 'SSO foreground check does not cancel an open code entry' : 'attendance control: valid resume check preserves an open code entry', () async {
       final h = _Harness(sso: true, attendance: true);
       final container = _attendanceContainer(h);
       final controller = container.read(attendanceProvider.notifier);
-      h.server.indexFixtures.addAll(List.filled(3, (200, _lecture)));
-      h.server.postTimeout = true;
+      h.server.indexFixtures.addAll([
+        (200, _lecture),
+        (200, recover ? _ssoError : _table),
+      ]);
       await controller.fetchLecture();
-      final first = await controller.performAttendance(
-        requestAuthCode: () async => '1234',
-        canContinue: () => true,
+      h.server.gateIndexCall = 2;
+      final resume = container
+          .read(homeControllerProvider.notifier)
+          .revalidateSessionOnResume('', '');
+      await h.server.indexGateStarted.future;
+      final code = Completer<String?>();
+      final submission = controller.performAttendance(
+        requestAuthCode: () => code.future,
+        canContinue: () => container.read(homeControllerProvider).isLoggedIn,
       );
-      await controller.fetchLecture();
-      expect(first?.isError, isTrue);
-      expect(first?.isUnconfirmed, isTrue);
-      expect(first?.hasServerResponse, isFalse);
-      expect(h.server.acceptedPosts, 1);
-      h.server.postTimeout = false;
-      h.server.indexFixtures.add((200, _lecture));
-      await controller.refreshLectureForInput();
-      final second = await controller.performAttendance(
-        requestAuthCode: () async => '1234',
-        canContinue: () => true,
-      );
-      await controller.fetchLecture();
-      expect(second, isNull);
-      expect(h.server.posts, 1);
-      final third = await controller.performAttendance(
-        requestAuthCode: () async => '1234',
-        canContinue: () => true,
-        confirmUnconfirmedRetry: (previous) async {
-          expect(previous.isUnconfirmed, isTrue);
-          return true;
-        },
-      );
-      await controller.fetchLecture();
-      expect(third?.message, 'Attendance accepted');
-      expect(h.server.posts, 2);
       expect(
-        h.server.acceptedPosts,
-        2,
-      ); // Model server has no duplicate prevention.
-    },
-  );
+        container.read(attendanceProvider).phase,
+        AttendancePhase.enteringCode,
+      );
+      h.server.indexGate.complete();
+      await resume;
+      expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+      code.complete('1234');
+      final result = await submission;
+      await controller.fetchLecture();
+      expect(result?.message, 'Attendance accepted');
+      expect(h.server.posts, 1);
+      expect(h.server.paths, isNot(contains('/login.jsp')));
+    });
+  }
+
+  test('accepted POST timeout requires confirmation before another manual submission', () async {
+    final h = _Harness(sso: true, attendance: true);
+    final container = _attendanceContainer(h);
+    final controller = container.read(attendanceProvider.notifier);
+    h.server.indexFixtures.addAll(List.filled(3, (200, _lecture)));
+    h.server.postTimeout = true;
+    await controller.fetchLecture();
+    final first = await controller.performAttendance(
+      requestAuthCode: () async => '1234',
+      canContinue: () => true,
+    );
+    await controller.fetchLecture();
+    expect(first?.isError, isTrue);
+    expect(first?.isUnconfirmed, isTrue);
+    expect(first?.hasServerResponse, isFalse);
+    expect(h.server.acceptedPosts, 1);
+    h.server.postTimeout = false;
+    h.server.indexFixtures.add((200, _lecture));
+    await controller.refreshLectureForInput();
+    final second = await controller.performAttendance(
+      requestAuthCode: () async => '1234',
+      canContinue: () => true,
+    );
+    await controller.fetchLecture();
+    expect(second, isNull);
+    expect(h.server.posts, 1);
+    final third = await controller.performAttendance(
+      requestAuthCode: () async => '1234',
+      canContinue: () => true,
+      confirmUnconfirmedRetry: (previous) async {
+        expect(previous.isUnconfirmed, isTrue);
+        return true;
+      },
+    );
+    await controller.fetchLecture();
+    expect(third?.message, 'Attendance accepted');
+    expect(h.server.posts, 2);
+    expect(
+      h.server.acceptedPosts,
+      2,
+    ); // Model server has no duplicate prevention.
+  });
 
   for (final body in [
     "<script>alert('장시간 사용이 없어 로그아웃 되었습니다.');</script>",
@@ -798,7 +791,7 @@ void main() {
 
   for (final activation in [_ssoError, '']) {
     test(
-      'activation retries credentials only for recognized authentication errors: $activation',
+      'direct credential recovery stops when activation returns: $activation',
       () async {
         final h = _Harness(sso: true)..server.activationBody = activation;
         var passwordReads = 0;
@@ -813,19 +806,18 @@ void main() {
           )).isRestored,
           isFalse,
         );
-        final shouldReauthenticate = activation == _ssoError;
-        expect(passwordReads, shouldReauthenticate ? 1 : 0);
+        expect(passwordReads, 1);
         expect(
           h.server.paths.where((path) => path.endsWith('LoginCheck_SSO.php')),
-          hasLength(shouldReauthenticate ? 1 : 0),
+          hasLength(1),
         );
         expect(
           h.server.paths.where((path) => path.endsWith('LoginExec3.php')),
-          hasLength(shouldReauthenticate ? 1 : 0),
+          hasLength(1),
         );
         expect(
           h.server.paths.where((path) => path == '/login.jsp'),
-          hasLength(shouldReauthenticate ? 2 : 1),
+          hasLength(1),
         );
       },
     );
@@ -1019,15 +1011,11 @@ class _Server implements HttpClientAdapter {
   ) async {
     final target = Uri.parse(options.uri.queryParameters['url']!);
     expect(options.headers.containsKey('X-Target-Cookie'), isFalse);
-    final records =
-        jsonDecode(
-              utf8.decode(
-                base64Url.decode(
-                  options.headers['X-Target-Cookie-Store'] as String,
-                ),
-              ),
-            )
-            as List;
+    final records = jsonDecode(
+      utf8.decode(
+        base64Url.decode(options.headers['X-Target-Cookie-Store'] as String),
+      ),
+    ) as List;
     // These fixtures use root-path cookies; retain their host scope.
     final sentCookie = records
         .where(
@@ -1060,8 +1048,7 @@ class _Server implements HttpClientAdapter {
         contentType = 'application/json';
         body = jsonEncode({'result_code': 'Y', 'pin_use': '1'});
       case '/app/login/LoginExec.jsp':
-        body =
-            '<script>document.location.href="https://my.hongik.ac.kr/sso/loginCheckAll.jsp?refer2=%2Fkr";</script>';
+        body = '<script>document.location.href="https://my.hongik.ac.kr/sso/loginCheckAll.jsp?refer2=%2Fkr";</script>';
         cookie = 'SSO=test-sso; Domain=.hongik.ac.kr; Path=/; Secure';
       case '/login/LoginExec3.php':
         body = issueSso
