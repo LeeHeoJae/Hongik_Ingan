@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hongik_ingan/core/app_info.dart';
 import 'package:hongik_ingan/core/logging/logger.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_history_provider.dart';
@@ -544,12 +545,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       return;
     }
     try {
-      await showDialog<void>(
+      await showAppDialog<void>(
         context: context,
         barrierDismissible: false,
-        animationStyle: MediaQuery.disableAnimationsOf(context)
-            ? AnimationStyle.noAnimation
-            : null,
         builder: (context) =>
             SecurityCodeDialog(onSubmit: (code) => _login(securityCode: code)),
       );
@@ -568,11 +566,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _versionDialogOpen = true;
     final container = ProviderScope.containerOf(context, listen: false);
     try {
-      final closed = showDialog<void>(
+      final closed = showAppDialog<void>(
         context: context,
-        animationStyle: MediaQuery.disableAnimationsOf(context)
-            ? AnimationStyle.noAnimation
-            : null,
         builder: (context) => UncontrolledProviderScope(
           container: container,
           child: Consumer(

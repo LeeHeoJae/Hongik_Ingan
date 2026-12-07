@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_content_fade.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_segmented_selector.dart';
 import 'package:hongik_ingan/core/presentation/widgets/content_loading_skeleton.dart';
 import 'package:hongik_ingan/core/presentation/widgets/content_state_message.dart';
@@ -110,12 +111,10 @@ Future<void> showAttendanceRecords(
       ),
     );
   } else {
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
-      animationStyle: media.disableAnimations
-          ? AnimationStyle.noAnimation
-          : null,
       builder: (_) => Dialog(
+        constraints: const BoxConstraints(maxWidth: 640),
         insetPadding: const EdgeInsets.all(24),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: SizedBox(

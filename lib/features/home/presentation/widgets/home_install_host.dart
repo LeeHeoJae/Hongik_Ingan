@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:hongik_ingan/core/app_info.dart';
 import 'package:hongik_ingan/core/logging/logger.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_animated_switcher.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/theme/theme_mode_provider.dart';
 import 'package:hongik_ingan/features/app_install/application/app_install_controller.dart';
 import 'package:hongik_ingan/features/app_install/domain/app_install_state.dart';
@@ -75,11 +76,8 @@ class _HomeInstallHostState extends ConsumerState<HomeInstallHost> {
 
   Future<void> _showAppInfo() {
     final container = ProviderScope.containerOf(context, listen: false);
-    return showDialog<void>(
+    return showAppDialog<void>(
       context: context,
-      animationStyle: MediaQuery.disableAnimationsOf(context)
-          ? AnimationStyle.noAnimation
-          : null,
       builder: (dialogContext) {
         return UncontrolledProviderScope(
           container: container,

@@ -65,6 +65,7 @@ var themeData = ThemeData(
     ),
   ),
   dialogTheme: DialogThemeData(
+    constraints: const BoxConstraints(minWidth: 280, maxWidth: 440),
     backgroundColor: AppColor.hkWhite,
     surfaceTintColor: Colors.transparent,
     shape: RoundedRectangleBorder(borderRadius: .circular(16)),
@@ -164,6 +165,7 @@ var darkThemeData = ThemeData(
     ),
   ),
   dialogTheme: DialogThemeData(
+    constraints: const BoxConstraints(minWidth: 280, maxWidth: 440),
     backgroundColor: AppColor.darkSurface,
     surfaceTintColor: Colors.transparent,
     shape: RoundedRectangleBorder(borderRadius: .circular(16)),
