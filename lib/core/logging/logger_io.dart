@@ -127,7 +127,10 @@ class _LazyFileOutput extends LogOutput {
   }
 
   Future<RotatingLogFile> _ensureFile() {
-    return _fileFuture ??= _createFile();
+    return _fileFuture ??= _createFile().onError<Object>((error, stack) {
+      _fileFuture = null;
+      Error.throwWithStackTrace(error, stack);
+    });
   }
 
   Future<RotatingLogFile> _createFile() async {
