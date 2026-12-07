@@ -27,21 +27,12 @@ extension HomeServiceLabel on HomeService {
     final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
     final dark = theme.brightness == Brightness.dark;
     return switch (this) {
-      HomeService.attendance => palette.brandNavy,
+      HomeService.attendance => dark ? palette.brandNavy : palette.brandBlue,
       HomeService.seat =>
         dark ? theme.colorScheme.onSecondaryContainer : palette.seatAvailable,
       HomeService.menu =>
         dark ? theme.colorScheme.onTertiaryContainer : AppColor.wowAutumn,
     };
-  }
-
-  Color summaryIconColor(ThemeData theme) {
-    final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
-    if (this == HomeService.attendance &&
-        theme.brightness == Brightness.light) {
-      return palette.brandBlue;
-    }
-    return iconColor(theme);
   }
 }
 

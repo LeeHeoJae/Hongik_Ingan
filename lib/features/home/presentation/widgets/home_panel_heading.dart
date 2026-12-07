@@ -123,7 +123,7 @@ class HomePanelHeading extends StatelessWidget {
           ),
           child: Icon(
             service.icon,
-            color: service.summaryIconColor(Theme.of(context)),
+            color: service.iconColor(Theme.of(context)),
             size: 20,
           ),
         ),
