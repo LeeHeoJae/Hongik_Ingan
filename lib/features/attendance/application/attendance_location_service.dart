@@ -66,10 +66,17 @@ class AttendanceLocationService {
 
     try {
       final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: locationTimeout,
-        ),
+        // 웹 고정밀 요청은 PC에서 느려서 끄고, 최근 위치를 재사용.
+        locationSettings: kIsWeb
+            ? WebSettings(
+                accuracy: LocationAccuracy.medium,
+                maximumAge: const Duration(minutes: 1),
+                timeLimit: locationTimeout,
+              )
+            : const LocationSettings(
+                accuracy: LocationAccuracy.high,
+                timeLimit: locationTimeout,
+              ),
       ).timeout(locationTimeout);
       return position;
     } on TimeoutException {
