@@ -655,6 +655,11 @@ class _MemoryConfig implements AppConfig {
   }
 
   @override
+  void clearSavedPassword() {
+    savedPw = null;
+  }
+
+  @override
   Future<void> setRememberMe(bool value) async {
     if (!settingsStarted.isCompleted) settingsStarted.complete();
     await settingsGate?.future;
