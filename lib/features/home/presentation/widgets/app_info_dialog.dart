@@ -6,6 +6,8 @@ class AppInfoDialog extends StatelessWidget {
     super.key,
     required this.version,
     required this.onOpenSource,
+    this.themeMode,
+    this.onThemeModeChanged,
     this.installDescription,
     this.installLabel = '앱 설치',
     this.onInstall,
@@ -14,6 +16,8 @@ class AppInfoDialog extends StatelessWidget {
 
   final String version;
   final VoidCallback onOpenSource;
+  final ThemeMode? themeMode;
+  final ValueChanged<ThemeMode>? onThemeModeChanged;
   final String? installDescription;
   final String installLabel;
   final VoidCallback? onInstall;
@@ -81,6 +85,22 @@ class AppInfoDialog extends StatelessWidget {
                 height: 1.5,
               ),
             ),
+            if (themeMode != null && onThemeModeChanged != null) ...[
+              const SizedBox(height: 16),
+              Text(
+                '화면 테마',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: palette.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 8),
+              _ThemeModeSelector(
+                key: const ValueKey('app-info-theme-selector'),
+                selectedMode: themeMode!,
+                onSelected: onThemeModeChanged!,
+              ),
+            ],
             const SizedBox(height: 16),
             Divider(height: 1, color: palette.cardOutline),
             const SizedBox(height: 8),
@@ -179,6 +199,99 @@ class _AppInfoAction extends StatelessWidget {
                 const SizedBox(width: 12),
                 Icon(trailingIcon, color: palette.textSecondary, size: 18),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ThemeModeSelector extends StatelessWidget {
+  const _ThemeModeSelector({
+    super.key,
+    required this.selectedMode,
+    required this.onSelected,
+  });
+
+  final ThemeMode selectedMode;
+  final ValueChanged<ThemeMode> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = colorScheme.brightness == Brightness.dark;
+    final palette =
+        Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
+    final selectedBg = isDark
+        ? colorScheme.primaryContainer
+        : colorScheme.primary;
+    final selectedFg = isDark
+        ? colorScheme.onPrimaryContainer
+        : colorScheme.onPrimary;
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: palette.cardSurfaceMuted,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: palette.cardOutline),
+      ),
+      child: Row(
+        children: [
+          for (final mode in const [
+            ThemeMode.system,
+            ThemeMode.light,
+            ThemeMode.dark,
+          ])
+            Expanded(
+              child: _option(
+                mode: mode,
+                selected: mode == selectedMode,
+                selectedBg: selectedBg,
+                selectedFg: selectedFg,
+                unselectedFg: palette.textSecondary,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _option({
+    required ThemeMode mode,
+    required bool selected,
+    required Color selectedBg,
+    required Color selectedFg,
+    required Color unselectedFg,
+  }) {
+    final label = switch (mode) {
+      ThemeMode.system => '시스템',
+      ThemeMode.light => '라이트',
+      ThemeMode.dark => '다크',
+    };
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Material(
+        color: selected ? selectedBg : Colors.transparent,
+        borderRadius: BorderRadius.circular(8),
+        child: InkWell(
+          onTap: () => onSelected(mode),
+          borderRadius: BorderRadius.circular(8),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 40),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: selected ? selectedFg : unselectedFg,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ),

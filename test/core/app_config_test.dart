@@ -152,6 +152,25 @@ void main() {
       expect(dao.loads, 1);
     },
   );
+
+  test(
+    'theme_mode loads and keeps its confirmed value on failed write',
+    () async {
+      stored = {'flutter.theme_mode': 'dark'};
+      final config = AppConfig(userDao: _UserDao());
+      await config.init();
+      expect(config.themeModeName, 'dark');
+
+      failWrite = true;
+      await expectLater(config.setThemeModeName('light'), throwsStateError);
+      expect(config.themeModeName, 'dark');
+
+      failWrite = false;
+      await config.setThemeModeName('light');
+      expect(config.themeModeName, 'light');
+      expect(stored['flutter.theme_mode'], 'light');
+    },
+  );
 }
 
 class _UserDao extends UserDao {
