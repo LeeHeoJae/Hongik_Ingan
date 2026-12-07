@@ -29,7 +29,7 @@ void main() {
 ''';
 
   test('hidden student identity does not indicate a login page', () {
-    expect(isAttendanceSessionExpired(attendancePage), isFalse);
+    expect(AttendanceSessionResponse(attendancePage).sessionExpired, isFalse);
   });
 
   for (final script in [
@@ -42,11 +42,13 @@ void main() {
   ]) {
     test('unused script content does not invalidate attendance: $script', () {
       expect(
-        isAttendanceSessionExpired('$attendancePage<script>$script</script>'),
+        AttendanceSessionResponse('$attendancePage<script>$script</script>')
+            .sessionExpired,
         isFalse,
       );
       expect(
-        isAttendanceSessionExpired('<table></table><script>$script</script>'),
+        AttendanceSessionResponse('<table></table><script>$script</script>')
+            .sessionExpired,
         isFalse,
       );
     });
@@ -60,15 +62,15 @@ void main() {
     '<script>document.location.replace("https://www.hongik.ac.kr/");</script>',
   ]) {
     test('authentication failure is still recognized: $body', () {
-      expect(isAttendanceSessionExpired(body), isTrue);
+      expect(AttendanceSessionResponse(body).sessionExpired, isTrue);
     });
   }
 
   test('immediate expiry alert takes precedence over attendance content', () {
     expect(
-      isAttendanceSessionExpired(
+      AttendanceSessionResponse(
         '$attendancePage<script>alert("장시간 사용이 없어 로그아웃 되었습니다.");</script>',
-      ),
+      ).sessionExpired,
       isTrue,
     );
   });

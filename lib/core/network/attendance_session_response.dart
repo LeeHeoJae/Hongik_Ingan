@@ -19,10 +19,6 @@ final class AttendanceSessionResponse {
       !integrationError && _isSessionExpired(document);
 }
 
-/// Recognizes authentication pages returned with HTTP 200 by attendance SSO.
-bool isAttendanceSessionExpired(String body) =>
-    AttendanceSessionResponse(body).sessionExpired;
-
 bool _isSessionExpired(Document document) {
   final text = _visibleText(document.body).replaceAll(RegExp(r'\s+'), ' ');
   if (text.contains('통합 로그인') ||

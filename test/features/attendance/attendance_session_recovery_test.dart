@@ -285,7 +285,7 @@ void main() {
 
   test('logged SSO redirect is consistently an integration error', () async {
     final transport = _Transport(indexBodies: [_ssoError]);
-    expect(isAttendanceSessionExpired(_ssoError), isFalse);
+    expect(AttendanceSessionResponse(_ssoError).sessionExpired, isFalse);
     final fetched = await AttendanceService(transport).getActiveLecture();
     expect(fetched.sessionExpired, isFalse);
     expect(fetched.ssoIntegrationError, isTrue);
