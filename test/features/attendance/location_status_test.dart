@@ -25,13 +25,8 @@ void main() {
     home.signIn();
     await tester.pumpAndSettle();
     expect(attendance.requests, 1);
-    expect(
-      find.text(
-        '위치 확인됨 · 홍익대에서 약 100m (오차 79m)\n'
-        '37.55126, 126.92543',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('위치 확인됨 · 홍익대에서 약 100m (오차 79m)'), findsOneWidget);
+    expect(find.byIcon(Icons.refresh_rounded), findsOneWidget);
 
     attendance.showLecture();
     await tester.pumpAndSettle();
@@ -53,12 +48,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(attendance.requests, 0);
 
+    expect(find.byIcon(Icons.refresh_rounded), findsNothing);
     await tester.tap(find.text('위치 확인'));
     await tester.pumpAndSettle();
     expect(attendance.requests, 1);
 
     attendance.fails = false;
-    await tester.tap(find.text('위치를 확인하지 못했어요 · 다시 확인'));
+    expect(find.text('위치를 확인하지 못했어요 · 다시 확인'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.refresh_rounded));
     await tester.pumpAndSettle();
     expect(attendance.requests, 2);
     expect(find.textContaining('위치 확인됨'), findsOneWidget);

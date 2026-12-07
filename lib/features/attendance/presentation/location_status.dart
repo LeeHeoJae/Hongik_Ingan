@@ -114,9 +114,7 @@ class _LocationStatusState extends ConsumerState<LocationStatus> {
     final distance = meters < 1000
         ? '${meters.round()}m'
         : '${(meters / 1000).toStringAsFixed(1)}km';
-    return '위치 확인됨 · 홍익대에서 약 $distance (오차 ${position.accuracy.round()}m)\n'
-        '${position.latitude.toStringAsFixed(5)}, '
-        '${position.longitude.toStringAsFixed(5)}';
+    return '위치 확인됨 · 홍익대에서 약 $distance (오차 ${position.accuracy.round()}m)';
   }
 
   @override
@@ -147,16 +145,32 @@ class _LocationStatusState extends ConsumerState<LocationStatus> {
           child: TextButton(
             key: const ValueKey('home-location-status'),
             onPressed: _loading ? null : () => unawaited(_refresh()),
-            // 상태가 바뀌어도 푸터 높이가 흔들리지 않게 두 줄 높이를 유지한다.
+            // 큰 글자나 좁은 폭에서 두 줄이 돼도 푸터 높이가 흔들리지 않게 한다.
             style: TextButton.styleFrom(minimumSize: const Size(44, 48)),
-            child: Text(
-              status ?? '위치 확인',
-              textAlign: TextAlign.center,
-              style: status == null
-                  ? null
-                  : theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    status ?? '위치 확인',
+                    textAlign: TextAlign.center,
+                    style: status == null
+                        ? null
+                        : theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                  ),
+                ),
+                // 누르면 다시 확인할 수 있음을 알린다.
+                if (status != null && !_loading) ...[
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.refresh_rounded,
+                    size: 16,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ],
+              ],
             ),
           ),
         ),
