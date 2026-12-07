@@ -105,8 +105,8 @@
     config: {
       wasmAllowList: {
         blink: true,
-        gecko: true,
-        webkit: true,
+        gecko: false,
+        webkit: false,
       },
     },
     onEntrypointLoaded: async function (engineInitializer) {
