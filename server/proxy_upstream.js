@@ -8,6 +8,7 @@ const UPSTREAM_TIMEOUT_SECONDS = 8;
 const PROXY_REQUEST_BUDGET_SECONDS = 9;
 const MAX_SAFE_METHOD_ATTEMPTS = 3;
 const MIN_RETRY_BUDGET_SECONDS = 1;
+const MAX_UPSTREAM_RESPONSE_BYTES = 4 * 1024 * 1024;
 const RETRYABLE_STATUS_CODES = new Set([408, 429, 500, 502, 503, 504]);
 const RETRYABLE_ERROR_CODES = new Set([
   'ECONNRESET',
@@ -34,7 +35,13 @@ const httpsAgent = new https.Agent({
 });
 
 
-function createProxyUpstream({ isAllowedTarget, buildUpstreamHeaders, safeUrl, shouldFollowRedirects }) {
+function createProxyUpstream({
+  isAllowedTarget,
+  buildUpstreamHeaders,
+  safeUrl,
+  shouldFollowRedirects,
+  maxResponseBytes = MAX_UPSTREAM_RESPONSE_BYTES
+}) {
   async function requestUpstream(
     targetUrl,
     req,
@@ -134,6 +141,7 @@ function createProxyUpstream({ isAllowedTarget, buildUpstreamHeaders, safeUrl, s
         },
         (upstreamRes) => {
           const chunks = [];
+          let totalBytes = 0;
           let ended = false;
           upstreamRes.on('error', failResponse);
           upstreamRes.on('aborted', () => failResponse(interrupted()));
@@ -141,7 +149,18 @@ function createProxyUpstream({ isAllowedTarget, buildUpstreamHeaders, safeUrl, s
             if (!ended) failResponse(interrupted());
           });
           upstreamRes.on('data', (chunk) => {
-            if (!settled) chunks.push(chunk);
+            if (settled) return;
+            totalBytes += chunk.length;
+            if (totalBytes > maxResponseBytes) {
+              failResponse(
+                Object.assign(
+                  new Error('Upstream response body too large.'),
+                  { statusCode: 502 }
+                )
+              );
+              return;
+            }
+            chunks.push(chunk);
           });
           upstreamRes.on('end', () => {
             ended = true;
@@ -301,4 +320,9 @@ function createProxyUpstream({ isAllowedTarget, buildUpstreamHeaders, safeUrl, s
   return { requestUpstream, shouldRetry, isRetryableError, collectTargetSetCookies };
 }
 
-module.exports = { createProxyUpstream, SECOND_MS, PROXY_REQUEST_BUDGET_SECONDS };
+module.exports = {
+  createProxyUpstream,
+  SECOND_MS,
+  PROXY_REQUEST_BUDGET_SECONDS,
+  MAX_UPSTREAM_RESPONSE_BYTES
+};
