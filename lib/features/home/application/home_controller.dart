@@ -397,15 +397,14 @@ class HomeController extends _$HomeController {
       return password;
     }
 
+    SessionRecoveryPhase? credentialFailurePhase;
     ref.read(attendanceProvider.notifier).markSessionUnverified();
     String? noPassword(String reason) {
       logMsg(
         'attendance recovery credentialsUnavailable reason=$reason',
         level: LogLevel.info,
       );
-      state = state.copyWith(
-        recoveryPhase: SessionRecoveryPhase.credentialsUnavailable,
-      );
+      credentialFailurePhase = SessionRecoveryPhase.credentialsUnavailable;
       return null;
     }
 
@@ -423,12 +422,10 @@ class HomeController extends _$HomeController {
               'attendance recovery reauthenticationSkipped reason=alreadyAttempted',
               level: LogLevel.info,
             );
-            state = state.copyWith(
-              recoveryPhase:
-                  previousPhase == SessionRecoveryPhase.credentialsRejected
-                  ? previousPhase
-                  : SessionRecoveryPhase.unavailable,
-            );
+            credentialFailurePhase =
+                previousPhase == SessionRecoveryPhase.credentialsRejected
+                ? previousPhase
+                : SessionRecoveryPhase.unavailable;
             return null;
           }
           final sessionCredentials = _sessionCredentials;
@@ -512,9 +509,15 @@ class HomeController extends _$HomeController {
         state = state.copyWith(
           recoveryPhase: SessionRecoveryPhase.credentialsRejected,
         );
-      } else if (state.recoveryPhase !=
-              SessionRecoveryPhase.credentialsUnavailable &&
-          state.recoveryPhase != SessionRecoveryPhase.credentialsRejected) {
+      } else if (recovered == SessionRecoveryResult.loginRequired &&
+          credentialFailurePhase != null) {
+        state = state.copyWith(recoveryPhase: credentialFailurePhase);
+      } else if (credentialFailurePhase ==
+          SessionRecoveryPhase.credentialsRejected) {
+        state = state.copyWith(
+          recoveryPhase: SessionRecoveryPhase.credentialsRejected,
+        );
+      } else {
         state = state.copyWith(recoveryPhase: SessionRecoveryPhase.unavailable);
       }
       ref
