@@ -191,6 +191,14 @@ class _LoginFormState extends State<LoginForm> {
               ),
               const SizedBox(height: 16),
               const _CredentialInfoRow(
+                icon: Icons.location_on_outlined,
+                title: '위치 정보',
+                description: kIsWeb
+                    ? '위치 권한을 허용하면 로그인한 뒤 자동으로 확인해 학교까지의 거리를 보여줘요. 위치는 출석을 요청할 때만 프록시를 거쳐 학교 서버로 보내며, 앱에 저장하지 않아요.'
+                    : '위치 권한을 허용하면 로그인한 뒤 자동으로 확인해 학교까지의 거리를 보여줘요. 위치는 출석을 요청할 때만 학교 서버로 보내며, 앱에 저장하지 않아요.',
+              ),
+              const SizedBox(height: 16),
+              const _CredentialInfoRow(
                 icon: Icons.phonelink_lock_outlined,
                 title: '자동 로그인 주의',
                 description: '저장된 정보로 로그인을 시도하므로 공용 기기에서는 사용하지 마세요.',

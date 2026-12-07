@@ -510,6 +510,7 @@ void main() {
 
     expect(find.byType(AlertDialog), findsOneWidget);
     expect(find.textContaining('홍익대학교 공식 앱이 아니며'), findsOneWidget);
+    expect(find.text('위치 정보'), findsOneWidget);
     expect(find.text('자동 로그인 주의'), findsOneWidget);
     expect(find.text('소스 코드 보기'), findsOneWidget);
   });
