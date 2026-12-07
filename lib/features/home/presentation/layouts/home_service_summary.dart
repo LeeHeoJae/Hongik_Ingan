@@ -307,7 +307,7 @@ class _SummaryContent extends StatelessWidget {
                         data.attentionKey != null
                             ? Icons.check_circle_rounded
                             : service.icon,
-                        color: service.summaryIconColor(Theme.of(context)),
+                        color: service.iconColor(Theme.of(context)),
                         size: 18,
                       ),
                       const SizedBox(width: 4),

@@ -1286,25 +1286,38 @@ void main() {
             await tester.tap(panel);
             await tester.pumpAndSettle();
           }
-          for (final service in [HomeService.seat, HomeService.menu]) {
-            final seat = service == HomeService.seat;
+          for (final service in HomeService.values) {
             final panel = find.byKey(ValueKey('home-service-${service.name}'));
             final icon = find
                 .descendant(of: panel, matching: find.byIcon(service.icon))
                 .first;
-            final expectedIcon = seat
-                ? (dark
-                      ? AppColor.darkSeatIcon
-                      : HongikPalette.light.seatAvailable)
-                : (dark ? AppColor.darkMenuIcon : AppColor.wowAutumn);
+            final expectedIcon = switch (service) {
+              HomeService.attendance =>
+                dark
+                    ? HongikPalette.dark.brandNavy
+                    : HongikPalette.light.brandBlue,
+              HomeService.seat =>
+                dark
+                    ? AppColor.darkSeatIcon
+                    : HongikPalette.light.seatAvailable,
+              HomeService.menu =>
+                dark ? AppColor.darkMenuIcon : AppColor.wowAutumn,
+            };
             expect(tester.widget<Icon>(icon).color, expectedIcon);
             if (service == primary || size.width >= 960) {
               final container = tester.widget<Container>(
                 find.ancestor(of: icon, matching: find.byType(Container)).first,
               );
-              final expectedBackground = seat
-                  ? (dark ? AppColor.darkSeatSurface : AppColor.hkSeatSurface)
-                  : (dark ? AppColor.darkMenuSurface : AppColor.hkMenuSurface);
+              final expectedBackground = switch (service) {
+                HomeService.attendance =>
+                  dark
+                      ? AppColor.darkAccentContainer
+                      : AppColor.hkAccentSurface,
+                HomeService.seat =>
+                  dark ? AppColor.darkSeatSurface : AppColor.hkSeatSurface,
+                HomeService.menu =>
+                  dark ? AppColor.darkMenuSurface : AppColor.hkMenuSurface,
+              };
               expect(
                 (container.decoration! as BoxDecoration).color,
                 expectedBackground,
