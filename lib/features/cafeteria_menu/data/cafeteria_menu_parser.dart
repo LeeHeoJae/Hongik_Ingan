@@ -28,7 +28,7 @@ final class CafeteriaMenuParser {
     final hoursByRestaurant = <String, String>{};
     for (final info in decoded['RESTINFO'] as List) {
       if (info is Map && info['REST_NO'] is String && info['WORK'] is String) {
-        hoursByRestaurant[info['REST_NO'] as String] = Uri.decodeComponent(
+        hoursByRestaurant[info['REST_NO'] as String] = _decodeComponent(
           info['WORK'] as String,
         );
       }
@@ -57,7 +57,7 @@ final class CafeteriaMenuParser {
       if (row['REST_NO'] == '4' &&
           row['REST_NAME'] == '' &&
           row['PRICELEVEL'] == '0' &&
-          Uri.decodeComponent(row['MENU'] as String).trim() == '입력대기중') {
+          _decodeComponent(row['MENU'] as String).trim() == '입력대기중') {
         continue;
       }
       rowsByDate.putIfAbsent(date, () => []).add(row);
@@ -78,10 +78,10 @@ final class CafeteriaMenuParser {
         if (type == null) {
           throw const CafeteriaMenuParseException('식당 메뉴의 식사 구분을 읽지 못했어요.');
         }
-        names[restaurant] = Uri.decodeComponent(row['REST_NAME'] as String);
+        names[restaurant] = _decodeComponent(row['REST_NAME'] as String);
         final meals = mealsByRestaurant.putIfAbsent(restaurant, () => []);
         final rawItems = _linesFromHtml(
-          Uri.decodeComponent(row['MENU'] as String),
+          _decodeComponent(row['MENU'] as String),
         );
         hasHolidayNotice = hasHolidayNotice || rawItems.any(_isHolidayItem);
         final items = rawItems.where((item) => !_isNoMenuItem(item)).toList();
@@ -288,6 +288,20 @@ final class CafeteriaMenuParser {
         .map(_normalizeText)
         .where((line) => line.isNotEmpty)
         .toList(growable: false);
+  }
+
+  static String _decodeComponent(String value) {
+    try {
+      return Uri.decodeComponent(value);
+    } on ArgumentError {
+      try {
+        return Uri.decodeComponent(
+          value.replaceAll(RegExp(r'%(?![0-9A-Fa-f]{2})'), '%25'),
+        );
+      } on ArgumentError {
+        return value;
+      }
+    }
   }
 
   /// 공백 문자를 통일.

@@ -171,4 +171,17 @@ void main() {
       );
     }
   });
+
+  test('퍼센트 기호가 그대로 포함된 메뉴도 안전하게 해석한다', () {
+    final rawRow = {
+      'MENU_DATE': '20261006',
+      'REST_NO': '3',
+      'PRICELEVEL': '1',
+      'REST_NAME': '%EC%A0%9C2%EA%B8%B0%EC%88%99%EC%82%AC',
+      'MENU':
+          '%EB%8F%88%EA%B9%8C%EC%8A%A4%20100%%20%EA%B5%AD%EB%82%B4%EC%82%B0',
+    };
+    final menus = CafeteriaMenuParser.parseWeek(json: response([rawRow]));
+    expect(menus.single.cafeterias.single.meals.single.items, ['돈까스 100% 국내산']);
+  });
 }
