@@ -127,7 +127,9 @@ class CafeteriaMenuController extends _$CafeteriaMenuController {
   late DateTime Function() _clock;
 
   Future<void>? _inflightFetch;
-  final Map<DateTime, Future<void>> _inflightDayFetches = {};
+  bool _inflightFetchForced = false;
+  final Map<DateTime, ({Future<void> future, bool forceRefresh})>
+  _inflightDayFetches = {};
   final Map<DateTime, String> _menuCacheDays = {};
   DateTime? _requestBaseDate;
   String? _requestCacheDay;
@@ -139,6 +141,7 @@ class CafeteriaMenuController extends _$CafeteriaMenuController {
     _requestBaseDate = null;
     _requestCacheDay = null;
     _inflightFetch = null;
+    _inflightFetchForced = false;
     _inflightDayFetches.clear();
     _menuCacheDays.clear();
     _cafeteriaMenuService = ref.watch(cafeteriaMenuServiceProvider);
@@ -163,7 +166,12 @@ class CafeteriaMenuController extends _$CafeteriaMenuController {
     final cacheDay = campusDateKey(_clock());
     final generation = _prepareRequest(base, cacheDay);
     if (_inflightFetch != null) {
-      return _inflightFetch!;
+      if (!forceRefresh || _inflightFetchForced) {
+        return _inflightFetch!;
+      }
+      return _inflightFetch!
+          .then<void>((_) {}, onError: (Object _) {})
+          .then((_) => fetchMenus(baseDate: base, forceRefresh: true));
     }
     if (base.weekday >= DateTime.saturday) {
       final fetchedAt = state.fetchedAt;
@@ -181,8 +189,12 @@ class CafeteriaMenuController extends _$CafeteriaMenuController {
         generation,
       );
       _inflightFetch = request;
+      _inflightFetchForced = forceRefresh;
       return request.whenComplete(() {
-        if (identical(_inflightFetch, request)) _inflightFetch = null;
+        if (identical(_inflightFetch, request)) {
+          _inflightFetch = null;
+          _inflightFetchForced = false;
+        }
         _stopLoadingIfIdle();
       });
     }
@@ -198,10 +210,12 @@ class CafeteriaMenuController extends _$CafeteriaMenuController {
       ),
     );
     _inflightFetch = request;
+    _inflightFetchForced = forceRefresh;
 
     return request.whenComplete(() {
       if (identical(_inflightFetch, request)) {
         _inflightFetch = null;
+        _inflightFetchForced = false;
       }
       _stopLoadingIfIdle();
     });
@@ -307,7 +321,18 @@ class CafeteriaMenuController extends _$CafeteriaMenuController {
 
     final existing = _inflightDayFetches[targetDate];
     if (existing != null) {
-      return existing;
+      if (!forceRefresh || existing.forceRefresh) {
+        return existing.future;
+      }
+      return existing.future
+          .then<void>((_) {}, onError: (Object _) {})
+          .then(
+            (_) => fetchMenuForDate(
+              targetDate,
+              baseDate: base,
+              forceRefresh: true,
+            ),
+          );
     }
 
     late final Future<void> request;
@@ -320,12 +345,15 @@ class CafeteriaMenuController extends _$CafeteriaMenuController {
           forceRefresh: forceRefresh,
           generation: generation,
         ).whenComplete(() {
-          if (identical(_inflightDayFetches[targetDate], request)) {
+          if (identical(_inflightDayFetches[targetDate]?.future, request)) {
             _inflightDayFetches.remove(targetDate);
           }
           _stopLoadingIfIdle();
         });
-    _inflightDayFetches[targetDate] = request;
+    _inflightDayFetches[targetDate] = (
+      future: request,
+      forceRefresh: forceRefresh,
+    );
     return request;
   }
 

@@ -58,7 +58,8 @@ class SeatController extends _$SeatController {
   static const _freshness = Duration(seconds: 5);
 
   late SeatService _service;
-  final Map<SeatLocation, Future<void>> _inFlight = {};
+  final Map<SeatLocation, ({Future<void> future, NetworkCacheMode cacheMode})>
+  _inFlight = {};
   int _requestGeneration = 0;
 
   @override
@@ -105,16 +106,22 @@ class SeatController extends _$SeatController {
   ) {
     final existing = _inFlight[location];
     if (existing != null) {
-      return existing;
+      if (cacheMode != NetworkCacheMode.revalidate ||
+          existing.cacheMode == NetworkCacheMode.revalidate) {
+        return existing.future;
+      }
+      return existing.future
+          .then<void>((_) {}, onError: (Object _) {})
+          .then((_) => _fetchLocation(location, cacheMode));
     }
 
     late final Future<void> operation;
     operation = _performFetch(location, cacheMode).whenComplete(() {
-      if (identical(_inFlight[location], operation)) {
+      if (identical(_inFlight[location]?.future, operation)) {
         _inFlight.remove(location);
       }
     });
-    _inFlight[location] = operation;
+    _inFlight[location] = (future: operation, cacheMode: cacheMode);
     return operation;
   }
 
