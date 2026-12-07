@@ -50,15 +50,25 @@ class _LocationStatusState extends ConsumerState<LocationStatus> {
     _lifecycle = AppLifecycleListener(
       onShow: () => unawaited(_refreshIfPermitted()),
     );
-    // 로그인하거나 계정이 바뀌면 이전 위치를 버리고 다시 확인한다.
+    // 앱을 열면 바로 확인해 두고, 로그인하면 그 결과를 이어서 보여준다.
+    // 로그아웃하거나 계정이 바뀌면 이전 위치를 버린다.
     ref.listenManual(
       homeControllerProvider.select((home) => (home.isLoggedIn, home.userId)),
-      (_, _) {
-        _generation++;
-        _position = null;
-        _loading = false;
-        _failed = false;
-        unawaited(_refreshIfPermitted(mayAsk: true));
+      (previous, next) {
+        final isLoggedIn = next.$1;
+        if (previous?.$1 ?? false) {
+          _generation++;
+          _position = null;
+          _loading = false;
+          _failed = false;
+          if (isLoggedIn) unawaited(_refreshIfPermitted(mayAsk: true));
+        } else if (isLoggedIn) {
+          if (_position == null && !_loading) {
+            unawaited(_refreshIfPermitted(mayAsk: true));
+          }
+        } else if (previous == null) {
+          unawaited(_refreshIfPermitted());
+        }
       },
       fireImmediately: true,
     );
@@ -83,7 +93,6 @@ class _LocationStatusState extends ConsumerState<LocationStatus> {
   ///
   /// 아직 정하지 않은 권한은 [mayAsk]인 로그인 직후에만 묻고, 거부한 권한은 묻지 않는다.
   Future<void> _refreshIfPermitted({bool mayAsk = false}) async {
-    if (!ref.read(homeControllerProvider).isLoggedIn) return;
     final generation = _generation;
     if (ref.read(attendanceDataSourceOverrideProvider) == null) {
       try {
