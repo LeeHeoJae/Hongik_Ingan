@@ -139,24 +139,39 @@ void main() {
     expect(attendance.requests, 2);
   });
 
-  testWidgets('hides on a short screen but still checks', (tester) async {
-    _useScreenHeight(tester, 640);
-    final attendance = _Attendance();
-    await tester.pumpWidget(
-      _subject(
-        attendance,
-        _Home()..initial = true,
-        LocationPermission.whileInUse,
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(attendance.requests, 1);
-    expect(find.byType(TextButton), findsNothing);
-  });
+  for (final (size, visible) in const [
+    (Size(390, 599), false),
+    (Size(390, 600), true),
+    (Size(844, 640), false),
+    (Size(844, 660), true),
+    (Size(976, 539), false),
+    (Size(976, 629), true),
+  ]) {
+    testWidgets('shows only where there is room but always checks: $size', (
+      tester,
+    ) async {
+      _useScreenHeight(tester, size.height, width: size.width);
+      final attendance = _Attendance();
+      await tester.pumpWidget(
+        _subject(
+          attendance,
+          _Home()..initial = true,
+          LocationPermission.whileInUse,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(attendance.requests, 1);
+      expect(find.byType(TextButton), visible ? findsOneWidget : findsNothing);
+    });
+  }
 }
 
-void _useScreenHeight(WidgetTester tester, double height) {
-  tester.view.physicalSize = Size(390, height);
+void _useScreenHeight(
+  WidgetTester tester,
+  double height, {
+  double width = 390,
+}) {
+  tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);

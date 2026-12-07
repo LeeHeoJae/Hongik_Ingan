@@ -5,6 +5,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_data_source.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/home/presentation/layouts/home_service_workspace.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 서울캠퍼스(와우산로 94) 중심. OpenStreetMap의 캠퍼스 영역 기준.
@@ -142,13 +143,26 @@ class _LocationStatusState extends ConsumerState<LocationStatus> {
       ? '${meters.round()}m'
       : '${(meters / 1000).toStringAsFixed(1)}km';
 
+  /// 이 표시 때문에 페이지 스크롤이 생기지 않는 화면 높이. 배치별로 재서 정했다.
+  double _minimumScreenHeight(BuildContext context, double width) {
+    if (width < 600) return 600;
+    // HomePageLayout이 헤더를 옆에 두는 조건. 56은 좌우 여백이다.
+    final sideHeader =
+        HomeServiceWorkspace.usesWideLayout(width - 56) &&
+        MediaQuery.textScalerOf(context).scale(14) <= 19;
+    return sideHeader ? 540 : 660;
+  }
+
   @override
   Widget build(BuildContext context) {
     final isLoggedIn = ref.watch(
       homeControllerProvider.select((home) => home.isLoggedIn),
     );
     // 낮은 화면은 출결 카드에 공간을 우선한다. 위치 확인은 계속한다.
-    if (MediaQuery.sizeOf(context).height < 700) return const SizedBox.shrink();
+    final screen = MediaQuery.sizeOf(context);
+    if (screen.height < _minimumScreenHeight(context, screen.width)) {
+      return const SizedBox.shrink();
+    }
     final position = _position;
     final status = _loading
         ? '위치 확인 중'
