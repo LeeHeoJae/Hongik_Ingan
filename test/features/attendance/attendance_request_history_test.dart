@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import '../../support/request_history_launcher.dart';
 
@@ -93,28 +94,19 @@ void main() {
     expect(records.first.hasServerResponse, isFalse);
   });
 
-  test(
-    'preserves corrupt data without blocking writes for another account',
-    () async {
-      SharedPreferences.setMockInitialValues({
-        'attendance_history_v1:broken': '{',
-      });
-      final repository = AttendanceHistoryRepository();
-      await expectLater(repository.load('broken'), throwsFormatException);
-      await expectLater(
-        repository.save('broken', _record(1)),
-        throwsFormatException,
-      );
-      await repository.save('other', _record(2));
-      expect((await repository.load('other')).single.id, '2');
-      expect(
-        (await SharedPreferences.getInstance()).getString(
-          'attendance_history_v1:broken',
-        ),
-        '{',
-      );
-    },
-  );
+  test('recovers from corrupt JSON and skips malformed rows without losing valid records', () async {
+    final valid = _record(2).toJson();
+    SharedPreferences.setMockInitialValues({
+      'attendance_history_v1:broken': '{',
+      'attendance_history_v1:partial':
+          '[${jsonEncode(valid)},{"id":123},"invalid"]',
+    });
+    final repository = AttendanceHistoryRepository();
+    expect(await repository.load('broken'), isEmpty);
+    await repository.save('broken', _record(1));
+    expect((await repository.load('broken')).single.id, '1');
+    expect((await repository.load('partial')).single.id, '2');
+  });
 
   test(
     'records the sent lecture, timestamp, number and server refusal verbatim',

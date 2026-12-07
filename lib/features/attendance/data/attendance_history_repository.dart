@@ -19,12 +19,24 @@ class AttendanceHistoryRepository {
   List<AttendanceRequestRecord> _read(SharedPreferences prefs, String userId) {
     final encoded = prefs.getString(_key(userId));
     if (encoded == null) return [];
-    final records = (jsonDecode(encoded) as List)
-        .map(
-          (row) =>
-              AttendanceRequestRecord.fromJson(row as Map<String, dynamic>),
-        )
-        .toList();
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(encoded);
+    } on FormatException {
+      return [];
+    }
+    if (decoded is! List) return [];
+    final records = <AttendanceRequestRecord>[];
+    for (final row in decoded) {
+      if (row is! Map) continue;
+      try {
+        records.add(
+          AttendanceRequestRecord.fromJson(Map<String, dynamic>.from(row)),
+        );
+      } on Object {
+        continue;
+      }
+    }
     records.sort((a, b) => b.requestedAt.compareTo(a.requestedAt));
     return records.take(maxRecords).toList();
   }
