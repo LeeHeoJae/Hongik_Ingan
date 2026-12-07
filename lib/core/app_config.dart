@@ -28,6 +28,7 @@ class AppConfig {
   Future<void>? _initFuture;
   bool _rememberMe = false;
   bool _autoLogin = false;
+  String? _themeModeName;
 
   String? savedId;
   String? savedPw;
@@ -53,9 +54,11 @@ class AppConfig {
     final prefs = await _loadPreferences();
     final rememberMe = prefs.getBool('remember_me') ?? false;
     final autoLogin = prefs.getBool('auto_login') ?? false;
+    final themeModeName = prefs.getString('theme_mode');
     final credentials = rememberMe ? await _userDao.load() : (null, null);
     _rememberMe = rememberMe;
     _autoLogin = autoLogin;
+    _themeModeName = themeModeName;
     savedId = credentials.$1;
     savedPw = credentials.$2;
     _prefs = prefs;
@@ -77,10 +80,24 @@ class AppConfig {
     _autoLogin = value;
   }
 
+  String? get themeModeName => _themeModeName;
+
+  Future<void> setThemeModeName(String value) async {
+    await _setString('theme_mode', value);
+    _themeModeName = value;
+  }
+
   Future<void> _setBool(String key, bool value) async {
     final prefs = _prefs ?? await _loadPreferences();
     if (!await prefs.setBool(key, value)) {
       throw StateError('Login settings could not be saved.');
+    }
+  }
+
+  Future<void> _setString(String key, String value) async {
+    final prefs = _prefs ?? await _loadPreferences();
+    if (!await prefs.setString(key, value)) {
+      throw StateError('Theme settings could not be saved.');
     }
   }
 }

@@ -115,6 +115,39 @@ void main() {
     await tester.tap(find.text('설치 방법 보기'));
     expect(calls, 1);
   });
+
+  testWidgets('theme selector renders in showDialog and updates selection', (
+    tester,
+  ) async {
+    final selections = <ThemeMode>[];
+    await tester.pumpWidget(
+      _subject(
+        dialog: AppInfoDialog(
+          version: '1.5.0',
+          themeMode: ThemeMode.system,
+          onThemeModeChanged: selections.add,
+          onOpenSource: () {},
+        ),
+      ),
+    );
+    await tester.tap(find.text('열기'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(
+      find.byKey(const ValueKey('app-info-theme-selector')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('라이트'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('다크'));
+    await tester.pumpAndSettle();
+
+    expect(selections, [ThemeMode.light, ThemeMode.dark]);
+    await tester.tap(find.text('닫기'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppInfoDialog), findsNothing);
+  });
 }
 
 Widget _subject({
