@@ -117,6 +117,27 @@ void main() {
     expect(find.textContaining('위치 확인됨'), findsOneWidget);
   });
 
+  testWidgets(
+    'clears displayed location immediately on account switch even when permission is denied',
+    (tester) async {
+      _useScreenHeight(tester, 900);
+      final attendance = _Attendance();
+      final home = _Home()..initial = true;
+      await tester.pumpWidget(
+        _subject(attendance, home, LocationPermission.deniedForever),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('위치 확인'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('위치 확인됨'), findsOneWidget);
+
+      home.signIn('other');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('위치 확인됨'), findsNothing);
+      expect(find.text('위치 확인'), findsOneWidget);
+    },
+  );
+
   for (final (accuracy, expected) in [
     (500.0, '위치 확인됨 · 홍익대에서 약 100m (오차 500m)'),
     (5000.0, '위치가 부정확해요 · 홍익대에서 약 100m (오차 5.0km)'),
