@@ -191,7 +191,9 @@ class AttendanceController extends _$AttendanceController {
     final generation = _sessionGeneration;
     _recoveryNoticeTimer = Timer(remaining, () {
       _recoveryNoticeTimer = null;
-      if (!_isCurrentSession(generation) || _transientFailureSince == null) {
+      if (!_isCurrentSession(generation) ||
+          _transientFailureSince == null ||
+          hasActiveSubmission) {
         return;
       }
       state = state.copyWith(error: connectionDelayMessage);
