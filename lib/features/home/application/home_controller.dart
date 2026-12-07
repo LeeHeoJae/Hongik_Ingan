@@ -53,6 +53,7 @@ class HomeController extends _$HomeController {
   final _credentialOperations = CredentialOperationQueue();
   int _credentialRevision = 0;
   (String, String)? _sessionCredentials;
+  (String, String)? _pendingSecurityCodeCredentials;
   late final _relogin = AutomaticReloginPolicy(_now);
 
   DateTime? get automaticReloginRetryAt => _relogin.retryAt;
@@ -66,6 +67,7 @@ class HomeController extends _$HomeController {
     ref.onDispose(() {
       _updateChecks.dispose();
       _sessionCredentials = null;
+      _pendingSecurityCodeCredentials = null;
       _authService.invalidateLoginPagePreparation();
     });
     // 로그인 여부나 사용자 ID가 변경되면 출결 상태 초기화
@@ -441,10 +443,9 @@ class HomeController extends _$HomeController {
                 credentials.$1.toUpperCase() == userId?.toUpperCase()
                 ? credentials.$2
                 : null;
-            if (password == null || password.isEmpty) {
-              return noPassword('missingOrMismatchedResumeCredentials');
+            if (password != null && password.isNotEmpty) {
+              return usePassword(password);
             }
-            return usePassword(password);
           }
           (String?, String?) credentials = (null, null);
           final loaded = await _credentialOperations.run(() async {
@@ -492,6 +493,12 @@ class HomeController extends _$HomeController {
       }
       if (recovered == SessionRecoveryResult.securityCodeRequired) {
         _resetAutomaticRelogin();
+        _pendingSecurityCodeCredentials =
+            userId != null &&
+                reauthenticationPassword != null &&
+                reauthenticationPassword!.isNotEmpty
+            ? (userId, reauthenticationPassword!)
+            : null;
         state = state.copyWith(
           isLoggedIn: false,
           loginStatus: LoginStatus.securityCodeRequired,
@@ -544,6 +551,7 @@ class HomeController extends _$HomeController {
 
   Future<void> requestSessionLogin() async {
     _sessionCredentials = null;
+    _pendingSecurityCodeCredentials = null;
     _resetAutomaticRelogin();
     _sessionRecoveryInFlight = null;
     _authGeneration++;
@@ -576,6 +584,7 @@ class HomeController extends _$HomeController {
       _login(id, pw, securityCode: securityCode);
 
   void invalidateSecurityCodeChallenge() {
+    _pendingSecurityCodeCredentials = null;
     if (state.loginStatus != LoginStatus.securityCodeRequired) return;
     _authGeneration++;
     _resetAutomaticRelogin();
@@ -591,7 +600,18 @@ class HomeController extends _$HomeController {
     bool automatic = false,
     String? securityCode,
   }) async {
-    if (id.isEmpty || pw.isEmpty) {
+    var effectiveId = id;
+    var effectivePw = pw;
+    if (securityCode != null && (effectiveId.isEmpty || effectivePw.isEmpty)) {
+      final pending = _pendingSecurityCodeCredentials;
+      if (pending != null &&
+          (effectiveId.isEmpty ||
+              effectiveId.toUpperCase() == pending.$1.toUpperCase())) {
+        if (effectiveId.isEmpty) effectiveId = pending.$1;
+        if (effectivePw.isEmpty) effectivePw = pending.$2;
+      }
+    }
+    if (effectiveId.isEmpty || effectivePw.isEmpty) {
       return const LoginResult.failure(
         LoginFailureKind.invalidInput,
         '학번과 비밀번호를 모두 입력해 주세요.',
@@ -599,6 +619,9 @@ class HomeController extends _$HomeController {
     }
     _sessionRecoveryInFlight = null;
     _sessionCredentials = null;
+    if (securityCode == null) {
+      _pendingSecurityCodeCredentials = null;
+    }
     _resetAutomaticRelogin();
     _updateChecks.cancelScheduled();
     final generation = ++_authGeneration;
@@ -619,8 +642,8 @@ class HomeController extends _$HomeController {
     );
     ({String body, DateTime receivedAt})? attendancePage;
     final result = await _authService.login(
-      id,
-      pw,
+      effectiveId,
+      effectivePw,
       securityCode: securityCode,
       usePreparedLogin: !automatic && securityCode == null,
       canContinue: () => ref.mounted && generation == _authGeneration,
@@ -631,6 +654,7 @@ class HomeController extends _$HomeController {
       return const LoginResult.cancelled();
     }
     if (result.isSuccess) {
+      _pendingSecurityCodeCredentials = null;
       final saved = await _credentialOperations.run(() async {
         if (!ref.mounted ||
             generation != _authGeneration ||
@@ -638,7 +662,7 @@ class HomeController extends _$HomeController {
           return;
         }
         try {
-          await _userDao.save(id, pw);
+          await _userDao.save(effectiveId, effectivePw);
         } catch (_) {
           _appConfig.clearSavedCredentials();
           await _userDao.delete();
@@ -649,7 +673,7 @@ class HomeController extends _$HomeController {
         return const LoginResult.cancelled();
       }
       _appConfig.clearSavedPassword();
-      _sessionCredentials = (id, pw);
+      _sessionCredentials = (effectiveId, effectivePw);
       state = state.copyWith(
         isLoggedIn: true,
         loginStatus: LoginStatus.required,
@@ -657,17 +681,21 @@ class HomeController extends _$HomeController {
         statusMessage: saved
             ? '로그인했어요. 세션을 활성화했어요.'
             : '로그인했지만 로그인 정보 저장에 실패했어요.',
-        userId: id,
+        userId: effectiveId,
       );
       _prefetchLecture(attendancePage);
       scheduleUpdateCheck(delay: const Duration(seconds: 2));
     } else if (result.needsSecurityCode) {
+      _pendingSecurityCodeCredentials = (effectiveId, effectivePw);
       state = state.copyWith(
         isLoggedIn: false,
         loginStatus: LoginStatus.securityCodeRequired,
         statusMessage: '보안코드를 입력해 주세요.',
       );
     } else {
+      if (securityCode == null) {
+        _pendingSecurityCodeCredentials = null;
+      }
       state = state.copyWith(
         isLoggedIn: false,
         loginStatus: securityCode == null
@@ -750,6 +778,7 @@ class HomeController extends _$HomeController {
     _appConfig.clearSavedPassword();
     _sessionRecoveryInFlight = null;
     _sessionCredentials = null;
+    _pendingSecurityCodeCredentials = null;
     _resetAutomaticRelogin();
     final generation = ++_authGeneration;
     ref.read(attendanceProvider.notifier).resetSession();
