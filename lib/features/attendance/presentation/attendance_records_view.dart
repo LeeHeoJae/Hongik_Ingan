@@ -105,24 +105,32 @@ Future<void> showAttendanceRecords(
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => FractionallySizedBox(
-        heightFactor: media.size.height < 600 ? 1 : 0.85,
-        child: SafeArea(top: false, child: view),
-      ),
+      builder: (modalContext) {
+        final height = MediaQuery.sizeOf(modalContext).height;
+        return FractionallySizedBox(
+          heightFactor: height < 600 ? 1 : 0.85,
+          child: SafeArea(top: false, child: view),
+        );
+      },
     );
   } else {
     await showAppDialog<void>(
       context: context,
-      builder: (_) => Dialog(
-        constraints: const BoxConstraints(maxWidth: 640),
-        insetPadding: const EdgeInsets.all(24),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: SizedBox(
-          width: 640,
-          height: (media.size.height * 0.85).clamp(0, 700).toDouble(),
-          child: view,
-        ),
-      ),
+      builder: (modalContext) {
+        final height = MediaQuery.sizeOf(modalContext).height;
+        return Dialog(
+          constraints: const BoxConstraints(maxWidth: 640),
+          insetPadding: const EdgeInsets.all(24),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: SizedBox(
+            width: 640,
+            height: (height * 0.85).clamp(0, 700).toDouble(),
+            child: view,
+          ),
+        );
+      },
     );
   }
 }

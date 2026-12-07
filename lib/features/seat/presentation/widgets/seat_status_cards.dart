@@ -14,7 +14,7 @@ class SeatCard extends StatelessWidget {
     final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
 
     final usageValue = (seat.usageRate / 100).clamp(0.0, 1.0).toDouble();
-    final usageColor = _usageColor(context, seat.usageRate);
+    final usageColor = _usageColor(context, seat);
     final statusLabel = _statusLabel(seat);
 
     return Container(
@@ -167,16 +167,16 @@ class _AnimatedSeatProgress extends StatelessWidget {
   }
 }
 
-Color _usageColor(BuildContext context, double usageRate) {
+Color _usageColor(BuildContext context, Seat seat) {
   final palette =
       Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
-  if (usageRate >= 85) {
+  if (seat.availableSeats <= 0 || seat.usageRate >= 85) {
     return palette.seatCrowded;
   }
-  if (usageRate >= 65) {
+  if (seat.usageRate >= 65) {
     return palette.warning;
   }
-  if (usageRate >= 40) {
+  if (seat.usageRate >= 40) {
     return palette.seatModerate;
   }
   return palette.seatAvailable;
