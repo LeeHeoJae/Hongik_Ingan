@@ -70,6 +70,9 @@ class AttendanceLocationService {
       throw Exception('위치 권한이 영구적으로 거부됐어요. 브라우저 또는 기기 설정에서 권한을 허용해 주세요.');
     }
 
+    final effectiveTimeout = asksInBrowser
+        ? locationPermissionTimeout + locationTimeout
+        : locationTimeout;
     try {
       final position =
           await Geolocator.getCurrentPosition(
@@ -78,7 +81,7 @@ class AttendanceLocationService {
                 ? WebSettings(
                     accuracy: LocationAccuracy.medium,
                     maximumAge: const Duration(minutes: 1),
-                    timeLimit: locationTimeout,
+                    timeLimit: effectiveTimeout,
                   )
                 : const LocationSettings(
                     accuracy: LocationAccuracy.high,
@@ -86,9 +89,7 @@ class AttendanceLocationService {
                   ),
           ).timeout(
             // 브라우저 권한 창에 답할 시간을 더한다.
-            asksInBrowser
-                ? locationPermissionTimeout + locationTimeout
-                : locationTimeout,
+            effectiveTimeout,
           );
       return position;
     } on TimeoutException {
