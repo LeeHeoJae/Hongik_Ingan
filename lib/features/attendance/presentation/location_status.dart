@@ -58,9 +58,17 @@ class _LocationStatusState extends ConsumerState<LocationStatus> {
         final isLoggedIn = next.$1;
         if (previous?.$1 ?? false) {
           _generation++;
-          _position = null;
-          _loading = false;
-          _failed = false;
+          if (mounted) {
+            setState(() {
+              _position = null;
+              _loading = false;
+              _failed = false;
+            });
+          } else {
+            _position = null;
+            _loading = false;
+            _failed = false;
+          }
           if (isLoggedIn) unawaited(_refreshIfPermitted(mayAsk: true));
         } else if (isLoggedIn) {
           if (_position == null && !_loading) {
