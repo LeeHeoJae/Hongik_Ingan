@@ -161,6 +161,7 @@ class HomeController extends _$HomeController {
       if (!ref.mounted || generation != _authGeneration) return;
       switch (status) {
         case SessionStatus.valid:
+          _appConfig.clearSavedPassword();
           state = state.copyWith(
             isLoggedIn: true,
             loginStatus: LoginStatus.required,
@@ -182,6 +183,7 @@ class HomeController extends _$HomeController {
           if (!ref.mounted || generation != _authGeneration) return;
           if (recovered == SessionRecoveryResult.securityCodeRequired) return;
           if (recovered.isRestored || _relogin.retryAt != null) {
+            _appConfig.clearSavedPassword();
             // Keep the saved account context while a transport retry is pending.
             state = state.copyWith(
               isLoggedIn: true,
@@ -643,6 +645,7 @@ class HomeController extends _$HomeController {
       if (!ref.mounted || generation != _authGeneration) {
         return const LoginResult.cancelled();
       }
+      _appConfig.clearSavedPassword();
       _sessionCredentials = (id, pw);
       state = state.copyWith(
         isLoggedIn: true,
@@ -741,6 +744,7 @@ class HomeController extends _$HomeController {
   }
 
   Future<void> logout() async {
+    _appConfig.clearSavedPassword();
     _sessionRecoveryInFlight = null;
     _sessionCredentials = null;
     _resetAutomaticRelogin();

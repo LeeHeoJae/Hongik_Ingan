@@ -45,6 +45,10 @@ class AppConfig {
     savedPw = null;
   }
 
+  void clearSavedPassword() {
+    savedPw = null;
+  }
+
   Future<void> _init() async {
     final prefs = await _loadPreferences();
     final rememberMe = prefs.getBool('remember_me') ?? false;
