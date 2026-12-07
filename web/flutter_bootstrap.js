@@ -10,7 +10,13 @@
   if (wasmBuild && isBlink && typeof WebAssembly !== 'undefined') {
     var probe = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 95, 1, 120, 0]);
     var canvas = document.createElement('canvas');
-    if (WebAssembly.validate(probe) && (canvas.getContext('webgl2') || canvas.getContext('webgl'))) {
+    var gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+    var hasWebGl = Boolean(gl);
+    if (gl && gl.getExtension) {
+      var loseContext = gl.getExtension('WEBGL_lose_context');
+      if (loseContext) loseContext.loseContext();
+    }
+    if (WebAssembly.validate(probe) && hasWebGl) {
       var preload = document.createElement('link');
       preload.rel = 'preload';
       preload.href = wasmBuild.mainWasmPath;
