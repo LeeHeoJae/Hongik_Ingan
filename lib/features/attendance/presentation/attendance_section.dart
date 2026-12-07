@@ -555,6 +555,9 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
     );
   }
 
+  String _errorMessage(Object error) =>
+      error.toString().replaceFirst('Exception: ', '');
+
   Future<void> _handleAttendance(BuildContext context) async {
     if (_openingAttendance) return;
     _openingAttendance = true;
@@ -587,6 +590,18 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
         return;
       }
       controller.deferFlowRefresh = true;
+      // 결과 창에서 다시 입력을 누르면 true, 창을 닫으면 false.
+      Future<bool> waitForRetry() async {
+        final retry = await Future.any<bool>([
+          retrySignal.future.then((_) => true),
+          _flowExit!.then((_) => false),
+        ]);
+        if (!retry || !context.mounted || sessionChanged) return false;
+        controller.prepareNoticeRetry(lecture);
+        retrySignal = Completer<void>();
+        return true;
+      }
+
       while (context.mounted && !sessionChanged) {
         final submission = controller.performAttendance(
           userId: session.userId,
@@ -620,7 +635,23 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
               context.mounted && session.isLoggedIn && !sessionChanged,
         );
         submissionRevision = controller.submissionRevision;
-        final result = await submission;
+        final AttendanceSubmissionResult? result;
+        try {
+          result = await submission;
+        } catch (e) {
+          // 위치 확인 등 전송 전 오류는 같은 창에서 다시 시도할 수 있다.
+          if (context.mounted && !sessionChanged && _flow != null) {
+            _flow!.value = AttendanceDialogState.result(
+              AttendanceSubmissionResult.failure(_errorMessage(e)),
+              openSettings: e is LocationSettingsException
+                  ? e.openSettings
+                  : null,
+              canRetry: true,
+            );
+            if (await waitForRetry()) continue;
+          }
+          rethrow;
+        }
         submitted = submitted || result != null;
         if (context.mounted && !sessionChanged && result != null) {
           switch (result.outcome) {
@@ -632,39 +663,20 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
               break;
           }
           _flow?.value = AttendanceDialogState.result(result);
-          final retry = await Future.any<bool>([
-            retrySignal.future.then((_) => true),
-            _flowExit!.then((_) => false),
-          ]);
-          if (retry && context.mounted && !sessionChanged) {
-            controller.prepareNoticeRetry(lecture);
-            retrySignal = Completer<void>();
-            continue;
-          }
+          if (await waitForRetry()) continue;
         }
         break;
       }
     } catch (e) {
       if (context.mounted && !sessionChanged) {
-        final message = e.toString().replaceFirst('Exception: ', '');
-        if (_flow != null) {
-          _flow!.value = AttendanceDialogState.result(
-            AttendanceSubmissionResult.failure(message),
-            openSettings: e is LocationSettingsException
-                ? e.openSettings
-                : null,
-          );
-          await _flowExit;
-        }
-        if (context.mounted && !sessionChanged) {
-          setState(() => _interactionError = message);
-        }
+        setState(() => _interactionError = _errorMessage(e));
       }
     } finally {
       final hadFlow = _flowExit != null;
+      // 재시도 확인을 취소하면 결과 화면이 남으므로 함께 닫는다.
       if (_flowRoute != null &&
           _codeRequest == null &&
-          _flow?.value.stage == AttendanceDialogStage.processing) {
+          _flow?.value.stage != AttendanceDialogStage.input) {
         final route = _flowRoute!;
         if (route.isActive) route.navigator?.removeRoute(route);
       }

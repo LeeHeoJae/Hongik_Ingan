@@ -366,7 +366,7 @@ class _AttendanceCodeFormState extends State<AttendanceCodeForm> {
     final canRetry =
         result &&
         openSettings == null &&
-        flow!.result!.outcome == AttendanceOutcome.failure &&
+        (flow!.canRetry || flow.result!.outcome == AttendanceOutcome.failure) &&
         widget.onRetry != null;
     final title = switch (stage) {
       AttendanceDialogStage.input => '출석 인증번호',

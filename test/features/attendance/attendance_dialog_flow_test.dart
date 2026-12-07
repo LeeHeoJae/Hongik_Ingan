@@ -269,7 +269,7 @@ void main() {
         );
         final confirm = find.widgetWithText(
           ElevatedButton,
-          result.outcome == AttendanceOutcome.failure ? '다시 입력' : '확인',
+          outcome == 'location-error' ? '다시 입력' : '확인',
         );
         expect(tester.element(confirm), same(action));
         expect(tester.getSize(confirm).width, actionWidth);
@@ -282,6 +282,61 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+  }
+
+  for (final declined in [false, true]) {
+    testWidgets('retry after a location error, declined: $declined', (
+      tester,
+    ) async {
+      final controller = _Attendance();
+      final holds = <bool>[];
+      await tester.pumpWidget(_subject(controller, _Home(), holds));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ElevatedButton, '출결 번호 입력'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '1234');
+      await tester.pump();
+      await tester.tap(find.widgetWithText(ElevatedButton, '제출'));
+      await tester.pump(const Duration(milliseconds: 240));
+      controller.location.completeError(Exception('Location unavailable'));
+      await tester.pumpAndSettle();
+
+      controller.location = Completer<void>();
+      controller.declineNext = declined;
+      await tester.tap(find.widgetWithText(ElevatedButton, '다시 입력'));
+      await tester.pumpAndSettle();
+
+      if (!declined) {
+        expect(
+          tester.widget<TextField>(find.byType(TextField)).controller!.text,
+          isEmpty,
+        );
+        await tester.enterText(find.byType(TextField), '5678');
+        await tester.pump();
+        await tester.tap(find.widgetWithText(ElevatedButton, '제출'));
+        await tester.pump(const Duration(milliseconds: 240));
+        expect(controller.submissions, 2);
+        controller.location.complete();
+        controller.result.complete(
+          const AttendanceSubmissionResult.notice('Server notice'),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: find.byType(AttendanceResultDialog),
+            matching: find.text('Server notice'),
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(find.bySemanticsLabel('닫기'));
+        await tester.pumpAndSettle();
+      }
+
+      expect(find.byType(AttendanceCodeDialog), findsNothing);
+      expect(find.text('Location unavailable'), findsNothing);
+      expect(holds, [true, false]);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   testWidgets(
@@ -388,7 +443,8 @@ class _Home extends HomeController {
 }
 
 class _Attendance extends AttendanceController {
-  final location = Completer<void>();
+  var location = Completer<void>();
+  var declineNext = false;
   final result = Completer<AttendanceSubmissionResult>();
   var submissions = 0;
   final fetches = <bool>[];
@@ -413,6 +469,8 @@ class _Attendance extends AttendanceController {
     String? userId,
     Future<bool> Function(AttendanceSubmissionResult)? confirmUnconfirmedRetry,
   }) async {
+    // 재시도 확인을 취소한 경우처럼 입력 없이 끝낸다.
+    if (declineNext) return null;
     final code = await requestAuthCode();
     if (code == null || !canContinue()) return null;
     submissions++;
