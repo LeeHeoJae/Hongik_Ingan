@@ -31,10 +31,21 @@ class _LocationStatusState extends ConsumerState<LocationStatus> {
   bool _loading = false;
   bool _failed = false;
   int _generation = 0;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
+    // 이동한 뒤의 이전 위치가 남지 않도록 화면에 돌아오면 다시 확인한다.
+    _lifecycle = AppLifecycleListener(
+      onShow: () => unawaited(_refreshIfPermitted()),
+    );
     // 로그인하거나 계정이 바뀌면 이전 위치를 버리고 다시 확인한다.
     ref.listenManual(
       homeControllerProvider.select((home) => (home.isLoggedIn, home.userId)),

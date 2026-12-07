@@ -61,6 +61,31 @@ void main() {
     expect(find.textContaining('위치 확인됨'), findsOneWidget);
   });
 
+  testWidgets('checks again when the screen comes back', (tester) async {
+    _useScreenHeight(tester, 900);
+    final attendance = _Attendance();
+    await tester.pumpWidget(
+      _subject(
+        attendance,
+        _Home()..initial = true,
+        LocationPermission.whileInUse,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(attendance.requests, 1);
+
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    expect(attendance.requests, 2);
+  });
+
   testWidgets('hides on a short screen but still checks', (tester) async {
     _useScreenHeight(tester, 640);
     final attendance = _Attendance();
