@@ -1,0 +1,151 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:hongik_ingan/core/theme/theme.dart';
+import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
+import 'package:hongik_ingan/features/attendance/domain/lecture.dart';
+import 'package:hongik_ingan/features/attendance/presentation/location_status.dart';
+import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  testWidgets('checks on login when permitted and again for a lecture', (
+    tester,
+  ) async {
+    _useScreenHeight(tester, 900);
+    final attendance = _Attendance();
+    final home = _Home();
+    await tester.pumpWidget(
+      _subject(attendance, home, LocationPermission.whileInUse),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(TextButton).hitTestable(), findsNothing);
+    expect(attendance.requests, 0);
+
+    home.signIn();
+    await tester.pumpAndSettle();
+    expect(attendance.requests, 1);
+    expect(
+      find.text(
+        '위치 확인됨 · 홍익대에서 약 100m (오차 79m)\n'
+        '37.55126, 126.92543',
+      ),
+      findsOneWidget,
+    );
+
+    attendance.showLecture();
+    await tester.pumpAndSettle();
+    expect(attendance.requests, 2);
+
+    home.signOut();
+    await tester.pumpAndSettle();
+    expect(find.byType(TextButton).hitTestable(), findsNothing);
+  });
+
+  testWidgets('waits for a tap without permission and can retry', (
+    tester,
+  ) async {
+    _useScreenHeight(tester, 900);
+    final attendance = _Attendance()..fails = true;
+    await tester.pumpWidget(
+      _subject(attendance, _Home()..initial = true, LocationPermission.denied),
+    );
+    await tester.pumpAndSettle();
+    expect(attendance.requests, 0);
+
+    await tester.tap(find.text('위치 확인'));
+    await tester.pumpAndSettle();
+    expect(attendance.requests, 1);
+
+    attendance.fails = false;
+    await tester.tap(find.text('위치를 확인하지 못했어요 · 다시 확인'));
+    await tester.pumpAndSettle();
+    expect(attendance.requests, 2);
+    expect(find.textContaining('위치 확인됨'), findsOneWidget);
+  });
+
+  testWidgets('hides on a short screen but still checks', (tester) async {
+    _useScreenHeight(tester, 640);
+    final attendance = _Attendance();
+    await tester.pumpWidget(
+      _subject(
+        attendance,
+        _Home()..initial = true,
+        LocationPermission.whileInUse,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(attendance.requests, 1);
+    expect(find.byType(TextButton), findsNothing);
+  });
+}
+
+void _useScreenHeight(WidgetTester tester, double height) {
+  tester.view.physicalSize = Size(390, height);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+Widget _subject(
+  _Attendance attendance,
+  _Home home,
+  LocationPermission permission,
+) => ProviderScope(
+  overrides: [
+    attendanceProvider.overrideWith(() => attendance),
+    homeControllerProvider.overrideWith(() => home),
+    locationPermissionProvider.overrideWithValue(() async => permission),
+  ],
+  child: MaterialApp(
+    theme: themeData,
+    home: const Scaffold(body: LocationStatus()),
+  ),
+);
+
+class _Home extends HomeController {
+  var initial = false;
+
+  @override
+  HomeState build() => initial
+      ? const HomeState(isLoggedIn: true, userId: 'student')
+      : const HomeState();
+  void signIn() => state = const HomeState(isLoggedIn: true, userId: 'student');
+  void signOut() => state = const HomeState();
+}
+
+class _Attendance extends AttendanceController {
+  var requests = 0;
+  var fails = false;
+
+  @override
+  AttendanceState build() => const AttendanceState();
+
+  void showLecture() => state = AttendanceState(
+    hasCheckedLecture: true,
+    currentLecture: Lecture(
+      name: 'Lecture',
+      time: '12:00',
+      attendanceParams: {},
+    ),
+  );
+
+  /// 캠퍼스 기준점에서 북쪽으로 약 100m.
+  @override
+  Future<Position> getUsersLocation() async {
+    requests++;
+    if (fails) throw Exception('위치를 가져오지 못했어요.');
+    return Position(
+      latitude: 37.55126,
+      longitude: 126.92543,
+      timestamp: DateTime(2026),
+      accuracy: 79,
+      altitude: 0,
+      altitudeAccuracy: 0,
+      heading: 0,
+      headingAccuracy: 0,
+      speed: 0,
+      speedAccuracy: 0,
+    );
+  }
+}

@@ -463,6 +463,12 @@ class AttendanceController extends _$AttendanceController {
   Future<Position> getUsersLocation() =>
       const AttendanceLocationService().getUsersLocation();
 
+  /// 출결과 위치 표시가 함께 쓰는 위치 조회. 테스트 환경의 대체 위치를 따른다.
+  Future<Position> currentPosition() =>
+      (_locationProvider ??
+      ref.read(attendanceDataSourceOverrideProvider)?.locationProvider ??
+      getUsersLocation)();
+
   /// 출석 번호를 제출.
   ///
   /// [requestAuthCode]를 제출한다.
@@ -595,12 +601,7 @@ class AttendanceController extends _$AttendanceController {
   >
   _prepareLocation() async {
     try {
-      final position =
-          await (_locationProvider ??
-              ref
-                  .read(attendanceDataSourceOverrideProvider)
-                  ?.locationProvider ??
-              getUsersLocation)();
+      final position = await currentPosition();
       return (
         position: position,
         error: null,

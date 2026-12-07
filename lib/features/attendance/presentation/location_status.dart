@@ -1,0 +1,166 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
+import 'package:hongik_ingan/features/attendance/application/attendance_data_source.dart';
+import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// 서울캠퍼스(와우산로 94) 중심. OpenStreetMap의 캠퍼스 영역 기준.
+const _campusLatitude = 37.55036;
+const _campusLongitude = 126.92543;
+
+final locationPermissionProvider =
+    Provider<Future<LocationPermission> Function()>(
+      (ref) => Geolocator.checkPermission,
+    );
+
+/// 로그인한 동안 현재 위치와 학교까지의 거리를 보여준다.
+///
+/// 여기서 받은 위치는 표시에만 쓰고 출결 요청에는 보내지 않는다.
+class LocationStatus extends ConsumerStatefulWidget {
+  const LocationStatus({super.key});
+
+  @override
+  ConsumerState<LocationStatus> createState() => _LocationStatusState();
+}
+
+class _LocationStatusState extends ConsumerState<LocationStatus> {
+  Position? _position;
+  bool _loading = false;
+  bool _failed = false;
+  int _generation = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // 로그인하거나 계정이 바뀌면 이전 위치를 버리고 다시 확인한다.
+    ref.listenManual(
+      homeControllerProvider.select((home) => (home.isLoggedIn, home.userId)),
+      (_, _) {
+        _generation++;
+        _position = null;
+        _loading = false;
+        _failed = false;
+        unawaited(_refreshIfPermitted());
+      },
+      fireImmediately: true,
+    );
+    // 출석할 수업이 확인되면 한 번 더 확인한다.
+    ref.listenManual(
+      attendanceProvider.select(
+        (attendance) =>
+            attendance.isLectureStale || attendance.currentLecture == null
+            ? null
+            : (
+                attendance.currentLecture!.name,
+                attendance.currentLecture!.time,
+              ),
+      ),
+      (_, lecture) {
+        if (lecture != null) unawaited(_refreshIfPermitted());
+      },
+    );
+  }
+
+  /// 권한 창이 갑자기 뜨지 않도록 이미 허용한 경우에만 자동으로 확인한다.
+  Future<void> _refreshIfPermitted() async {
+    if (!ref.read(homeControllerProvider).isLoggedIn) return;
+    final generation = _generation;
+    if (ref.read(attendanceDataSourceOverrideProvider) == null) {
+      try {
+        final permission = await ref.read(locationPermissionProvider)();
+        if (permission != LocationPermission.whileInUse &&
+            permission != LocationPermission.always) {
+          return;
+        }
+      } catch (_) {
+        // 권한 상태를 알 수 없으면 사용자가 직접 확인한다.
+        return;
+      }
+    }
+    if (mounted && generation == _generation) await _refresh();
+  }
+
+  Future<void> _refresh() async {
+    if (_loading) return;
+    final generation = _generation;
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    Position? position;
+    try {
+      position = await ref.read(attendanceProvider.notifier).currentPosition();
+    } catch (_) {
+      // 원인은 위치 서비스가 기록한다.
+    }
+    if (!mounted || generation != _generation) return;
+    setState(() {
+      _loading = false;
+      _failed = position == null;
+      _position = position;
+    });
+  }
+
+  String _describe(Position position) {
+    final meters = Geolocator.distanceBetween(
+      position.latitude,
+      position.longitude,
+      _campusLatitude,
+      _campusLongitude,
+    );
+    final distance = meters < 1000
+        ? '${meters.round()}m'
+        : '${(meters / 1000).toStringAsFixed(1)}km';
+    return '위치 확인됨 · 홍익대에서 약 $distance (오차 ${position.accuracy.round()}m)\n'
+        '${position.latitude.toStringAsFixed(5)}, '
+        '${position.longitude.toStringAsFixed(5)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isLoggedIn = ref.watch(
+      homeControllerProvider.select((home) => home.isLoggedIn),
+    );
+    // 낮은 화면은 출결 카드에 공간을 우선한다. 위치 확인은 계속한다.
+    if (MediaQuery.sizeOf(context).height < 700) return const SizedBox.shrink();
+    final position = _position;
+    final status = _loading
+        ? '위치 확인 중'
+        : _failed
+        ? '위치를 확인하지 못했어요 · 다시 확인'
+        : position == null
+        ? null
+        : _describe(position);
+    final theme = Theme.of(context);
+    // 로그인할 때 화면이 밀리지 않도록 로그아웃 상태에서도 자리를 유지한다.
+    return Visibility(
+      visible: isLoggedIn,
+      maintainSize: true,
+      maintainAnimation: true,
+      maintainState: true,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Center(
+          child: TextButton(
+            key: const ValueKey('home-location-status'),
+            onPressed: _loading ? null : () => unawaited(_refresh()),
+            // 상태가 바뀌어도 푸터 높이가 흔들리지 않게 두 줄 높이를 유지한다.
+            style: TextButton.styleFrom(minimumSize: const Size(44, 48)),
+            child: Text(
+              status ?? '위치 확인',
+              textAlign: TextAlign.center,
+              style: status == null
+                  ? null
+                  : theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

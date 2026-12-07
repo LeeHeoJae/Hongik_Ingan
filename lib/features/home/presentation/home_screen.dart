@@ -10,6 +10,7 @@ import 'package:hongik_ingan/core/logging/logger.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_history_provider.dart';
+import 'package:hongik_ingan/features/attendance/presentation/location_status.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
 import 'package:hongik_ingan/features/home/domain/login_result.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/application/cafeteria_menu_controller.dart';
@@ -322,7 +323,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         primaryService: _primaryService,
         onPrimaryChanged: _onPrimaryChanged,
         header: _buildHeader(Theme.of(context).colorScheme, showAppInfo),
-        footer: _buildVersionFooter(),
+        footer: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [const LocationStatus(), _buildVersionFooter()],
+        ),
         installOverlay: installOverlay,
         detailBuilder:
             (
