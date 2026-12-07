@@ -116,8 +116,14 @@ class _MealSection extends StatelessWidget {
       date: date,
       optionLabel: optionLabel,
     );
-    await Clipboard.setData(ClipboardData(text: text));
-    AppHaptics.instance.complete();
+    var copied = false;
+    try {
+      await Clipboard.setData(ClipboardData(text: text));
+      copied = true;
+    } on Object {
+      copied = false;
+    }
+    if (copied) AppHaptics.instance.complete();
     if (!context.mounted) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
@@ -129,7 +135,7 @@ class _MealSection extends StatelessWidget {
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
-        content: Text('$label 메뉴를 복사했어요.'),
+        content: Text(copied ? '$label 메뉴를 복사했어요.' : '메뉴를 복사하지 못했어요.'),
         behavior: SnackBarBehavior.floating,
         width: screenWidth >= 480 ? 320 : null,
         duration: const Duration(seconds: 2),
@@ -321,6 +327,7 @@ class _MealSection extends StatelessWidget {
                         color: Colors.transparent,
                         child: InkWell(
                           key: ValueKey('meal-copy-${meals[i].type.name}-$i'),
+                          excludeFromSemantics: true,
                           onLongPress: () {
                             unawaited(
                               _copyMeal(
