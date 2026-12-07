@@ -11,6 +11,9 @@ import 'package:material_ui/material_ui.dart';
 const _campusLatitude = 37.55036;
 const _campusLongitude = 126.92543;
 
+/// 오차가 이보다 크면 확인됨 대신 부정확하다고 알린다.
+const _inaccurateAccuracyMeters = 500;
+
 final locationPermissionProvider =
     Provider<Future<LocationPermission> Function()>(
       (ref) => Geolocator.checkPermission,
@@ -122,11 +125,16 @@ class _LocationStatusState extends ConsumerState<LocationStatus> {
       _campusLatitude,
       _campusLongitude,
     );
-    final distance = meters < 1000
-        ? '${meters.round()}m'
-        : '${(meters / 1000).toStringAsFixed(1)}km';
-    return '위치 확인됨 · 홍익대에서 약 $distance (오차 ${position.accuracy.round()}m)';
+    final title = position.accuracy > _inaccurateAccuracyMeters
+        ? '위치가 부정확해요'
+        : '위치 확인됨';
+    return '$title · 홍익대에서 약 ${_formatDistance(meters)} '
+        '(오차 ${_formatDistance(position.accuracy)})';
   }
+
+  String _formatDistance(double meters) => meters < 1000
+      ? '${meters.round()}m'
+      : '${(meters / 1000).toStringAsFixed(1)}km';
 
   @override
   Widget build(BuildContext context) {
@@ -144,6 +152,13 @@ class _LocationStatusState extends ConsumerState<LocationStatus> {
         ? null
         : _describe(position);
     final theme = Theme.of(context);
+    final inaccurate =
+        !_loading &&
+        position != null &&
+        position.accuracy > _inaccurateAccuracyMeters;
+    final statusColor = inaccurate
+        ? theme.colorScheme.error
+        : theme.colorScheme.onSurfaceVariant;
     // 로그인할 때 화면이 밀리지 않도록 로그아웃 상태에서도 자리를 유지한다.
     return Visibility(
       visible: isLoggedIn,
@@ -168,18 +183,14 @@ class _LocationStatusState extends ConsumerState<LocationStatus> {
                     style: status == null
                         ? null
                         : theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                            color: statusColor,
                           ),
                   ),
                 ),
                 // 누르면 다시 확인할 수 있음을 알린다.
                 if (status != null && !_loading) ...[
                   const SizedBox(width: 4),
-                  Icon(
-                    Icons.refresh_rounded,
-                    size: 16,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                  Icon(Icons.refresh_rounded, size: 16, color: statusColor),
                 ],
               ],
             ),

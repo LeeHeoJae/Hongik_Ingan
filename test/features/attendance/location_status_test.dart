@@ -61,6 +61,30 @@ void main() {
     expect(find.textContaining('위치 확인됨'), findsOneWidget);
   });
 
+  for (final (accuracy, expected) in [
+    (500.0, '위치 확인됨 · 홍익대에서 약 100m (오차 500m)'),
+    (5000.0, '위치가 부정확해요 · 홍익대에서 약 100m (오차 5.0km)'),
+  ]) {
+    testWidgets('warns only above 500m accuracy: $accuracy', (tester) async {
+      _useScreenHeight(tester, 900);
+      await tester.pumpWidget(
+        _subject(
+          _Attendance()..accuracy = accuracy,
+          _Home()..initial = true,
+          LocationPermission.whileInUse,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Text>(find.text(expected)).style!.color,
+        accuracy > 500
+            ? themeData.colorScheme.error
+            : themeData.colorScheme.onSurfaceVariant,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('checks again when the screen comes back', (tester) async {
     _useScreenHeight(tester, 900);
     final attendance = _Attendance();
@@ -139,6 +163,7 @@ class _Home extends HomeController {
 class _Attendance extends AttendanceController {
   var requests = 0;
   var fails = false;
+  var accuracy = 79.0;
 
   @override
   AttendanceState build() => const AttendanceState();
@@ -161,7 +186,7 @@ class _Attendance extends AttendanceController {
       latitude: 37.55126,
       longitude: 126.92543,
       timestamp: DateTime(2026),
-      accuracy: 79,
+      accuracy: accuracy,
       altitude: 0,
       altitudeAccuracy: 0,
       heading: 0,
