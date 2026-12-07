@@ -63,9 +63,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => response)
-        .catch(() => caches.match('/index.html').then((cachedIndex) => {
-          return cachedIndex || caches.match('/offline.html');
-        }))
+        .catch(async () => {
+          const cache = await openCache(APP_SHELL_CACHE);
+          return (await readCached(cache, '/offline.html')) || Response.error();
+        })
     );
     return;
   }

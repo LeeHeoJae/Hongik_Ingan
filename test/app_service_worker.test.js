@@ -258,3 +258,47 @@ test('activation retains current and previous hashes and never deletes other app
   assert.deepEqual(deletedCaches.sort(), ['hongik-ingan-shell-old1', 'hongik-ingan-static-old1']);
   assert.deepEqual(deletedFiles, ['/assets/obsolete.00000000.otf']);
 });
+
+test('offline navigation falls back to /offline.html from APP_SHELL_CACHE and handles cache errors', async () => {
+  const matched = [];
+  const listeners = new Map();
+  vm.runInNewContext(source, {
+    URL,
+    Response,
+    self: {
+      location: { origin: 'https://app.example' },
+      addEventListener: (type, listener) => listeners.set(type, listener),
+    },
+    caches: {
+      async open(name) {
+        return {
+          async match(path) {
+            matched.push([name, path]);
+            return path === '/offline.html' ? new Response('offline-page') : undefined;
+          },
+        };
+      },
+      async match() {
+        assert.fail('Should not call global caches.match');
+      },
+    },
+    async fetch() {
+      throw new Error('Offline');
+    },
+  });
+  let response;
+  listeners.get('fetch')({
+    request: { url: 'https://app.example/', mode: 'navigate', method: 'GET' },
+    respondWith: (task) => { response = task; },
+  });
+  assert.equal(await (await response).text(), 'offline-page');
+  assert.deepEqual(matched, [['hongik-ingan-shell-__HONGIK_INGAN_BUILD_VERSION__', '/offline.html']]);
+
+  const broken = worker({ offline: true, failure: 'open' });
+  let errorResponse;
+  broken.listeners.get('fetch')({
+    request: { url: 'https://app.example/', mode: 'navigate', method: 'GET' },
+    respondWith: (task) => { errorResponse = task; },
+  });
+  assert.equal((await errorResponse).type, 'error');
+});
