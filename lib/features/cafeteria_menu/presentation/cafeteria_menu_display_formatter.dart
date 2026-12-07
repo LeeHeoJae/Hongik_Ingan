@@ -31,6 +31,33 @@ final class CafeteriaMenuDisplayFormatter {
     return '${type.label} ($value)';
   }
 
+  static String mealLabel(MealMenu meal, {String? optionLabel}) {
+    if (optionLabel == null || optionLabel.isEmpty) {
+      return meal.type.label;
+    }
+    return '${meal.type.label} $optionLabel';
+  }
+
+  static String mealCopyText({
+    required String cafeteriaName,
+    required MealMenu meal,
+    DateTime? date,
+    String? optionLabel,
+  }) {
+    final headerParts = <String>[
+      if (date != null)
+        '${MenuDateRange.monthDayLabel(date)} (${MenuDateRange.weekdayLabel(date)})',
+      shortCafeteriaName(cafeteriaName),
+      mealLabel(meal, optionLabel: optionLabel),
+    ];
+    final items = meal.items
+        .map((item) => item.trim())
+        .where((item) => item.isNotEmpty)
+        .join(', ');
+    final header = headerParts.join(' ');
+    return items.isEmpty ? header : '$header: $items';
+  }
+
   static String _formatMinute(int minute) =>
       '${minute ~/ 60}:${(minute % 60).toString().padLeft(2, '0')}';
 }

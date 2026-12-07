@@ -1,6 +1,11 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:hongik_ingan/core/haptics/app_haptics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/domain/cafeteria_menu.dart';
+import 'package:hongik_ingan/features/cafeteria_menu/presentation/cafeteria_menu_display_formatter.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/presentation/widgets/meal_choice_controls.dart';
 
 class CafeteriaMenuSection extends StatelessWidget {
@@ -33,8 +38,16 @@ class CafeteriaMenuSection extends StatelessWidget {
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: palette.textSecondary),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
         ],
+        SelectionContainer.disabled(
+          child: Text(
+            '식단을 길게 누르면 복사돼요.',
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: palette.textSecondary),
+          ),
+        ),
+        const SizedBox(height: 8),
         LayoutBuilder(
           builder: (context, constraints) {
             final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
@@ -57,6 +70,8 @@ class CafeteriaMenuSection extends StatelessWidget {
                         ? columnWidth * 2 + gap
                         : columnWidth,
                     child: _MealSection(
+                      cafeteriaName: cafeteria.name,
+                      date: voteDate,
                       meals: meals,
                       voteDate: cafeteria.isDormitory ? voteDate : null,
                     ),
@@ -71,10 +86,56 @@ class CafeteriaMenuSection extends StatelessWidget {
 }
 
 class _MealSection extends StatelessWidget {
-  const _MealSection({required this.meals, this.voteDate});
+  const _MealSection({
+    required this.cafeteriaName,
+    required this.meals,
+    this.date,
+    this.voteDate,
+  });
 
+  final String cafeteriaName;
+  final DateTime? date;
   final List<MealMenu> meals;
   final DateTime? voteDate;
+
+  String? _optionLabelFor(int index) {
+    if (meals.length <= 1) return null;
+    if (meals.length == 2) return index == 0 ? 'A안' : 'B안';
+    return '식단 ${index + 1}';
+  }
+
+  Future<void> _copyMeal(
+    BuildContext context, {
+    required MealMenu meal,
+    String? optionLabel,
+  }) async {
+    final text = CafeteriaMenuDisplayFormatter.mealCopyText(
+      cafeteriaName: cafeteriaName,
+      meal: meal,
+      date: date,
+      optionLabel: optionLabel,
+    );
+    await Clipboard.setData(ClipboardData(text: text));
+    AppHaptics.instance.complete();
+    if (!context.mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    final label = CafeteriaMenuDisplayFormatter.mealLabel(
+      meal,
+      optionLabel: optionLabel,
+    );
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('$label 메뉴를 복사했어요.'),
+        behavior: SnackBarBehavior.floating,
+        width: screenWidth >= 480 ? 320 : null,
+        duration: const Duration(seconds: 2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -229,10 +290,52 @@ class _MealSection extends StatelessWidget {
               meals: meals,
               itemBuilder: mealContent,
               headerBuilder: header,
+              onLongPressMeal: (meal, index) {
+                unawaited(
+                  _copyMeal(
+                    context,
+                    meal: meal,
+                    optionLabel: _optionLabelFor(index),
+                  ),
+                );
+              },
             )
           else
             MealOptionsLayout(
-              children: [for (final meal in meals) mealContent(meal)],
+              children: [
+                for (var i = 0; i < meals.length; i++)
+                  SelectionContainer.disabled(
+                    child: Semantics(
+                      onLongPress: () {
+                        unawaited(
+                          _copyMeal(
+                            context,
+                            meal: meals[i],
+                            optionLabel: _optionLabelFor(i),
+                          ),
+                        );
+                      },
+                      onLongPressHint: '메뉴 복사',
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          key: ValueKey('meal-copy-${meals[i].type.name}-$i'),
+                          onLongPress: () {
+                            unawaited(
+                              _copyMeal(
+                                context,
+                                meal: meals[i],
+                                optionLabel: _optionLabelFor(i),
+                              ),
+                            );
+                          },
+                          borderRadius: BorderRadius.circular(8),
+                          child: mealContent(meals[i]),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
         ],
       ),
