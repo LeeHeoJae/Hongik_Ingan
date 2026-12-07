@@ -74,8 +74,8 @@ class AppConfig {
   }
 
   Future<void> _setBool(String key, bool value) async {
-    await init();
-    if (!await _prefs!.setBool(key, value)) {
+    final prefs = _prefs ?? await _loadPreferences();
+    if (!await prefs.setBool(key, value)) {
       throw StateError('Login settings could not be saved.');
     }
   }

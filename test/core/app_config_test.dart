@@ -131,6 +131,27 @@ void main() {
     expect(config.isInitialized, isTrue);
     expect((config.savedId, config.savedPw), (null, null));
   });
+
+  test(
+    'settings can be disabled even when secure storage read fails during init',
+    () async {
+      stored = {'flutter.remember_me': true, 'flutter.auto_login': true};
+      final dao = _UserDao()..failLoad = true;
+      final config = AppConfig(userDao: dao);
+      await expectLater(config.init(), throwsStateError);
+      expect(dao.loads, 1);
+
+      await config.setAutoLogin(false);
+      await config.setRememberMe(false);
+      expect(config.autoLogin, isFalse);
+      expect(config.rememberMe, isFalse);
+      expect(dao.loads, 1);
+
+      await config.init();
+      expect(config.isInitialized, isTrue);
+      expect(dao.loads, 1);
+    },
+  );
 }
 
 class _UserDao extends UserDao {
