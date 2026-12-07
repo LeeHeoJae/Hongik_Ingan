@@ -162,3 +162,35 @@ test('proxy rejects oversized request bodies before contacting the school', asyn
     assert.equal(attempts(), 0);
   });
 });
+
+test('proxy aborts oversized upstream responses without retrying', async () => {
+  const { MAX_UPSTREAM_RESPONSE_BYTES } = require('../server/proxy_upstream');
+  const original = http.request;
+  let attempts = 0;
+  let destroyed = false;
+  http.request = (_url, _options, onResponse) => {
+    attempts++;
+    const request = new EventEmitter();
+    request.setTimeout = () => request;
+    request.write = () => {};
+    request.destroy = () => { destroyed = true; };
+    request.end = () => queueMicrotask(() => {
+      const response = new EventEmitter();
+      response.statusCode = 200;
+      response.headers = {};
+      onResponse(response);
+      response.emit('data', Buffer.alloc(MAX_UPSTREAM_RESPONSE_BYTES + 1));
+    });
+    return request;
+  };
+  try {
+    await assert.rejects(
+      requestUpstream(target, { method: 'GET', headers: {} }, Buffer.alloc(0)),
+      { message: 'Upstream response body too large.', statusCode: 502 }
+    );
+    assert.equal(attempts, 1);
+    assert.equal(destroyed, true);
+  } finally {
+    http.request = original;
+  }
+});
