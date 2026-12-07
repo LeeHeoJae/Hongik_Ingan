@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:hongik_ingan/core/logging/logger.dart';
@@ -284,17 +286,21 @@ class AuthService {
         stackTrace: stack,
         context: responseLogContext(e.response, request: e.requestOptions),
       );
+      final statusCode = e.response?.statusCode ?? 0;
       return LoginResult.failure(
         LoginFailureKind.connection,
-        (e.response?.statusCode ?? 0) >= 500
+        statusCode >= 500
             ? '학교 인증 서버에서 오류가 발생했어요. 잠시 후 다시 시도해 주세요.'
             : '로그인 서버에 연결하지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.',
-        retryable: const {
-          DioExceptionType.connectionTimeout,
-          DioExceptionType.sendTimeout,
-          DioExceptionType.receiveTimeout,
-          DioExceptionType.connectionError,
-        }.contains(e.type),
+        retryable:
+            statusCode >= 500 ||
+            statusCode == 429 ||
+            const {
+              DioExceptionType.connectionTimeout,
+              DioExceptionType.sendTimeout,
+              DioExceptionType.receiveTimeout,
+              DioExceptionType.connectionError,
+            }.contains(e.type),
       );
     } catch (e, stack) {
       logMsg('알 수 없는 에러: $e', level: .error, error: e, stackTrace: stack);
@@ -326,9 +332,7 @@ class AuthService {
       ),
     );
     if (canContinue != null && !canContinue()) return;
-    final result = SsoValidationResult.fromJson(
-      Map<String, dynamic>.from(check.data),
-    );
+    final result = SsoValidationResult.fromJson(_decodeJsonMap(check.data));
     if (!result.isAccepted || !result.requiresSecurityCode) {
       throw const AttendanceSessionException('학교 인증 상태가 변경됐어요. 다시 로그인해 주세요.');
     }
@@ -497,9 +501,15 @@ class AuthService {
       'SSO 서버 응답: status=${response.statusCode}',
       context: responseLogContext(response),
     );
-    return SsoValidationResult.fromJson(
-      Map<String, dynamic>.from(response.data),
-    );
+    return SsoValidationResult.fromJson(_decodeJsonMap(response.data));
+  }
+
+  Map<String, dynamic> _decodeJsonMap(Object? data) {
+    final decoded = data is String ? jsonDecode(data) : data;
+    if (decoded is Map) {
+      return Map<String, dynamic>.from(decoded);
+    }
+    throw const FormatException('Unexpected SSO response format');
   }
 
   /// 실제 로그인 시도, 쿠키추출.
