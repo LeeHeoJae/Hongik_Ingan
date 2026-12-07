@@ -502,6 +502,11 @@ void main() {
   );
 
   testWidgets('로그인 정보 처리 안내를 확인할 수 있다', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(buildSubject());
     await tester.pumpAndSettle();
 
@@ -509,6 +514,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AlertDialog), findsOneWidget);
+    final dialogSurface = tester.getSize(
+      find
+          .descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    expect(dialogSurface.width, lessThanOrEqualTo(440));
     expect(find.textContaining('홍익대학교 공식 앱이 아니며'), findsOneWidget);
     expect(find.text('위치 정보'), findsOneWidget);
     expect(find.text('자동 로그인 주의'), findsOneWidget);

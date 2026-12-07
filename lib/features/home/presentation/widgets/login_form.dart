@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 
 import 'home_attendance_density.dart';
@@ -173,24 +174,21 @@ class _LoginFormState extends State<LoginForm> {
         ? '웹에서는 브라우저 보안 제약으로 인증 요청이 프록시를 잠시 거쳐요. 로그인 정보는 서버에 저장하지 않으며, 정보 저장을 선택한 경우에만 이 브라우저에 보관돼요.'
         : '저장을 선택한 로그인 정보는 기기의 보안 저장소에 보관돼요.';
 
-    return showDialog<void>(
+    return showAppDialog<void>(
       context: context,
-      animationStyle: MediaQuery.disableAnimationsOf(context)
-          ? AnimationStyle.noAnimation
-          : null,
       builder: (context) => AlertDialog(
         title: const Text('로그인 정보 처리 안내'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _CredentialInfoRow(
+              AppDialogInfoRow(
                 icon: Icons.shield_outlined,
                 title: '인증 정보 처리',
                 description: platformMessage,
               ),
               const SizedBox(height: 16),
-              const _CredentialInfoRow(
+              const AppDialogInfoRow(
                 icon: Icons.location_on_outlined,
                 title: '위치 정보',
                 description: kIsWeb
@@ -198,13 +196,13 @@ class _LoginFormState extends State<LoginForm> {
                     : '로그인하면 위치 권한을 요청해요. 허용하면 위치를 자동으로 확인해 학교까지의 거리를 보여줘요. 위치는 출석을 요청할 때만 학교 서버로 보내며, 앱에 저장하지 않아요.',
               ),
               const SizedBox(height: 16),
-              const _CredentialInfoRow(
+              const AppDialogInfoRow(
                 icon: Icons.phonelink_lock_outlined,
                 title: '자동 로그인 주의',
                 description: '저장된 정보로 로그인을 시도하므로 공용 기기에서는 사용하지 마세요.',
               ),
               const SizedBox(height: 16),
-              const _CredentialInfoRow(
+              const AppDialogInfoRow(
                 icon: Icons.code_rounded,
                 title: '비공식 오픈소스 앱',
                 description: '홍익대학교 공식 앱이 아니며, 개인이 개발한 오픈소스 프로젝트예요.',
