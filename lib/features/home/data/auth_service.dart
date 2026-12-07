@@ -22,7 +22,7 @@ class AuthService {
   final SchoolTransport _transport;
   final DateTime Function() _now;
 
-  /// 복구 재로그인 직후 활성화가 SSO 오류로 실패할 때 즉시 반복할 최대 로그인 횟수.
+  /// 로그인 직후 활성화가 SSO 오류로 실패할 때 즉시 반복할 최대 로그인 횟수.
   final int reloginAttempts;
   static const _loginPageLifetime = Duration(minutes: 1);
   Future<void>? _loginPageInFlight;
@@ -128,29 +128,12 @@ class AuthService {
       }
       logMsg('attendance recovery stage=reauthenticate', level: LogLevel.info);
       onReauthenticate?.call();
-      // 웹 프록시는 요청마다 출구 IP가 달라질 수 있고, 출결 서버는 로그인한 IP와
-      // 다른 IP의 요청을 SSO 오류로 거부한다. 로그인과 활성화가 같은 IP로 나가면
-      // 성공하므로 SSO 오류일 때만 로그인부터 즉시 다시 한다.
-      LoginResult result;
-      for (var attempt = 1; ; attempt++) {
-        result = await login(
-          studentId,
-          recoveryPassword,
-          canContinue: canContinue,
-          onAttendancePage: onAttendancePage,
-        );
-        if (result.isSuccess ||
-            result.isCancelled ||
-            !result.isSsoIntegrationFailure ||
-            attempt >= reloginAttempts ||
-            !canContinue()) {
-          break;
-        }
-        logMsg(
-          'attendance recovery relogin retry attempt=${attempt + 1}',
-          level: LogLevel.info,
-        );
-      }
+      final result = await login(
+        studentId,
+        recoveryPassword,
+        canContinue: canContinue,
+        onAttendancePage: onAttendancePage,
+      );
       logMsg(
         'attendance recovery result=${result.isSuccess ? 'restored' : 'failed'}',
         level: LogLevel.info,
@@ -181,13 +164,46 @@ class AuthService {
 
   /// 로그인 시도.
   ///
-  /// RTT 절감을 위해 로그인에 실패하더라도 로그인 요청은 보낸다.
+  /// 웹 프록시는 요청마다 출구 IP가 달라질 수 있고, 출결 서버는 로그인한 IP와
+  /// 다른 IP의 요청을 SSO 오류로 거부한다. 이때만 [reloginAttempts]번까지 로그인부터
+  /// 다시 한다. 보안코드 로그인은 같은 코드를 다시 보내지 않는다.
   Future<LoginResult> login(
     String studentId,
     String password, {
     String? securityCode,
     bool Function()? canContinue,
     bool usePreparedLogin = false,
+    void Function(String)? onAttendancePage,
+  }) async {
+    for (var attempt = 1; ; attempt++) {
+      final result = await _loginOnce(
+        studentId,
+        password,
+        securityCode: securityCode,
+        canContinue: canContinue,
+        usePreparedLogin: usePreparedLogin && attempt == 1,
+        onAttendancePage: onAttendancePage,
+      );
+      if (!result.isSsoIntegrationFailure ||
+          securityCode != null ||
+          attempt >= reloginAttempts ||
+          !(canContinue?.call() ?? true)) {
+        return result;
+      }
+      logMsg(
+        'login retry reason=ssoIntegrationError attempt=${attempt + 1}',
+        level: LogLevel.info,
+      );
+    }
+  }
+
+  /// RTT 절감을 위해 로그인에 실패하더라도 로그인 요청은 보낸다.
+  Future<LoginResult> _loginOnce(
+    String studentId,
+    String password, {
+    String? securityCode,
+    bool Function()? canContinue,
+    required bool usePreparedLogin,
     void Function(String)? onAttendancePage,
   }) async {
     if (canContinue != null && !canContinue()) {
@@ -348,9 +364,8 @@ class AuthService {
       throw const SecurityCodeException();
     }
     // Follow each redirect explicitly so every host's cookies are retained.
-    var next = Uri.parse(
-      destination,
-    ).replace(queryParameters: {'refer2': '/kr'});
+    var next = Uri.parse(destination)
+        .replace(queryParameters: {'refer2': '/kr'});
     for (var redirects = 0; redirects < 6; redirects++) {
       if (canContinue != null && !canContinue()) return;
       final handoff = await _transport.get<String>(

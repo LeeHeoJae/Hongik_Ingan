@@ -20,9 +20,8 @@ void main() {
     'portal verification submits the code and activates attendance',
     () async {
       final transport = _SecurityCodeTransport();
-      final result = await AuthService(
-        transport,
-      ).login('student', 'password', securityCode: '001234');
+      final result = await AuthService(transport)
+          .login('student', 'password', securityCode: '001234');
 
       expect(result.isSuccess, isTrue);
       expect(transport.submittedCode, '001234');
@@ -43,9 +42,8 @@ void main() {
 
   test('unexpected portal redirect does not authenticate the user', () async {
     final transport = _SecurityCodeTransport()..rejectCode = true;
-    final result = await AuthService(
-      transport,
-    ).login('student', 'password', securityCode: '654321');
+    final result = await AuthService(transport)
+        .login('student', 'password', securityCode: '654321');
 
     expect(result.failureKind, LoginFailureKind.securityCode);
     expect(transport.paths, isNot(contains('/sso/loginCheckAll.jsp')));
@@ -56,9 +54,8 @@ void main() {
     'portal 500 reports server failure without submitting or retrying code',
     () async {
       final transport = _SecurityCodeTransport()..portalStatus = 500;
-      final result = await AuthService(
-        transport,
-      ).login('student', 'password', securityCode: '001234');
+      final result = await AuthService(transport)
+          .login('student', 'password', securityCode: '001234');
       expect(result.failureKind, LoginFailureKind.connection);
       expect(result.displayMessage, '학교 인증 서버에서 오류가 발생했어요. 잠시 후 다시 시도해 주세요.');
       expect(result.retryable, isFalse);
@@ -72,13 +69,26 @@ void main() {
 
   test('handoff does not follow redirects to another host', () async {
     final transport = _SecurityCodeTransport()..maliciousHandoff = true;
-    final result = await AuthService(
-      transport,
-    ).login('student', 'password', securityCode: '001234');
+    final result = await AuthService(transport)
+        .login('student', 'password', securityCode: '001234');
 
     expect(result.isFailure, isTrue);
     expect(transport.paths, isNot(contains('/outside')));
     expect(transport.paths, isNot(contains('/login.jsp')));
+  });
+
+  test('SSO error does not submit the same security code again', () async {
+    final transport = _SecurityCodeTransport()..ssoError = true;
+    final result = await AuthService(
+      transport,
+      reloginAttempts: 3,
+    ).login('student', 'password', securityCode: '001234');
+
+    expect(result.isSsoIntegrationFailure, isTrue);
+    expect(
+      transport.paths.where((path) => path == '/app/login/LoginExec.jsp'),
+      hasLength(1),
+    );
   });
 
   for (final code in ['', '12345', '1234567', '12345a', '123456\n']) {
@@ -86,9 +96,8 @@ void main() {
       'invalid security code is rejected without a request: $code',
       () async {
         final transport = _SecurityCodeTransport();
-        final result = await AuthService(
-          transport,
-        ).login('student', 'password', securityCode: code);
+        final result = await AuthService(transport)
+            .login('student', 'password', securityCode: code);
         expect(result.failureKind, LoginFailureKind.invalidInput);
         expect(transport.paths, isEmpty);
       },
@@ -118,6 +127,7 @@ class _SecurityCodeTransport implements SchoolTransport {
   bool rejectCode = false;
   bool maliciousHandoff = false;
   bool authenticated = false;
+  bool ssoError = false;
   String? submittedCode;
 
   @override
@@ -139,7 +149,11 @@ class _SecurityCodeTransport implements SchoolTransport {
     } else if (host == 'www.hongik.ac.kr') {
       authenticated = true;
     }
-    final body = path == '/login.jsp' && !authenticated ? '통합 로그인' : 'ready';
+    final body = path == '/login.jsp' && !authenticated
+        ? '통합 로그인'
+        : path == '/index.jsp' && ssoError
+        ? 'SSO 시스템 연동 오류'
+        : 'ready';
     return Response<T>(
       requestOptions: RequestOptions(path: target),
       statusCode: location == null ? 200 : 302,
