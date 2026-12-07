@@ -9,7 +9,7 @@ import 'package:hongik_ingan/features/home/application/home_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('checks on login when permitted and again for a lecture', (
+  testWidgets('checks before login when permitted and keeps the result', (
     tester,
   ) async {
     _useScreenHeight(tester, 900);
@@ -20,7 +20,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(TextButton).hitTestable(), findsNothing);
-    expect(attendance.requests, 0);
+    expect(attendance.requests, 1);
 
     home.signIn();
     await tester.pumpAndSettle();
@@ -32,9 +32,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(attendance.requests, 2);
 
+    home.signIn('other');
+    await tester.pumpAndSettle();
+    expect(attendance.requests, 3);
+
     home.signOut();
     await tester.pumpAndSettle();
     expect(find.byType(TextButton).hitTestable(), findsNothing);
+    expect(attendance.requests, 3);
+
+    // 로그아웃할 때 버렸으므로 다시 로그인하면 새로 확인한다.
+    home.signIn();
+    await tester.pumpAndSettle();
+    expect(attendance.requests, 4);
+  });
+
+  testWidgets('retries at login when the early check failed', (tester) async {
+    _useScreenHeight(tester, 900);
+    final attendance = _Attendance()..fails = true;
+    final home = _Home();
+    await tester.pumpWidget(
+      _subject(attendance, home, LocationPermission.whileInUse),
+    );
+    await tester.pumpAndSettle();
+    expect(attendance.requests, 1);
+
+    attendance.fails = false;
+    home.signIn();
+    await tester.pumpAndSettle();
+    expect(attendance.requests, 2);
+    expect(find.textContaining('위치 확인됨'), findsOneWidget);
   });
 
   testWidgets('asks for an undecided permission only on login', (tester) async {
@@ -200,7 +227,8 @@ class _Home extends HomeController {
   HomeState build() => initial
       ? const HomeState(isLoggedIn: true, userId: 'student')
       : const HomeState();
-  void signIn() => state = const HomeState(isLoggedIn: true, userId: 'student');
+  void signIn([String userId = 'student']) =>
+      state = HomeState(isLoggedIn: true, userId: userId);
   void signOut() => state = const HomeState();
 }
 
