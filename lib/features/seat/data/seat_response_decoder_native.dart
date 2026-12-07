@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+// charset 2.0.1 swaps eucKrToUtf8/utf8ToEucKr, breaking public eucKr.decode.
 // ignore: implementation_imports
 import 'package:charset/src/euc_kr_table.dart' as euc_kr_table;
 
