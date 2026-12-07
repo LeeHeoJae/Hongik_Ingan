@@ -20,4 +20,37 @@ void main() {
       '석식 (17:00~19:00)',
     );
   });
+
+  test('mealCopyText formats single and optioned meals in one line', () {
+    final date = DateTime(2026, 12, 7);
+    const breakfast = MealMenu(
+      type: MealType.breakfast,
+      time: '08:00~09:00',
+      items: ['미역국', '계란말이', '김치'],
+    );
+    const lunch = MealMenu(
+      type: MealType.lunch,
+      time: '11:30~14:00',
+      items: ['돈까스', '샐러드', '미소된장국'],
+      option: 'A',
+    );
+
+    expect(
+      CafeteriaMenuDisplayFormatter.mealCopyText(
+        cafeteriaName: '제2기숙사 학생식당',
+        meal: breakfast,
+        date: date,
+      ),
+      '12월 07일 (월) 기숙사 식당 조식: 미역국, 계란말이, 김치',
+    );
+    expect(
+      CafeteriaMenuDisplayFormatter.mealCopyText(
+        cafeteriaName: '제2기숙사 학생식당',
+        meal: lunch,
+        date: date,
+        optionLabel: 'A안',
+      ),
+      '12월 07일 (월) 기숙사 식당 중식 A안: 돈까스, 샐러드, 미소된장국',
+    );
+  });
 }
