@@ -89,6 +89,7 @@ test('offline page fonts and logo are available from the preinstalled app shell'
   listeners.get('install')({ waitUntil: (task) => { installation = task; } });
   await installation;
   assert.ok(installed.includes('/offline.html'));
+  assert.equal(installed.includes('/manifest.json'), false);
   const subject = worker({ shellCached: true, offline: true });
   for (const path of paths) {
     assert.ok(installed.includes(path), path);
@@ -233,10 +234,14 @@ test('activation retains current and previous hashes and never deletes other app
   const deletedCaches = [];
   const deletedFiles = [];
   const listeners = new Map();
+  let claimed = false;
   vm.runInNewContext(source.replaceAll('__HONGIK_INGAN_BUILD_VERSION__', 'current')
     .replace('/*__HONGIK_HASHED_PATHS__*/ []', JSON.stringify(paths)), {
     URL,
-    self: { addEventListener: (name, fn) => listeners.set(name, fn), clients: { claim() {} } },
+    self: {
+      addEventListener: (name, fn) => listeners.set(name, fn),
+      clients: { async claim() { claimed = true; } },
+    },
     caches: {
       async keys() { return names; },
       async delete(name) { deletedCaches.push(name); },
@@ -249,6 +254,7 @@ test('activation retains current and previous hashes and never deletes other app
   let done;
   listeners.get('activate')({ waitUntil: (task) => { done = task; } });
   await done;
+  assert.equal(claimed, true);
   assert.deepEqual(deletedCaches.sort(), ['hongik-ingan-shell-old1', 'hongik-ingan-static-old1']);
   assert.deepEqual(deletedFiles, ['/assets/obsolete.00000000.otf']);
 });
