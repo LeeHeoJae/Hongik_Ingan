@@ -85,7 +85,9 @@ class _MealChoiceControlsState extends ConsumerState<MealChoiceControls> {
         .join('|');
     if (oldWidget.date != widget.date || oldKey != _menuKey) {
       _refreshingMenu = false;
-      if (oldKey != _menuKey && TickerMode.valuesOf(context).enabled) {
+      if (oldWidget.date == widget.date &&
+          oldKey != _menuKey &&
+          TickerMode.valuesOf(context).enabled) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) unawaited(_controller.load(force: true, fresh: true));
         });
