@@ -17,27 +17,21 @@ class _HomeSplashSpaceState extends State<HomeSplashSpace> {
   final _geometry = _SplashGeometry();
 
   @override
-  void initState() {
-    super.initState();
-    _observeFrame();
-  }
-
-  void _observeFrame() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      // Observe frames already requested by layout, scrolling or animation.
-      // Do not request continuous frames while the splash is hidden or still.
-      for (final guard in _geometry.guards.toList()) {
-        guard.checkVisibility();
-      }
-      _observeFrame();
-    });
-  }
-
-  @override
   Widget build(BuildContext context) => _SplashScope(
     geometry: _geometry,
-    child: _SplashViewport(geometry: _geometry, child: widget.child),
+    child: NotificationListener<ScrollNotification>(
+      onNotification: (_) {
+        _geometry.scheduleCheck();
+        return false;
+      },
+      child: NotificationListener<ScrollMetricsNotification>(
+        onNotification: (_) {
+          _geometry.scheduleCheck();
+          return false;
+        },
+        child: _SplashViewport(geometry: _geometry, child: widget.child),
+      ),
+    ),
   );
 }
 
@@ -60,10 +54,53 @@ class _SplashViewport extends SingleChildRenderObjectWidget {
   final _SplashGeometry geometry;
 
   @override
-  RenderProxyBox createRenderObject(BuildContext context) {
-    final box = RenderProxyBox();
-    geometry.viewport = box;
-    return box;
+  _ViewportBox createRenderObject(BuildContext context) =>
+      _ViewportBox(geometry);
+
+  @override
+  void updateRenderObject(BuildContext context, _ViewportBox renderObject) {
+    renderObject.geometry = geometry;
+  }
+}
+
+class _ViewportBox extends RenderProxyBox {
+  _ViewportBox(this._geometry);
+
+  _SplashGeometry _geometry;
+
+  set geometry(_SplashGeometry value) {
+    if (identical(value, _geometry)) return;
+    if (identical(_geometry.viewport, this)) _geometry.viewport = null;
+    _geometry = value;
+    if (attached) {
+      _geometry.viewport = this;
+      _geometry.scheduleCheck();
+    }
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _geometry.viewport = this;
+    _geometry.scheduleCheck();
+  }
+
+  @override
+  void detach() {
+    if (identical(_geometry.viewport, this)) _geometry.viewport = null;
+    super.detach();
+  }
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    _geometry.scheduleCheck();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    super.paint(context, offset);
+    _geometry.scheduleCheck();
   }
 }
 
@@ -126,21 +163,40 @@ class _ContentBox extends RenderProxyBox {
 
   set geometry(_SplashGeometry? value) {
     if (value == _geometry) return;
-    _geometry?.contents.remove(this);
+    final previous = _geometry;
+    previous?.contents.remove(this);
+    previous?.scheduleCheck();
     _geometry = value;
-    if (attached) _geometry?.contents.add(this);
+    if (attached) {
+      _geometry?.contents.add(this);
+      _geometry?.scheduleCheck();
+    }
   }
 
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
     _geometry?.contents.add(this);
+    _geometry?.scheduleCheck();
   }
 
   @override
   void detach() {
     _geometry?.contents.remove(this);
+    _geometry?.scheduleCheck();
     super.detach();
+  }
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    _geometry?.scheduleCheck();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    super.paint(context, offset);
+    _geometry?.scheduleCheck();
   }
 }
 
@@ -157,7 +213,10 @@ class _GuardBox extends RenderProxyBox {
     if (value == _geometry) return;
     _geometry?.guards.remove(this);
     _geometry = value;
-    if (attached) _geometry?.guards.add(this);
+    if (attached) {
+      _geometry?.guards.add(this);
+      _geometry?.scheduleCheck();
+    }
     markNeedsPaint();
   }
 
@@ -165,12 +224,19 @@ class _GuardBox extends RenderProxyBox {
   void attach(PipelineOwner owner) {
     super.attach(owner);
     _geometry?.guards.add(this);
+    _geometry?.scheduleCheck();
   }
 
   @override
   void detach() {
     _geometry?.guards.remove(this);
     super.detach();
+  }
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    _geometry?.scheduleCheck();
   }
 
   void checkVisibility({bool painting = false}) {
@@ -204,6 +270,18 @@ class _SplashGeometry {
   RenderBox? viewport;
   final contents = <_ContentBox>{};
   final guards = <_GuardBox>{};
+  bool _checkScheduled = false;
+
+  void scheduleCheck() {
+    if (_checkScheduled || guards.isEmpty) return;
+    _checkScheduled = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _checkScheduled = false;
+      for (final guard in guards.toList()) {
+        guard.checkVisibility();
+      }
+    });
+  }
 
   bool fits(_GuardBox guard) {
     final root = viewport;
