@@ -302,10 +302,17 @@ class MealChoiceService {
       );
     }
     _cache[date] = poll;
-    _fetchedAt[date] = _clock();
+    if (poll != null && !poll.menuStale && !ownUnavailable) {
+      _fetchedAt[date] = _clock();
+    } else {
+      _fetchedAt.remove(date);
+    }
     if (_cache.length > 14) {
-      final oldest = _fetchedAt.keys.reduce(
-        (a, b) => _fetchedAt[a]!.isBefore(_fetchedAt[b]!) ? a : b,
+      final oldest = _cache.keys.firstWhere(
+        (key) => !_fetchedAt.containsKey(key),
+        orElse: () => _fetchedAt.keys.reduce(
+          (a, b) => _fetchedAt[a]!.isBefore(_fetchedAt[b]!) ? a : b,
+        ),
       );
       _cache.remove(oldest);
       _fetchedAt.remove(oldest);

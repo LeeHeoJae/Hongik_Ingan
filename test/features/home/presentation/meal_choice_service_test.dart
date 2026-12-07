@@ -245,14 +245,57 @@ void main() {
     expect(result.version, 2);
   });
 
-  test('personal errors stay associated with their cached date', () async {
-    privateStatus = 503;
+  test(
+    'personal errors stay per date and are not cached for 15 seconds',
+    () async {
+      privateStatus = 503;
+      await service.fetch(date);
+      privateStatus = 200;
+      await service.fetch('2026-10-27');
+      expect(service.personalUnavailableFor(date), isTrue);
+      expect(service.personalUnavailableFor('2026-10-27'), isFalse);
+      await service.fetch(date);
+      expect(service.personalUnavailableFor(date), isFalse);
+    },
+  );
+
+  test('does not cache menuStale or null poll responses', () async {
+    var call = 0;
+    dio.interceptors.insert(
+      0,
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          if (options.queryParameters['mine'] != null) {
+            handler.next(options);
+            return;
+          }
+          call++;
+          handler.resolve(
+            Response(
+              requestOptions: options,
+              statusCode: 200,
+              data: {
+                'date': date,
+                'poll': call == 1
+                    ? null
+                    : call == 2
+                    ? {...poll(0), 'menuStale': true}
+                    : poll(0),
+              },
+            ),
+          );
+        },
+      ),
+    );
+    expect(await service.fetch(date), isNull);
+    final stale = (await service.fetch(date))!;
+    expect(stale.menuStale, isTrue);
+    final healthy = (await service.fetch(date))!;
+    expect(healthy.menuStale, isFalse);
+    expect(call, 3);
+    // Healthy response is now cached for 15 seconds.
     await service.fetch(date);
-    privateStatus = 200;
-    await service.fetch('2026-10-27');
-    await service.fetch(date);
-    expect(service.personalUnavailableFor(date), isTrue);
-    expect(service.personalUnavailableFor('2026-10-27'), isFalse);
+    expect(call, 3);
   });
 
   test(
@@ -355,20 +398,17 @@ void main() {
     expect(requests.length, 2);
   });
 
-  test(
-    'storage read failure preserves totals and does not send a personal request',
-    () async {
-      service = MealChoiceService(
-        dio: dio,
-        clock: () => now,
-        tokenFor: (id, {create = true}) async =>
-            throw const MealVoteStorageException(),
-      );
-      final result = await service.fetch(date);
-      expect(result!.aVotes, 12);
-      expect(service.personalUnavailableFor(date), isTrue);
-      expect(service.storageUnavailableFor(date), isTrue);
-      expect(requests.length, 1);
-    },
-  );
+  test('storage read failure preserves totals and does not send a personal request', () async {
+    service = MealChoiceService(
+      dio: dio,
+      clock: () => now,
+      tokenFor: (id, {create = true}) async =>
+          throw const MealVoteStorageException(),
+    );
+    final result = await service.fetch(date);
+    expect(result!.aVotes, 12);
+    expect(service.personalUnavailableFor(date), isTrue);
+    expect(service.storageUnavailableFor(date), isTrue);
+    expect(requests.length, 1);
+  });
 }
