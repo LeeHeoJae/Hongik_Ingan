@@ -25,6 +25,7 @@ async function readBody(req) {
 }
 
 function createHandler({ repository, fetchPoll = fetchLunchPoll, clock = () => new Date(), env = process.env } = {}) {
+  const syncInFlight = new Map();
   return async function handle(req, res) {
     try {
       if (!['GET', 'PUT'].includes(req.method)) {
@@ -61,9 +62,20 @@ function createHandler({ repository, fetchPoll = fetchLunchPoll, clock = () => n
         const age = synced ? clock() - new Date(synced) : Infinity;
         const final = date < campusDay(clock()) && synced;
         if (!final && !(age >= 0 && age < 300000)) {
-          let menu;
           try {
-            menu = await fetchPoll(date);
+            let syncing = syncInFlight.get(date);
+            if (!syncing) {
+              syncing = (async () => {
+                const menu = await fetchPoll(date);
+                await repo.sync(date, menu);
+              })().finally(() => {
+                if (syncInFlight.get(date) === syncing) {
+                  syncInFlight.delete(date);
+                }
+              });
+              syncInFlight.set(date, syncing);
+            }
+            await syncing;
           } catch (error) {
             // Keep stored results readable, but never accept an unverified write.
             if (!writing) {
@@ -74,8 +86,6 @@ function createHandler({ repository, fetchPoll = fetchLunchPoll, clock = () => n
             }
             throw error;
           }
-          await repo.sync(date, menu);
-          await repo.purge();
         }
       }
       if (personal && !writing) {
