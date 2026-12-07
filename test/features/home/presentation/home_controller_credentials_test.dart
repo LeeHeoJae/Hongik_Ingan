@@ -401,6 +401,67 @@ void main() {
     );
   });
 
+  test('foreground resume falls back to stored password when input password is empty', () async {
+    final dao = _ControlledUserDao()
+      ..id = 'STUDENT'
+      ..password = 'password';
+    final transport = _LoginTransport();
+    final container = _container(
+      _MemoryConfig(rememberMe: true, autoLogin: true),
+      dao,
+      transport: transport,
+    );
+    final controller = container.read(homeControllerProvider.notifier);
+    controller.beginInitialRestore();
+    await controller.initialRestore;
+    expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+
+    transport.expireAttendance = true;
+    await controller.revalidateSessionOnResume('STUDENT', '');
+    expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+    expect(
+      transport.postRequests.where(
+        (path) => path.endsWith('LoginCheck_SSO.php'),
+      ),
+      isNotEmpty,
+    );
+  });
+
+  test('security code submission after recovery works when password input is empty', () async {
+    final dao = _ControlledUserDao()
+      ..id = 'STUDENT'
+      ..password = 'password';
+    final transport = _LoginTransport();
+    final container = _container(
+      _MemoryConfig(rememberMe: true, autoLogin: true),
+      dao,
+      transport: transport,
+    );
+    final controller = container.read(homeControllerProvider.notifier);
+    controller.beginInitialRestore();
+    await controller.initialRestore;
+
+    transport
+      ..expireAttendance = true
+      ..securityCodeRequired = true;
+    await controller.revalidateSessionOnResume('STUDENT', '');
+    expect(
+      container.read(homeControllerProvider).loginStatus,
+      LoginStatus.securityCodeRequired,
+    );
+
+    transport
+      ..securityCodeRequired = false
+      ..expireAttendance = false;
+    final loginResult = await controller.login(
+      'STUDENT',
+      '',
+      securityCode: '123456',
+    );
+    expect(loginResult.isSuccess, isTrue);
+    expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+  });
+
   test(
     'forgetting during a save removes both credentials after the save',
     () async {
@@ -631,6 +692,13 @@ class _MemoryConfig implements AppConfig {
   bool rememberMe;
   @override
   bool autoLogin;
+  @override
+  String? themeModeName;
+  @override
+  Future<void> setThemeModeName(String value) async {
+    themeModeName = value;
+  }
+
   @override
   String? savedId = 'STUDENT';
   @override
