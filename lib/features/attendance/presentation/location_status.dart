@@ -57,7 +57,7 @@ class _LocationStatusState extends ConsumerState<LocationStatus> {
         _position = null;
         _loading = false;
         _failed = false;
-        unawaited(_refreshIfPermitted());
+        unawaited(_refreshIfPermitted(mayAsk: true));
       },
       fireImmediately: true,
     );
@@ -78,17 +78,23 @@ class _LocationStatusState extends ConsumerState<LocationStatus> {
     );
   }
 
-  /// 권한 창이 갑자기 뜨지 않도록 이미 허용한 경우에만 자동으로 확인한다.
-  Future<void> _refreshIfPermitted() async {
+  /// 허용한 경우에 자동으로 확인한다.
+  ///
+  /// 아직 정하지 않은 권한은 [mayAsk]인 로그인 직후에만 묻고, 거부한 권한은 묻지 않는다.
+  Future<void> _refreshIfPermitted({bool mayAsk = false}) async {
     if (!ref.read(homeControllerProvider).isLoggedIn) return;
     final generation = _generation;
     if (ref.read(attendanceDataSourceOverrideProvider) == null) {
       try {
         final permission = await ref.read(locationPermissionProvider)();
-        if (permission != LocationPermission.whileInUse &&
-            permission != LocationPermission.always) {
-          return;
-        }
+        final allowed = switch (permission) {
+          LocationPermission.whileInUse || LocationPermission.always => true,
+          // 위치를 요청하면 권한 창이 함께 뜬다.
+          LocationPermission.denied ||
+          LocationPermission.unableToDetermine => mayAsk,
+          LocationPermission.deniedForever => false,
+        };
+        if (!allowed) return;
       } catch (_) {
         // 권한 상태를 알 수 없으면 사용자가 직접 확인한다.
         return;

@@ -37,13 +37,42 @@ void main() {
     expect(find.byType(TextButton).hitTestable(), findsNothing);
   });
 
-  testWidgets('waits for a tap without permission and can retry', (
-    tester,
-  ) async {
+  testWidgets('asks for an undecided permission only on login', (tester) async {
+    _useScreenHeight(tester, 900);
+    final attendance = _Attendance();
+    final home = _Home();
+    await tester.pumpWidget(
+      _subject(attendance, home, LocationPermission.denied),
+    );
+    await tester.pumpAndSettle();
+    expect(attendance.requests, 0);
+
+    home.signIn();
+    await tester.pumpAndSettle();
+    expect(attendance.requests, 1);
+
+    attendance.showLecture();
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    expect(attendance.requests, 1);
+  });
+
+  testWidgets('waits for a tap after a refusal and can retry', (tester) async {
     _useScreenHeight(tester, 900);
     final attendance = _Attendance()..fails = true;
     await tester.pumpWidget(
-      _subject(attendance, _Home()..initial = true, LocationPermission.denied),
+      _subject(
+        attendance,
+        _Home()..initial = true,
+        LocationPermission.deniedForever,
+      ),
     );
     await tester.pumpAndSettle();
     expect(attendance.requests, 0);
