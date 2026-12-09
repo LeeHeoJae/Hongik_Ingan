@@ -27,6 +27,22 @@ class HomeServiceWorkspace extends ConsumerStatefulWidget {
     double width,
   ) => _SummaryContent.minimumHeight(context, service, data, width);
 
+  static double minimumMobileSummaryHeightFor({
+    required ThemeData theme,
+    required TextScaler scaler,
+    required TextDirection direction,
+    required HomeService service,
+    required HomeServiceSummaryData data,
+    required double width,
+  }) => _SummaryContent.minimumHeightFor(
+    theme: theme,
+    scaler: scaler,
+    direction: direction,
+    service: service,
+    data: data,
+    width: width,
+  );
+
   static bool usesWideLayout(double width) {
     final sideWidth = (width * 0.25).clamp(230.0, 300.0);
     return width - sideWidth - 12 >= 640;
