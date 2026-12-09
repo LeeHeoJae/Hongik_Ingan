@@ -28,6 +28,7 @@ final appInstallControllerProvider =
 
 class AppInstallController extends Notifier<AppInstallState> {
   Timer? _promoResetTimer;
+  int _dismissRevision = 0;
 
   @override
   AppInstallState build() {
@@ -40,39 +41,50 @@ class AppInstallController extends Notifier<AppInstallState> {
   }
 
   Future<void> _loadPreference() async {
-    final preferences = await SharedPreferences.getInstance();
-    if (!ref.mounted) return;
-    final now = ref.read(appInstallClockProvider)();
-    var dismissedUntilMilliseconds = preferences.getInt(
-      _promoDismissedUntilKey,
-    );
-
-    if (dismissedUntilMilliseconds == null &&
-        (preferences.getBool(_legacyPromoDismissedKey) ?? false)) {
-      dismissedUntilMilliseconds = now
-          .add(_promoDismissDuration)
-          .millisecondsSinceEpoch;
-      await preferences.setInt(
+    final revision = _dismissRevision;
+    DateTime? dismissedUntil;
+    DateTime? now;
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      if (!ref.mounted) return;
+      now = ref.read(appInstallClockProvider)();
+      var dismissedUntilMilliseconds = preferences.getInt(
         _promoDismissedUntilKey,
-        dismissedUntilMilliseconds,
       );
-      await preferences.remove(_legacyPromoDismissedKey);
-    }
 
-    var dismissedUntil = dismissedUntilMilliseconds == null
-        ? null
-        : DateTime.fromMillisecondsSinceEpoch(dismissedUntilMilliseconds);
-    if (dismissedUntil != null && !dismissedUntil.isAfter(now)) {
-      await preferences.remove(_promoDismissedUntilKey);
+      if (dismissedUntilMilliseconds == null &&
+          (preferences.getBool(_legacyPromoDismissedKey) ?? false)) {
+        dismissedUntilMilliseconds = now
+            .add(_promoDismissDuration)
+            .millisecondsSinceEpoch;
+        await preferences.setInt(
+          _promoDismissedUntilKey,
+          dismissedUntilMilliseconds,
+        );
+        await preferences.remove(_legacyPromoDismissedKey);
+      }
+
+      dismissedUntil = dismissedUntilMilliseconds == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(dismissedUntilMilliseconds);
+      if (dismissedUntil != null && !dismissedUntil.isAfter(now)) {
+        await preferences.remove(_promoDismissedUntilKey);
+        dismissedUntil = null;
+      }
+    } catch (_) {
       dismissedUntil = null;
     }
 
     if (!ref.mounted) return;
+    if (_dismissRevision != revision) {
+      state = state.copyWith(preferenceLoaded: true);
+      return;
+    }
     state = state.copyWith(
       preferenceLoaded: true,
       promoDismissed: dismissedUntil != null,
     );
-    if (dismissedUntil != null) {
+    if (dismissedUntil != null && now != null) {
       _schedulePromoReset(dismissedUntil.difference(now));
     }
   }
@@ -82,6 +94,7 @@ class AppInstallController extends Notifier<AppInstallState> {
   }
 
   Future<void> dismissPromo() async {
+    _dismissRevision++;
     final now = ref.read(appInstallClockProvider)();
     final dismissedUntil = now.add(_promoDismissDuration);
     state = state.copyWith(promoDismissed: true);
@@ -109,9 +122,17 @@ class AppInstallController extends Notifier<AppInstallState> {
     }
 
     state = state.copyWith(isPrompting: true);
-    final result = await ref.read(appInstallBridgeProvider).prompt();
+    AppInstallPromptResult result = AppInstallPromptResult.error;
+    try {
+      result = await ref.read(appInstallBridgeProvider).prompt();
+    } catch (_) {
+      result = AppInstallPromptResult.error;
+    } finally {
+      if (ref.mounted) {
+        state = state.copyWith(isPrompting: false);
+      }
+    }
     if (!ref.mounted) return result;
-    state = state.copyWith(isPrompting: false);
 
     if (result == AppInstallPromptResult.accepted ||
         result == AppInstallPromptResult.dismissed) {
