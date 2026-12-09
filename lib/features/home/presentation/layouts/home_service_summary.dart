@@ -192,14 +192,28 @@ class _SummaryContent extends StatelessWidget {
     HomeService service,
     HomeServiceSummaryData data,
     double width,
-  ) {
-    final theme = Theme.of(context);
-    final scaler = MediaQuery.textScalerOf(context);
+  ) => minimumHeightFor(
+    theme: Theme.of(context),
+    scaler: MediaQuery.textScalerOf(context),
+    direction: Directionality.of(context),
+    service: service,
+    data: data,
+    width: width,
+  );
+
+  static double minimumHeightFor({
+    required ThemeData theme,
+    required TextScaler scaler,
+    required TextDirection direction,
+    required HomeService service,
+    required HomeServiceSummaryData data,
+    required double width,
+  }) {
     const spacing = HomeSummarySpacing(1);
     double measure(InlineSpan text, double maxWidth) {
       final painter = TextPainter(
         text: text,
-        textDirection: Directionality.of(context),
+        textDirection: direction,
         textScaler: scaler,
       )..layout(maxWidth: math.max(1.0, maxWidth));
       final height = painter.height;

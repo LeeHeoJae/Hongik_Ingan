@@ -139,187 +139,211 @@ class _HomePageLayoutState extends ConsumerState<HomePageLayout> {
                         ? 16.0
                         : 28.0;
                     final mobile = constraints.maxWidth < 600;
-                    final textScale =
-                        MediaQuery.textScalerOf(context).scale(14) / 14;
+                    final theme = Theme.of(context);
+                    final scaler = MediaQuery.textScalerOf(context);
+                    final direction = Directionality.of(context);
+                    final textScale = scaler.scale(14) / 14;
                     final contentWidth =
                         (constraints.maxWidth - horizontalPadding * 2)
                             .clamp(0.0, 900.0)
                             .toDouble();
-                    final mobileLayout = mobile
-                        ? HomeMobileLayout.page(
-                            availableHeight: constraints.maxHeight,
-                            headerHeight: _pageHeaderHeight,
-                            footerHeight: _pageFooterHeight,
-                            minimumMainHeight:
-                                widget.primaryService == HomeService.attendance
-                                ? _mobileAttendanceHeight
-                                : 320,
-                            attendanceIsPrimary:
-                                widget.primaryService == HomeService.attendance,
-                            textScale: textScale,
-                            minimumAuxiliaryHeight: [
-                              for (final service in HomeService.values)
-                                if (service != widget.primaryService)
-                                  HomeServiceWorkspace.minimumMobileSummaryHeight(
-                                    context,
-                                    service,
-                                    _buildServiceSummary(service, ref),
-                                    ((contentWidth - 12) / 2).clamp(
-                                      0.0,
-                                      double.infinity,
-                                    ),
-                                  ),
-                            ].reduce((a, b) => a > b ? a : b),
-                            attendanceHeightReduction:
-                                widget.presentation.heightReduction,
-                          )
-                        : null;
-                    final compactChrome =
-                        !mobile &&
-                        widget.primaryService == HomeService.attendance &&
-                        _pageHeaderHeight +
-                                _pageFooterHeight +
-                                _mobileAttendanceHeight +
-                                56 >
-                            constraints.maxHeight;
-                    final topPadding = mobile
-                        ? 0.0
-                        : (compactChrome ? 8.0 : 16.0);
-                    final bottomPadding =
-                        mobileLayout?.bottomPadding ??
-                        (compactChrome ? 8.0 : 24.0);
-                    final headerGap =
-                        mobileLayout?.headerGap ?? (compactChrome ? 8.0 : 16.0);
-                    final sideHeader =
-                        HomeServiceWorkspace.usesWideLayout(contentWidth) &&
-                        MediaQuery.textScalerOf(context).scale(14) <= 19;
-                    final header = HomeContentSizeReporter(
-                      onSize: (size) {
-                        if (!mounted ||
-                            (_pageHeaderHeight - size.height).abs() < 0.5) {
-                          return;
-                        }
-                        _viewportLayoutRevision++;
-                        setState(() => _pageHeaderHeight = size.height);
-                      },
-                      child: widget.header,
+                    final auxWidth = ((contentWidth - 12) / 2).clamp(
+                      0.0,
+                      double.infinity,
                     );
-                    final workspace = SeatAutoRefresh(
-                      onRefresh: () => ref
-                          .read(seatControllerProvider.notifier)
-                          .fetchStatusForLocation(SeatLocation.tBuilding),
-                      child: AttendanceAutoRefresh(
-                        child: HomeServiceWorkspace(
-                          key: _serviceWorkspaceKey,
-                          attentionScope: widget.presentation.isLoggedIn
-                              ? widget.presentation.userId
-                              : null,
-                          availableHeight: constraints.maxHeight,
-                          viewportHeight:
-                              mobileLayout?.viewportHeight ??
-                              constraints.maxHeight -
-                                  topPadding -
-                                  bottomPadding -
-                                  _pageFooterHeight -
-                                  (sideHeader
-                                      ? 0
-                                      : _pageHeaderHeight + headerGap),
-                          adaptiveMobileLayout: mobile,
-                          mobileLayout: mobileLayout,
-                          attendanceHeightReduction:
-                              widget.presentation.heightReduction,
-                          balanceMobileAttendance:
-                              widget.presentation.balanceSummary &&
-                              !keyboardIsVisible,
-                          mobileHeaderGap: headerGap,
-                          mobileHeader: mobile ? header : null,
-                          mobileHeaderHeight: _pageHeaderHeight,
-                          flexibleMobileHeader: mobile && !keyboardIsVisible,
-                          animateLayout: !_layoutResizing,
-                          holdLayout: widget.holdBackdrop,
-                          attendanceLayoutKey: widget.attendanceLayoutKey,
-                          onAttendanceHeightChanged: (height) {
-                            // This measures the held presentation, not live data.
-                            // Resizing must update its natural height immediately.
+                    return Consumer(
+                      builder: (context, layoutRef, _) {
+                        final mobileLayout = mobile
+                            ? HomeMobileLayout.page(
+                                availableHeight: constraints.maxHeight,
+                                headerHeight: _pageHeaderHeight,
+                                footerHeight: _pageFooterHeight,
+                                minimumMainHeight:
+                                    widget.primaryService ==
+                                        HomeService.attendance
+                                    ? _mobileAttendanceHeight
+                                    : 320,
+                                attendanceIsPrimary:
+                                    widget.primaryService ==
+                                    HomeService.attendance,
+                                textScale: textScale,
+                                minimumAuxiliaryHeight: [
+                                  for (final service in HomeService.values)
+                                    if (service != widget.primaryService)
+                                      layoutRef.watch(
+                                        homeServiceSummaryProvider(
+                                          service,
+                                        ).select(
+                                          (summary) =>
+                                              HomeServiceWorkspace.minimumMobileSummaryHeightFor(
+                                                theme: theme,
+                                                scaler: scaler,
+                                                direction: direction,
+                                                service: service,
+                                                data: summary,
+                                                width: auxWidth,
+                                              ),
+                                        ),
+                                      ),
+                                ].reduce((a, b) => a > b ? a : b),
+                                attendanceHeightReduction:
+                                    widget.presentation.heightReduction,
+                              )
+                            : null;
+                        final compactChrome =
+                            !mobile &&
+                            widget.primaryService == HomeService.attendance &&
+                            _pageHeaderHeight +
+                                    _pageFooterHeight +
+                                    _mobileAttendanceHeight +
+                                    56 >
+                                constraints.maxHeight;
+                        final topPadding = mobile
+                            ? 0.0
+                            : (compactChrome ? 8.0 : 16.0);
+                        final bottomPadding =
+                            mobileLayout?.bottomPadding ??
+                            (compactChrome ? 8.0 : 24.0);
+                        final headerGap =
+                            mobileLayout?.headerGap ??
+                            (compactChrome ? 8.0 : 16.0);
+                        final sideHeader =
+                            HomeServiceWorkspace.usesWideLayout(contentWidth) &&
+                            scaler.scale(14) <= 19;
+                        final header = HomeContentSizeReporter(
+                          onSize: (size) {
                             if (!mounted ||
-                                (_mobileAttendanceHeight - height).abs() <
-                                    0.5) {
+                                (_pageHeaderHeight - size.height).abs() < 0.5) {
                               return;
                             }
                             _viewportLayoutRevision++;
-                            setState(() => _mobileAttendanceHeight = height);
+                            setState(() => _pageHeaderHeight = size.height);
                           },
-                          detailBuilder: (service, isPrimary) =>
-                              widget.detailBuilder(
-                                context,
-                                service,
-                                isPrimary,
-                                service == HomeService.attendance &&
-                                    !_layoutResizing,
-                                () => _viewportLayoutRevision++,
-                              ),
-                          summaryBuilder: _buildServiceSummary,
-                          onPrimaryChanged: widget.onPrimaryChanged,
-                          wideHeader: sideHeader ? header : null,
-                          wideHeaderHeight: _pageHeaderHeight,
-                          reserveWideHeaderSpace: _pageHeaderHeight > 48,
-                        ),
-                      ),
-                    );
+                          child: widget.header,
+                        );
+                        final workspace = SeatAutoRefresh(
+                          onRefresh: () => ref
+                              .read(seatControllerProvider.notifier)
+                              .fetchStatusForLocation(SeatLocation.tBuilding),
+                          child: AttendanceAutoRefresh(
+                            child: HomeServiceWorkspace(
+                              key: _serviceWorkspaceKey,
+                              attentionScope: widget.presentation.isLoggedIn
+                                  ? widget.presentation.userId
+                                  : null,
+                              availableHeight: constraints.maxHeight,
+                              viewportHeight:
+                                  mobileLayout?.viewportHeight ??
+                                  constraints.maxHeight -
+                                      topPadding -
+                                      bottomPadding -
+                                      _pageFooterHeight -
+                                      (sideHeader
+                                          ? 0
+                                          : _pageHeaderHeight + headerGap),
+                              adaptiveMobileLayout: mobile,
+                              mobileLayout: mobileLayout,
+                              attendanceHeightReduction:
+                                  widget.presentation.heightReduction,
+                              balanceMobileAttendance:
+                                  widget.presentation.balanceSummary &&
+                                  !keyboardIsVisible,
+                              mobileHeaderGap: headerGap,
+                              mobileHeader: mobile ? header : null,
+                              mobileHeaderHeight: _pageHeaderHeight,
+                              flexibleMobileHeader:
+                                  mobile && !keyboardIsVisible,
+                              animateLayout: !_layoutResizing,
+                              holdLayout: widget.holdBackdrop,
+                              attendanceLayoutKey: widget.attendanceLayoutKey,
+                              onAttendanceHeightChanged: (height) {
+                                // This measures the held presentation, not live data.
+                                // Resizing must update its natural height immediately.
+                                if (!mounted ||
+                                    (_mobileAttendanceHeight - height).abs() <
+                                        0.5) {
+                                  return;
+                                }
+                                _viewportLayoutRevision++;
+                                setState(
+                                  () => _mobileAttendanceHeight = height,
+                                );
+                              },
+                              detailBuilder: (service, isPrimary) =>
+                                  widget.detailBuilder(
+                                    context,
+                                    service,
+                                    isPrimary,
+                                    service == HomeService.attendance &&
+                                        !_layoutResizing,
+                                    () => _viewportLayoutRevision++,
+                                  ),
+                              summaryBuilder: _buildServiceSummary,
+                              onPrimaryChanged: widget.onPrimaryChanged,
+                              wideHeader: sideHeader ? header : null,
+                              wideHeaderHeight: _pageHeaderHeight,
+                              reserveWideHeaderSpace: _pageHeaderHeight > 48,
+                            ),
+                          ),
+                        );
 
-                    final page = SingleChildScrollView(
-                      key: const ValueKey('home-page-scroll'),
-                      keyboardDismissBehavior:
-                          ScrollViewKeyboardDismissBehavior.onDrag,
-                      padding: EdgeInsets.fromLTRB(
-                        horizontalPadding,
-                        topPadding,
-                        horizontalPadding,
-                        bottomPadding,
-                      ),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: 900,
-                            minHeight:
-                                (constraints.maxHeight -
-                                        topPadding -
-                                        bottomPadding)
-                                    .clamp(0.0, double.infinity),
+                        final page = SingleChildScrollView(
+                          key: const ValueKey('home-page-scroll'),
+                          keyboardDismissBehavior:
+                              ScrollViewKeyboardDismissBehavior.onDrag,
+                          padding: EdgeInsets.fromLTRB(
+                            horizontalPadding,
+                            topPadding,
+                            horizontalPadding,
+                            bottomPadding,
                           ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: mobile
-                                ? MainAxisAlignment.end
-                                : MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (!mobile && !sideHeader) ...[
-                                header,
-                                SizedBox(height: headerGap),
-                              ],
-                              workspace,
-                              HomeContentSizeReporter(
-                                onSize: (size) {
-                                  if (!mounted ||
-                                      _pageFooterHeight == size.height) {
-                                    return;
-                                  }
-                                  _viewportLayoutRevision++;
-                                  setState(
-                                    () => _pageFooterHeight = size.height,
-                                  );
-                                },
-                                child: HomeSplashContent(child: widget.footer),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: 900,
+                                minHeight:
+                                    (constraints.maxHeight -
+                                            topPadding -
+                                            bottomPadding)
+                                        .clamp(0.0, double.infinity),
                               ),
-                            ],
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment: mobile
+                                    ? MainAxisAlignment.end
+                                    : MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (!mobile && !sideHeader) ...[
+                                    header,
+                                    SizedBox(height: headerGap),
+                                  ],
+                                  workspace,
+                                  HomeContentSizeReporter(
+                                    onSize: (size) {
+                                      if (!mounted ||
+                                          _pageFooterHeight == size.height) {
+                                        return;
+                                      }
+                                      _viewportLayoutRevision++;
+                                      setState(
+                                        () => _pageFooterHeight = size.height,
+                                      );
+                                    },
+                                    child: HomeSplashContent(
+                                      child: widget.footer,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                    );
-                    return NotificationListener<ScrollMetricsNotification>(
-                      onNotification: LoginForm.handleScrollMetrics,
-                      child: page,
+                        );
+                        return NotificationListener<ScrollMetricsNotification>(
+                          onNotification: LoginForm.handleScrollMetrics,
+                          child: page,
+                        );
+                      },
                     );
                   },
                 ),
