@@ -468,6 +468,7 @@ class _Attendance extends AttendanceController {
     required bool Function() canContinue,
     String? userId,
     Future<bool> Function(AttendanceSubmissionResult)? confirmUnconfirmedRetry,
+    Future<bool> Function()? confirmLocationPermission,
   }) async {
     // 재시도 확인을 취소한 경우처럼 입력 없이 끝낸다.
     if (declineNext) return null;

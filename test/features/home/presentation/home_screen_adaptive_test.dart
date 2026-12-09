@@ -6215,8 +6215,9 @@ class _PreviewAttendanceController extends AttendanceController {
   AttendanceState build() => initial;
 
   @override
-  Future<Never> getUsersLocation() async =>
-      throw StateError('Layout tests do not request device location.');
+  Future<Never> getUsersLocation({
+    Future<bool> Function()? confirmPermission,
+  }) async => throw StateError('Layout tests do not request device location.');
 
   @override
   Future<void> fetchLecture({
@@ -6234,6 +6235,7 @@ class _PreviewAttendanceController extends AttendanceController {
     String? userId,
     Future<bool> Function(AttendanceSubmissionResult previousResult)?
     confirmUnconfirmedRetry,
+    Future<bool> Function()? confirmLocationPermission,
   }) async {
     if (failNextAttendance) {
       failNextAttendance = false;
@@ -6257,6 +6259,7 @@ class _PreviewAttendanceController extends AttendanceController {
       requestAuthCode: requestAuthCode,
       canContinue: canContinue,
       confirmUnconfirmedRetry: confirmUnconfirmedRetry,
+      confirmLocationPermission: confirmLocationPermission,
     );
   }
 }

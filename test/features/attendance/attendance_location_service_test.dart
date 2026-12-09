@@ -56,11 +56,70 @@ void main() {
     await const AttendanceLocationService(isWeb: false).getUsersLocation();
     expect(geolocator.permissionRequests, 1);
   });
+
+  test(
+    'app asks confirmation before requesting undecided permission',
+    () async {
+      var confirmed = 0;
+      await expectLater(
+        const AttendanceLocationService(isWeb: false).getUsersLocation(
+          confirmPermission: () async {
+            confirmed++;
+            return false;
+          },
+        ),
+        failsWith('출석 확인을 위해 위치 권한이 필요해요'),
+      );
+      expect(confirmed, 1);
+      expect(geolocator.permissionRequests, 0);
+      expect(geolocator.positionRequests, 0);
+
+      await const AttendanceLocationService(isWeb: false).getUsersLocation(
+        confirmPermission: () async {
+          confirmed++;
+          return true;
+        },
+      );
+      expect(confirmed, 2);
+      expect(geolocator.permissionRequests, 1);
+      expect(geolocator.positionRequests, 1);
+    },
+  );
+
+  test('web asks confirmation before browser permission prompt', () async {
+    var confirmed = 0;
+    await expectLater(
+      web.getUsersLocation(
+        confirmPermission: () async {
+          confirmed++;
+          return false;
+        },
+      ),
+      failsWith('출석 확인을 위해 위치 권한이 필요해요'),
+    );
+    expect(confirmed, 1);
+    expect(geolocator.positionRequests, 0);
+  });
+
+  test('skips confirmation when permission is already granted', () async {
+    geolocator.permission = LocationPermission.whileInUse;
+    var confirmed = 0;
+    await const AttendanceLocationService(isWeb: false).getUsersLocation(
+      confirmPermission: () async {
+        confirmed++;
+        return false;
+      },
+    );
+    expect(confirmed, 0);
+    expect(geolocator.permissionRequests, 0);
+    expect(geolocator.positionRequests, 1);
+  });
 }
 
 class _Geolocator extends GeolocatorPlatform {
   var permissionRequests = 0;
   var positionRequests = 0;
+  var permission = LocationPermission.denied;
   Exception? error;
   Completer<Position>? pending;
 
@@ -69,8 +128,7 @@ class _Geolocator extends GeolocatorPlatform {
 
   /// 아직 허용 여부를 묻지 않은 상태.
   @override
-  Future<LocationPermission> checkPermission() async =>
-      LocationPermission.denied;
+  Future<LocationPermission> checkPermission() async => permission;
 
   @override
   Future<LocationPermission> requestPermission() async {

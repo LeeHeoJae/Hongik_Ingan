@@ -25,7 +25,11 @@ class AttendanceLocationService {
   static const locationPermissionTimeout = Duration(seconds: 30);
 
   /// 사용자의 현재 위치 좌표를 불러옴.
-  Future<Position> getUsersLocation() async {
+  ///
+  /// 권한 요청 창을 띄워야 할 때 [confirmPermission]이 있으면 먼저 확인한다.
+  Future<Position> getUsersLocation({
+    Future<bool> Function()? confirmPermission,
+  }) async {
     final serviceEnabled = await Geolocator.isLocationServiceEnabled().timeout(
       locationTimeout,
       onTimeout: _throwLocationTimeout,
@@ -50,7 +54,13 @@ class AttendanceLocationService {
         isWeb &&
         (permission == LocationPermission.denied ||
             permission == LocationPermission.unableToDetermine);
-    if (!isWeb && permission == LocationPermission.denied) {
+    final asksInApp = !isWeb && permission == LocationPermission.denied;
+    if ((asksInBrowser || asksInApp) && confirmPermission != null) {
+      if (!await confirmPermission()) {
+        throw Exception('출석 확인을 위해 위치 권한이 필요해요.');
+      }
+    }
+    if (asksInApp) {
       permission = await Geolocator.requestPermission().timeout(
         locationPermissionTimeout,
         onTimeout: () =>
