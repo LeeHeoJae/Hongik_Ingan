@@ -166,7 +166,11 @@ class _AttendanceRecordsViewState extends ConsumerState<AttendanceRecordsView> {
 
   @override
   Widget build(BuildContext context) {
-    final session = ref.watch(homeControllerProvider);
+    final session = ref.watch(
+      homeControllerProvider.select(
+        (state) => (isLoggedIn: state.isLoggedIn, userId: state.userId),
+      ),
+    );
     if (!session.isLoggedIn || session.userId != widget.userId) {
       final route = ModalRoute.of(context);
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -439,17 +443,25 @@ class _SchoolRefreshButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final overview = ref.watch(attendanceOverviewProvider);
+    final courseId = course?.key.id;
+    final status = ref.watch(
+      attendanceOverviewProvider.select(
+        (overview) => (
+          value: courseId == null
+              ? overview.courses
+              : overview.details[courseId],
+          refreshing: courseId == null
+              ? overview.refreshingCourses
+              : overview.refreshingDetails.contains(courseId),
+        ),
+      ),
+    );
     final controller = ref.read(attendanceOverviewProvider.notifier);
     final busy =
         ref.watch(attendanceProvider.select((state) => state.isBusy)) ||
         ref.watch(homeControllerProvider.select((state) => state.isLoading));
-    final value = course == null
-        ? overview.courses
-        : overview.details[course!.key.id];
-    final refreshing = course == null
-        ? overview.refreshingCourses
-        : overview.refreshingDetails.contains(course!.key.id);
+    final value = status.value;
+    final refreshing = status.refreshing;
 
     return Semantics(
       container: true,
