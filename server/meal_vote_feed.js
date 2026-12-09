@@ -7,6 +7,18 @@ const noMenu = new Set([
   '개천절', '한글날', '성탄절', '크리스마스', '대체공휴일', '임시공휴일', '휴무', '공휴일'
 ]);
 
+function safeDecodeURIComponent(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    try {
+      return decodeURIComponent(value.replace(/%(?![0-9A-Fa-f]{2})/g, '%25'));
+    } catch {
+      return value;
+    }
+  }
+}
+
 function parseStudentLunch(feed, date) {
   if (feed === null || (typeof feed === 'object' && !Array.isArray(feed) && Object.keys(feed).length === 0)) {
     return [];
@@ -16,7 +28,7 @@ function parseStudentLunch(feed, date) {
   for (const row of feed.RESTDATA) {
     if (row.REST_NO !== '3' || !['1', '2'].includes(row.PRICELEVEL) || row.MENU_DATE !== date.replaceAll('-', '')) continue;
     if (typeof row.MENU !== 'string') throw new Error('INVALID_FEED');
-    const html = decodeURIComponent(row.MENU).replace(/<br\s*\/?>/gi, '\n');
+    const html = safeDecodeURIComponent(row.MENU).replace(/<br\s*\/?>/gi, '\n');
     const $ = load(html, {}, false);
     const items = normalizeItems($.root().text().split(/\r?\n/)).filter((item) => !noMenu.has(item));
     if (items.length) result.push({ id: menuId(date, items), items });
