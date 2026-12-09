@@ -10,6 +10,7 @@ import 'package:hongik_ingan/features/attendance/application/attendance_controll
 import 'package:hongik_ingan/features/attendance/application/attendance_location_service.dart';
 import 'package:hongik_ingan/features/attendance/domain/attendance_submission_result.dart';
 import 'package:hongik_ingan/features/attendance/domain/lecture.dart';
+import 'package:hongik_ingan/features/attendance/presentation/location_permission_dialog.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
 import 'package:hongik_ingan/features/home/domain/session_recovery_result.dart';
 
@@ -631,6 +632,10 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
           requestAuthCode: () => _requestFlowCode(context, lecture, () {
             if (!retrySignal.isCompleted) retrySignal.complete();
           }),
+          confirmLocationPermission: () async =>
+              context.mounted &&
+              !sessionChanged &&
+              await showLocationPermissionDialog(context),
           canContinue: () =>
               context.mounted && session.isLoggedIn && !sessionChanged,
         );

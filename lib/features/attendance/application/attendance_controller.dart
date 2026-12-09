@@ -465,14 +465,22 @@ class AttendanceController extends _$AttendanceController {
     return true;
   }
 
-  Future<Position> getUsersLocation() =>
-      const AttendanceLocationService().getUsersLocation();
+  Future<Position> getUsersLocation({
+    Future<bool> Function()? confirmPermission,
+  }) => const AttendanceLocationService().getUsersLocation(
+    confirmPermission: confirmPermission,
+  );
 
   /// 출결과 위치 표시가 함께 쓰는 위치 조회. 테스트 환경의 대체 위치를 따른다.
-  Future<Position> currentPosition() =>
-      (_locationProvider ??
-      ref.read(attendanceDataSourceOverrideProvider)?.locationProvider ??
-      getUsersLocation)();
+  Future<Position> currentPosition({
+    Future<bool> Function()? confirmPermission,
+  }) {
+    final override =
+        _locationProvider ??
+        ref.read(attendanceDataSourceOverrideProvider)?.locationProvider;
+    if (override != null) return override();
+    return getUsersLocation(confirmPermission: confirmPermission);
+  }
 
   /// 출석 번호를 제출.
   ///
@@ -484,6 +492,7 @@ class AttendanceController extends _$AttendanceController {
     String? userId,
     Future<bool> Function(AttendanceSubmissionResult previousResult)?
     confirmUnconfirmedRetry,
+    Future<bool> Function()? confirmLocationPermission,
   }) async {
     if (state.isBusy ||
         ref.read(homeControllerProvider).isLoading ||
@@ -518,7 +527,9 @@ class AttendanceController extends _$AttendanceController {
         }
       }
       final codeRequest = requestAuthCode();
-      final locationRequest = _prepareLocation();
+      final locationRequest = _prepareLocation(
+        confirmPermission: confirmLocationPermission,
+      );
       final authCode = await codeRequest;
       if (!_isCurrentSession(generation) ||
           !canContinue() ||
@@ -530,7 +541,9 @@ class AttendanceController extends _$AttendanceController {
       var location = await locationRequest;
       if (!_isCurrentSession(generation) || !canContinue()) return null;
       if (_isExpired(location.completedAt)) {
-        location = await _prepareLocation();
+        location = await _prepareLocation(
+          confirmPermission: confirmLocationPermission,
+        );
         if (!_isCurrentSession(generation) || !canContinue()) return null;
       }
       if (location.error != null) {
@@ -604,9 +617,11 @@ class AttendanceController extends _$AttendanceController {
       DateTime completedAt,
     })
   >
-  _prepareLocation() async {
+  _prepareLocation({Future<bool> Function()? confirmPermission}) async {
     try {
-      final position = await currentPosition();
+      final position = await currentPosition(
+        confirmPermission: confirmPermission,
+      );
       return (
         position: position,
         error: null,

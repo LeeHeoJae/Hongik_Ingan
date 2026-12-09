@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_data_source.dart';
+import 'package:hongik_ingan/features/attendance/presentation/location_permission_dialog.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
 import 'package:hongik_ingan/features/home/presentation/layouts/home_service_workspace.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,6 +36,7 @@ class _LocationStatusState extends ConsumerState<LocationStatus> {
   Position? _position;
   bool _loading = false;
   bool _failed = false;
+  bool _askingPermission = false;
   int _generation = 0;
   late final AppLifecycleListener _lifecycle;
 
@@ -99,26 +102,56 @@ class _LocationStatusState extends ConsumerState<LocationStatus> {
 
   /// 허용한 경우에 자동으로 확인한다.
   ///
-  /// 아직 정하지 않은 권한은 [mayAsk]인 로그인 직후에만 묻고, 거부한 권한은 묻지 않는다.
+  /// 아직 정하지 않은 권한은 [mayAsk]인 로그인 직후에만 이유를 안내한 뒤 묻고,
+  /// 거부한 권한은 묻지 않는다.
   Future<void> _refreshIfPermitted({bool mayAsk = false}) async {
     final generation = _generation;
     if (ref.read(attendanceDataSourceOverrideProvider) == null) {
+      final LocationPermission permission;
       try {
-        final permission = await ref.read(locationPermissionProvider)();
-        final allowed = switch (permission) {
-          LocationPermission.whileInUse || LocationPermission.always => true,
-          // 위치를 요청하면 권한 창이 함께 뜬다.
-          LocationPermission.denied ||
-          LocationPermission.unableToDetermine => mayAsk,
-          LocationPermission.deniedForever => false,
-        };
-        if (!allowed) return;
+        permission = await ref.read(locationPermissionProvider)();
       } catch (_) {
         // 권한 상태를 알 수 없으면 사용자가 직접 확인한다.
         return;
       }
+      if (permission == LocationPermission.deniedForever) return;
+      if (needsLocationPermissionRationale(permission)) {
+        if (!mayAsk) return;
+        if (!await _confirmLocationPermission(generation)) return;
+      }
     }
     if (mounted && generation == _generation) await _refresh();
+  }
+
+  Future<void> _handleManualRefresh() async {
+    if (_loading || _askingPermission) return;
+    final generation = _generation;
+    if (ref.read(attendanceDataSourceOverrideProvider) == null) {
+      try {
+        final permission = await ref.read(locationPermissionProvider)();
+        if (needsLocationPermissionRationale(permission)) {
+          if (!await _confirmLocationPermission(generation)) return;
+        }
+      } catch (_) {
+        // 권한 상태를 알 수 없으면 바로 위치 확인을 시도한다.
+      }
+    }
+    if (mounted && generation == _generation) await _refresh();
+  }
+
+  Future<bool> _confirmLocationPermission(int generation) async {
+    if (_askingPermission) return false;
+    _askingPermission = true;
+    try {
+      if (SchedulerBinding.instance.schedulerPhase != SchedulerPhase.idle) {
+        await SchedulerBinding.instance.endOfFrame;
+      }
+      if (!mounted || generation != _generation) return false;
+      final allowed = await showLocationPermissionDialog(context);
+      return allowed && mounted && generation == _generation;
+    } finally {
+      _askingPermission = false;
+    }
   }
 
   Future<void> _refresh() async {
@@ -207,7 +240,9 @@ class _LocationStatusState extends ConsumerState<LocationStatus> {
         child: Center(
           child: TextButton(
             key: const ValueKey('home-location-status'),
-            onPressed: _loading ? null : () => unawaited(_refresh()),
+            onPressed: _loading
+                ? null
+                : () => unawaited(_handleManualRefresh()),
             // 큰 글자나 좁은 폭에서 두 줄이 돼도 푸터 높이가 흔들리지 않게 한다.
             style: TextButton.styleFrom(minimumSize: const Size(44, 48)),
             child: Row(

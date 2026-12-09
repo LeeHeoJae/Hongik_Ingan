@@ -64,7 +64,9 @@ void main() {
     expect(find.textContaining('위치 확인됨'), findsOneWidget);
   });
 
-  testWidgets('asks for an undecided permission only on login', (tester) async {
+  testWidgets('explains and asks for an undecided permission only on login', (
+    tester,
+  ) async {
     _useScreenHeight(tester, 900);
     final attendance = _Attendance();
     final home = _Home();
@@ -75,6 +77,14 @@ void main() {
     expect(attendance.requests, 0);
 
     home.signIn();
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('location-permission-rationale')),
+      findsOneWidget,
+    );
+    expect(attendance.requests, 0);
+
+    await tester.tap(find.text('계속'));
     await tester.pumpAndSettle();
     expect(attendance.requests, 1);
 
@@ -90,6 +100,63 @@ void main() {
     await tester.pumpAndSettle();
     expect(attendance.requests, 1);
   });
+
+  testWidgets(
+    'skips requesting permission on later and explains again on manual tap',
+    (tester) async {
+      _useScreenHeight(tester, 900);
+      final attendance = _Attendance();
+      final home = _Home();
+      await tester.pumpWidget(
+        _subject(attendance, home, LocationPermission.denied),
+      );
+      await tester.pumpAndSettle();
+
+      home.signIn();
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('location-permission-rationale')),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('나중에'));
+      await tester.pumpAndSettle();
+      expect(attendance.requests, 0);
+
+      await tester.tap(find.text('위치 확인'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('location-permission-rationale')),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('계속'));
+      await tester.pumpAndSettle();
+      expect(attendance.requests, 1);
+    },
+  );
+
+  testWidgets(
+    'still shows permission rationale on login when location status is hidden',
+    (tester) async {
+      _useScreenHeight(tester, 599, width: 390);
+      final attendance = _Attendance();
+      final home = _Home();
+      await tester.pumpWidget(
+        _subject(attendance, home, LocationPermission.denied),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(TextButton), findsNothing);
+
+      home.signIn();
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('location-permission-rationale')),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('계속'));
+      await tester.pumpAndSettle();
+      expect(attendance.requests, 1);
+    },
+  );
 
   testWidgets('waits for a tap after a refusal and can retry', (tester) async {
     _useScreenHeight(tester, 900);
@@ -272,7 +339,9 @@ class _Attendance extends AttendanceController {
 
   /// 캠퍼스 기준점에서 북쪽으로 약 100m.
   @override
-  Future<Position> getUsersLocation() async {
+  Future<Position> getUsersLocation({
+    Future<bool> Function()? confirmPermission,
+  }) async {
     requests++;
     if (fails) throw Exception('위치를 가져오지 못했어요.');
     return Position(
