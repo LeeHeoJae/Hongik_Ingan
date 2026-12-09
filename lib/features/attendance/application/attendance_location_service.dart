@@ -24,6 +24,22 @@ class AttendanceLocationService {
   static const locationTimeout = Duration(seconds: 10);
   static const locationPermissionTimeout = Duration(seconds: 30);
 
+  /// 권한 팝업 없이 바로 위치를 조회할 수 있는지 확인한다.
+  Future<bool> hasGrantedPermission() async {
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled()
+          .timeout(locationTimeout);
+      if (!serviceEnabled) return false;
+      final permission = await Geolocator.checkPermission().timeout(
+        locationTimeout,
+      );
+      return permission == LocationPermission.whileInUse ||
+          permission == LocationPermission.always;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// 사용자의 현재 위치 좌표를 불러옴.
   ///
   /// 권한 요청 창을 띄워야 할 때 [confirmPermission]이 있으면 먼저 확인한다.
