@@ -22,6 +22,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'attendance_controller.g.dart';
 
+const Object _unset = Object();
+
 /// 전자출결의 진행 단계.
 enum AttendancePhase {
   /// 대기 중
@@ -87,7 +89,7 @@ class AttendanceState {
     Lecture? currentLecture,
     AttendancePhase? phase,
     bool? hasCheckedLecture,
-    String? error,
+    Object? error = _unset,
     bool? isLectureStale,
     bool? isRetryingFailedLecture,
     DateTime? retryNotBefore,
@@ -97,7 +99,7 @@ class AttendanceState {
       currentLecture: currentLecture ?? this.currentLecture,
       phase: phase ?? this.phase,
       hasCheckedLecture: hasCheckedLecture ?? this.hasCheckedLecture,
-      error: error,
+      error: identical(error, _unset) ? this.error : error as String?,
       sessionExpired: sessionExpired,
       retryNotBefore: retryNotBefore ?? this.retryNotBefore,
       isLectureStale: isLectureStale ?? this.isLectureStale,
@@ -278,7 +280,7 @@ class AttendanceController extends _$AttendanceController {
       );
       if (!_isCurrentSession(generation)) return;
       if (result.ssoIntegrationError || result.transient) {
-        state = state.copyWith(isLectureStale: true, error: state.error);
+        state = state.copyWith(isLectureStale: true);
         _startRecoveryNotice();
       }
       if (!recoveryAlreadyRequested &&
@@ -386,7 +388,7 @@ class AttendanceController extends _$AttendanceController {
         state.submissionResult == null) {
       return;
     }
-    state = state.copyWith(error: state.error, clearSubmissionResult: true);
+    state = state.copyWith(clearSubmissionResult: true);
     if (ref.read(homeControllerProvider).loginStatus == LoginStatus.expired) {
       unawaited(
         ref.read(homeControllerProvider.notifier).requestSessionLogin(),
