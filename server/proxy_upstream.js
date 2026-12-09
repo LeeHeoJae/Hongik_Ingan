@@ -10,6 +10,7 @@ const MAX_SAFE_METHOD_ATTEMPTS = 3;
 const MIN_RETRY_BUDGET_SECONDS = 1;
 const MAX_UPSTREAM_RESPONSE_BYTES = 4 * 1024 * 1024;
 const RETRYABLE_STATUS_CODES = new Set([408, 429, 500, 502, 503, 504]);
+const REDIRECT_STATUS_CODES = new Set([301, 302, 303, 307, 308]);
 const RETRYABLE_ERROR_CODES = new Set([
   'ECONNRESET',
   'ETIMEDOUT',
@@ -206,10 +207,31 @@ function createProxyUpstream({
       const nextMethod = shouldRewriteRedirectToGet(upstream.statusCode, req.method)
         ? 'GET'
         : req.method;
+      const crossOrigin = redirectUrl.origin !== targetUrl.origin;
+      const nextHeaders = { ...req.headers };
+      if (crossOrigin) {
+        for (const key of Object.keys(nextHeaders)) {
+          const lower = key.toLowerCase();
+          if (
+            lower === 'authorization' ||
+            lower === 'x-target-origin' ||
+            lower === 'x-target-referer'
+          ) {
+            delete nextHeaders[key];
+          }
+        }
+      }
+      if (nextMethod === 'GET' && req.method !== 'GET') {
+        for (const key of Object.keys(nextHeaders)) {
+          if (key.toLowerCase() === 'content-type') {
+            delete nextHeaders[key];
+          }
+        }
+      }
       const nextReq = {
         ...req,
         method: nextMethod,
-        headers: req.headers
+        headers: nextHeaders
       };
       const nextBody = nextMethod === 'GET' || nextMethod === 'HEAD' ? Buffer.alloc(0) : body;
       console.info(
@@ -291,7 +313,7 @@ function createProxyUpstream({
   }
 
   function isRedirect(statusCode) {
-    return statusCode >= 300 && statusCode < 400;
+    return REDIRECT_STATUS_CODES.has(statusCode);
   }
 
   function shouldRewriteRedirectToGet(statusCode, method) {
