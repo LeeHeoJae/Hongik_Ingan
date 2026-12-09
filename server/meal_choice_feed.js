@@ -1,18 +1,17 @@
 const { createHash } = require('node:crypto');
-const { parseStudentLunch } = require('./meal_vote_feed');
+const { validateLunchFeed, parseStudentLunchRow } = require('./meal_vote_feed');
 
 // The source's student lunch slots are PRICELEVEL 1 (A) and 2 (B).
 function parseLunchPoll(feed, date) {
-  // Validate empty/invalid feeds with the same rules as the menu feed.
-  parseStudentLunch(feed, date);
+  const rows = validateLunchFeed(feed);
   const slots = new Map();
-  for (const row of feed?.RESTDATA || []) {
-    const menu = parseStudentLunch({ result: 'Y', RESTDATA: [row] }, date)[0];
-    if (!menu) continue;
+  for (const row of rows) {
+    const items = parseStudentLunchRow(row, date);
+    if (!items) continue;
     const option = row.PRICELEVEL === '1' ? 'A' : 'B';
     const existing = slots.get(option);
-    if (existing && JSON.stringify(existing.items) !== JSON.stringify(menu.items)) throw new Error('INVALID_FEED');
-    slots.set(option, { option, items: menu.items });
+    if (existing && JSON.stringify(existing.items) !== JSON.stringify(items)) throw new Error('INVALID_FEED');
+    slots.set(option, { option, items });
   }
   if (slots.size !== 2) return null;
   const options = ['A', 'B'].map((option) => slots.get(option));

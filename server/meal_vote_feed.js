@@ -19,34 +19,33 @@ function safeDecodeURIComponent(value) {
   }
 }
 
-function parseStudentLunch(feed, date) {
+function validateLunchFeed(feed) {
   if (feed === null || (typeof feed === 'object' && !Array.isArray(feed) && Object.keys(feed).length === 0)) {
     return [];
   }
   if (feed?.result !== 'Y' || !Array.isArray(feed.RESTDATA)) throw new Error('INVALID_FEED');
+  return feed.RESTDATA;
+}
+
+function parseStudentLunchRow(row, date) {
+  if (row.REST_NO !== '3' || !['1', '2'].includes(row.PRICELEVEL) || row.MENU_DATE !== date.replaceAll('-', '')) {
+    return null;
+  }
+  if (typeof row.MENU !== 'string') throw new Error('INVALID_FEED');
+  const html = safeDecodeURIComponent(row.MENU).replace(/<br\s*\/?>/gi, '\n');
+  const $ = load(html, {}, false);
+  const items = normalizeItems($.root().text().split(/\r?\n/)).filter((item) => !noMenu.has(item));
+  return items.length ? items : null;
+}
+
+function parseStudentLunch(feed, date) {
+  const rows = validateLunchFeed(feed);
   const result = [];
-  for (const row of feed.RESTDATA) {
-    if (row.REST_NO !== '3' || !['1', '2'].includes(row.PRICELEVEL) || row.MENU_DATE !== date.replaceAll('-', '')) continue;
-    if (typeof row.MENU !== 'string') throw new Error('INVALID_FEED');
-    const html = safeDecodeURIComponent(row.MENU).replace(/<br\s*\/?>/gi, '\n');
-    const $ = load(html, {}, false);
-    const items = normalizeItems($.root().text().split(/\r?\n/)).filter((item) => !noMenu.has(item));
-    if (items.length) result.push({ id: menuId(date, items), items });
+  for (const row of rows) {
+    const items = parseStudentLunchRow(row, date);
+    if (items) result.push({ id: menuId(date, items), items });
   }
   return [...new Map(result.map((meal) => [meal.id, meal])).values()];
 }
 
-async function fetchStudentLunch(date, fetcher = fetch) {
-  const [year, month, day] = date.split('-').map(Number);
-  const url = new URL('https://www.hongik.ac.kr/sso/APICipher2.jsp');
-  url.searchParams.set('data', JSON.stringify({
-    url: '/homepage/get_food_list.php',
-    url2: `&CAMPUS=0&YEAR=${year}&MONTH=${month}&DAY=`,
-    url3: String(day)
-  }));
-  const response = await fetcher(url, { signal: AbortSignal.timeout(8000) });
-  if (!response.ok) throw new Error('FEED_UNAVAILABLE');
-  return parseStudentLunch(await response.json(), date);
-}
-
-module.exports = { parseStudentLunch, fetchStudentLunch };
+module.exports = { parseStudentLunch, validateLunchFeed, parseStudentLunchRow };
