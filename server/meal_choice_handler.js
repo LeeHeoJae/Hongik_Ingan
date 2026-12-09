@@ -5,20 +5,31 @@ const { fetchLunchPoll } = require('./meal_choice_feed');
 function send(res, status, data, cache = 'no-store') {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Cache-Control', cache === 'no-store' ? 'private, no-store' : 'public, max-age=0, must-revalidate');
   res.setHeader('Vercel-CDN-Cache-Control', cache);
   res.end(JSON.stringify(data));
 }
 
 async function readBody(req) {
-  if (!String(req.headers['content-type'] || '').startsWith('application/json')) throw new Error('INVALID_BODY');
-  let body = req.body;
+  const mediaType = String(req.headers['content-type'] || '').split(';', 1)[0].trim().toLowerCase();
+  if (mediaType !== 'application/json') throw new Error('INVALID_BODY');
+  let body;
+  try {
+    body = req.body;
+  } catch {
+    throw new Error('INVALID_BODY');
+  }
   if (body === undefined) {
-    body = '';
+    const chunks = [];
+    let size = 0;
     for await (const chunk of req) {
-      body += chunk;
-      if (Buffer.byteLength(body) > 2048) throw new Error('INVALID_BODY');
+      const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      size += buffer.length;
+      if (size > 2048) throw new Error('INVALID_BODY');
+      chunks.push(buffer);
     }
+    body = Buffer.concat(chunks).toString('utf8');
   }
   if (Buffer.byteLength(typeof body === 'string' ? body : JSON.stringify(body)) > 2048) throw new Error('INVALID_BODY');
   return typeof body === 'string' ? JSON.parse(body) : body;
@@ -107,6 +118,7 @@ function createHandler({ repository, fetchPoll = fetchLunchPoll, clock = () => n
       for (const code of ['VOTING_CLOSED', 'MENU_UNAVAILABLE']) {
         if (message.includes(code)) return send(res, 409, { error: code });
       }
+      console.error('[meal-choice] error:', error?.code || error?.name || 'Error', message);
       return send(res, 503, { error: 'VOTING_UNAVAILABLE' });
     }
   };
