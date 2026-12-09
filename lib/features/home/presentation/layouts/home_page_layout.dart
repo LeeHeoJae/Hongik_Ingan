@@ -222,6 +222,7 @@ class _HomePageLayoutState extends ConsumerState<HomePageLayout> {
                           child: widget.header,
                         );
                         final workspace = SeatAutoRefresh(
+                          enabled: widget.primaryService != HomeService.seat,
                           onRefresh: () => ref
                               .read(seatControllerProvider.notifier)
                               .fetchStatusForLocation(SeatLocation.tBuilding),
