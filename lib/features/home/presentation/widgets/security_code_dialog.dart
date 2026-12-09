@@ -48,7 +48,13 @@ class _SecurityCodeDialogState extends ConsumerState<SecurityCodeDialog> {
       _submitting = true;
       _error = null;
     });
-    final result = await widget.onSubmit(_controller.text);
+    LoginResult? result;
+    Object? unexpectedError;
+    try {
+      result = await widget.onSubmit(_controller.text);
+    } catch (e) {
+      unexpectedError = e;
+    }
     if (!mounted) return;
     if (result?.isSuccess == true) {
       if (ModalRoute.of(context)?.isCurrent == true) {
@@ -58,7 +64,11 @@ class _SecurityCodeDialogState extends ConsumerState<SecurityCodeDialog> {
     }
     setState(() {
       _submitting = false;
-      _error = result?.isFailure == true ? result!.displayMessage : null;
+      _error = result?.isFailure == true
+          ? result!.displayMessage
+          : unexpectedError != null
+          ? '보안코드를 확인하지 못했어요. 다시 시도해 주세요.'
+          : null;
     });
   }
 
