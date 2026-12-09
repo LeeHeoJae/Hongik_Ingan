@@ -28,6 +28,14 @@ class AutomaticReloginPolicy {
     _retryAt = null;
   }
 
+  ({int attempts, DateTime? retryAt}) snapshot() =>
+      (attempts: _attempts, retryAt: _retryAt);
+
+  void restore(({int attempts, DateTime? retryAt}) snapshot) {
+    _attempts = snapshot.attempts;
+    _retryAt = snapshot.retryAt;
+  }
+
   /// 일시적 실패 후 한 번 더 시도할 수 있으면 재시도 시각을 정한다.
   void scheduleRetryIfAllowed() {
     if (_attempts < _maxAttempts) _retryAt = _now().add(retryInterval);

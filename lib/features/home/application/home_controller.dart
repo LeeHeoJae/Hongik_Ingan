@@ -393,6 +393,7 @@ class HomeController extends _$HomeController {
         (state.isLoggedIn || startingUp) &&
         (canApplyResult?.call() ?? true);
     final previousPhase = state.recoveryPhase;
+    final reloginSnapshot = _relogin.snapshot();
     String? reauthenticationPassword;
     String usePassword(String password) {
       reauthenticationPassword = password;
@@ -477,7 +478,10 @@ class HomeController extends _$HomeController {
         onAttendancePage: onAttendancePage,
         canContinue: canContinue,
       );
-      if (!canContinue()) return SessionRecoveryResult.cancelled;
+      if (!canContinue()) {
+        _relogin.restore(reloginSnapshot);
+        return SessionRecoveryResult.cancelled;
+      }
       if (recovered.isRestored) {
         if (reauthenticationPassword != null && userId != null) {
           _sessionCredentials = (userId, reauthenticationPassword!);
@@ -488,6 +492,7 @@ class HomeController extends _$HomeController {
         return recovered;
       }
       if (recovered == SessionRecoveryResult.cancelled) {
+        _relogin.restore(reloginSnapshot);
         state = state.copyWith(recoveryPhase: previousPhase);
         return recovered;
       }
