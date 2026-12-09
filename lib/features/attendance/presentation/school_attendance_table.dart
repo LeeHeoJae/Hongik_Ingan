@@ -26,10 +26,15 @@ class _SchoolAttendanceTableState extends ConsumerState<SchoolAttendanceTable> {
   final _heading = ScrollController(keepScrollOffset: false);
   bool _syncing = false;
   bool _positioned = false;
+  late _AttendanceGrid _grid;
+  Object? _metricsKey;
+  double _cachedHeaderHeight = 44;
+  List<double> _cachedRowHeights = const [];
 
   @override
   void initState() {
     super.initState();
+    _grid = _AttendanceGrid(widget.detail.entries);
     _horizontal.addListener(() => _sync(_horizontal, _heading));
     _heading.addListener(() => _sync(_heading, _horizontal));
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -38,6 +43,15 @@ class _SchoolAttendanceTableState extends ConsumerState<SchoolAttendanceTable> {
       _centerTarget(animated: false);
       setState(() => _positioned = true);
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant SchoolAttendanceTable oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.detail != oldWidget.detail) {
+      _grid = _AttendanceGrid(widget.detail.entries);
+      _metricsKey = null;
+    }
   }
 
   void _sync(ScrollController source, ScrollController target) {
@@ -73,7 +87,7 @@ class _SchoolAttendanceTableState extends ConsumerState<SchoolAttendanceTable> {
       fontWeight: FontWeight.w600,
       height: 1.4,
     );
-    final grid = _AttendanceGrid(widget.detail.entries);
+    final grid = _grid;
     final tally = widget.detail.tally;
     // Short, large-text screens keep the table usable; the course list
     // still shows late and absent counts.
@@ -111,15 +125,71 @@ class _SchoolAttendanceTableState extends ConsumerState<SchoolAttendanceTable> {
             label: Text(jumpLabel),
           );
 
-    double textHeight(String value, TextStyle style, double width) {
-      final painter = TextPainter(
-        text: TextSpan(text: value, style: style),
-        textDirection: direction,
-        textScaler: scaler,
-      )..layout(maxWidth: width);
-      final height = painter.height;
-      painter.dispose();
-      return height.ceilToDouble();
+    void ensureLayoutMetrics({
+      required double columnWidth,
+      required TextStyle headingStyle,
+      required TextStyle statusStyle,
+      required TextStyle secondaryStyle,
+    }) {
+      final key = (
+        widget.detail,
+        columnWidth,
+        scaler,
+        direction,
+        headingStyle,
+        statusStyle,
+        secondaryStyle,
+      );
+      if (_metricsKey == key) return;
+      _metricsKey = key;
+
+      final maxWidth = columnWidth - 16;
+      final heightCache = <(String, TextStyle), double>{};
+      double textHeight(String value, TextStyle style) {
+        return heightCache.putIfAbsent((value, style), () {
+          final painter = TextPainter(
+            text: TextSpan(text: value, style: style),
+            textDirection: direction,
+            textScaler: scaler,
+          )..layout(maxWidth: maxWidth);
+          final height = painter.height;
+          painter.dispose();
+          return height.ceilToDouble();
+        });
+      }
+
+      _cachedHeaderHeight = grid.slots.fold<double>(44, (height, slot) {
+        return math.max(
+          height,
+          textHeight(_scheduleLabel(slot.$1), headingStyle) + 16,
+        );
+      });
+      _cachedRowHeights = [
+        for (final week in grid.weeks)
+          grid.slots.fold<double>(52, (height, slot) {
+            final entry = grid.rows[week]?[slot];
+            return math.max(
+              height,
+              entry == null
+                  ? textHeight('정보 없음', secondaryStyle) + 20
+                  : textHeight(entry.status, statusStyle) +
+                        textHeight(
+                          _dateLabel(entry.lectureLabel),
+                          secondaryStyle,
+                        ) +
+                        26,
+            );
+          }),
+      ];
+      var offset = 0.0;
+      _weekCenters = {
+        for (var index = 0; index < grid.weeks.length; index++)
+          grid.weeks[index]: () {
+            final center = offset + _cachedRowHeights[index] / 2;
+            offset += _cachedRowHeights[index];
+            return center;
+          }(),
+      };
     }
 
     return Column(
@@ -183,50 +253,14 @@ class _SchoolAttendanceTableState extends ConsumerState<SchoolAttendanceTable> {
                 viewportWidth / grid.slots.length,
               );
               final contentWidth = columnWidth * grid.slots.length;
-              final headerHeight = grid.slots.fold<double>(44, (height, slot) {
-                return math.max(
-                  height,
-                  textHeight(
-                        _scheduleLabel(slot.$1),
-                        headingStyle,
-                        columnWidth - 16,
-                      ) +
-                      16,
-                );
-              });
-              final rowHeights = [
-                for (final week in grid.weeks)
-                  grid.slots.fold<double>(52, (height, slot) {
-                    final entry = grid.rows[week]?[slot];
-                    return math.max(
-                      height,
-                      entry == null
-                          ? textHeight(
-                                  '정보 없음',
-                                  secondaryStyle,
-                                  columnWidth - 16,
-                                ) +
-                                20
-                          : textHeight(
-                                  entry.status,
-                                  statusStyle,
-                                  columnWidth - 16,
-                                ) +
-                                textHeight(
-                                  _dateLabel(entry.lectureLabel),
-                                  secondaryStyle,
-                                  columnWidth - 16,
-                                ) +
-                                26,
-                    );
-                  }),
-              ];
-              _weekCenters = {
-                for (var index = 0; index < grid.weeks.length; index++)
-                  grid.weeks[index]:
-                      rowHeights.take(index).fold<double>(0, (a, b) => a + b) +
-                      rowHeights[index] / 2,
-              };
+              ensureLayoutMetrics(
+                columnWidth: columnWidth,
+                headingStyle: headingStyle,
+                statusStyle: statusStyle,
+                secondaryStyle: secondaryStyle,
+              );
+              final headerHeight = _cachedHeaderHeight;
+              final rowHeights = _cachedRowHeights;
 
               final table = Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -515,13 +549,15 @@ class _SchoolAttendanceTableState extends ConsumerState<SchoolAttendanceTable> {
   }
 }
 
+final _schedulePattern = RegExp(r'^([월화수목금토일])(\d+)$');
+final _datePattern = RegExp(r'^\d{2}/\d{2}\([월화수목금토일]\)');
+
 String _scheduleLabel(String value) {
-  final match = RegExp(r'^([월화수목금토일])(\d+)$').firstMatch(value);
+  final match = _schedulePattern.firstMatch(value);
   return match == null ? value : '${match[1]} ${match[2]}교시';
 }
 
-String _dateLabel(String value) =>
-    RegExp(r'^\d{2}/\d{2}\([월화수목금토일]\)').stringMatch(value) ?? value;
+String _dateLabel(String value) => _datePattern.stringMatch(value) ?? value;
 
 class _AttendanceGrid {
   _AttendanceGrid(List<SchoolAttendanceEntry> entries) {
