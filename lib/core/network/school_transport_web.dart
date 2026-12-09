@@ -186,7 +186,10 @@ final class SchoolTransportWeb implements SchoolTransport {
     _cookieStore.clear();
   }
 
-  Options _toDioOptions(SchoolRequestOptions options, headers) {
+  Options _toDioOptions(
+    SchoolRequestOptions options,
+    Map<String, dynamic> headers,
+  ) {
     final isSeatStatus =
         options.timeoutProfile == NetworkTimeoutProfile.seatStatus;
 
@@ -203,8 +206,17 @@ final class SchoolTransportWeb implements SchoolTransport {
   }
 
   Uri _mergeQuery(Uri target, Map<String, dynamic>? queryParameters) {
+    if (queryParameters == null || queryParameters.isEmpty) {
+      return target;
+    }
     return target.replace(
-      queryParameters: {...target.queryParameters, ...?queryParameters},
+      queryParameters: {
+        ...target.queryParameters,
+        for (final entry in queryParameters.entries)
+          entry.key: entry.value is Iterable
+              ? (entry.value as Iterable).map((e) => e.toString()).toList()
+              : entry.value?.toString(),
+      },
     );
   }
 
