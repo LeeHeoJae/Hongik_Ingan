@@ -43,13 +43,22 @@ class _HomeSeatPanelState extends ConsumerState<HomeSeatPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(seatControllerProvider);
+    final state = ref.watch(
+      seatControllerProvider.select(
+        (state) => (
+          selectedLocation: state.selectedLocation,
+          updatedAt: state.status?.updatedAt,
+          isSelectedLocationLoading: state.isSelectedLocationLoading,
+          hasStatus: state.status != null,
+        ),
+      ),
+    );
     final density = HomeAttendanceDensityScope.of(context);
     final controller = ref.read(seatControllerProvider.notifier);
-    final updatedAt = state.status?.updatedAt;
+    final updatedAt = state.updatedAt;
     final showProgress =
         state.isSelectedLocationLoading &&
-        (state.status == null ||
+        (!state.hasStatus ||
             _manualSeatRefreshLocations.contains(state.selectedLocation));
     final seatSubtitle = showProgress
         ? '${state.selectedLocation.label} 좌석을 확인하고 있어요.'
