@@ -56,13 +56,8 @@ class _HomeInstallHostState extends ConsumerState<HomeInstallHost> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(
-    context,
-    _showAppInfo,
-    _buildInstallOverlay(
-      keyboardIsVisible: MediaQuery.viewInsetsOf(context).bottom > 0,
-    ),
-  );
+  Widget build(BuildContext context) =>
+      widget.builder(context, _showAppInfo, _buildInstallOverlay());
 
   void _showSnackBar(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -182,9 +177,10 @@ class _HomeInstallHostState extends ConsumerState<HomeInstallHost> {
     _openInstallGuide(target);
   }
 
-  Widget _buildInstallOverlay({required bool keyboardIsVisible}) {
+  Widget _buildInstallOverlay() {
     return Consumer(
       builder: (context, ref, child) {
+        final keyboardIsVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
         final installState = ref.watch(appInstallControllerProvider);
         final requestedTarget = _requestedInstallTarget;
         final isRequested = requestedTarget != null;
