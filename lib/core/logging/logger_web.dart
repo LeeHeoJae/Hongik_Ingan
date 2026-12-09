@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
 
 import '../deployment_environment.dart';
@@ -19,6 +20,7 @@ Future<void> shareLogFile({
 }
 
 void writePlatformLog(String maskedMsg, String levelName, String appEnv) {
+  if (kReleaseMode && DeploymentEnvironment.isProduction) return;
   final consoleMessage = '[HongikIngan][$appEnv][$levelName] $maskedMsg';
   // ignore: avoid_print
   print(consoleMessage);
