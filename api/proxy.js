@@ -10,13 +10,16 @@ const {
   shouldBypassPublicCache
 } = require('../server/proxy_cache');
 
-const ALLOWED_HOSTS = new Set([
+const HTTPS_ALLOWED_HOSTS = new Set([
   'my.hongik.ac.kr',
   'ap.hongik.ac.kr',
   'cn.hongik.ac.kr',
   'at.hongik.ac.kr',
   'www.hongik.ac.kr',
-  'apps.hongik.ac.kr',
+  'apps.hongik.ac.kr'
+]);
+
+const HTTP_SEAT_HOSTS = new Set([
   '203.249.67.222',
   '203.249.65.81',
   '223.194.83.66'
@@ -226,7 +229,7 @@ module.exports = async function handler(req, res) {
       upstream,
       cacheStatus
     );
-    res.end(upstream.body);
+    res.end(req.method === 'HEAD' ? undefined : upstream.body);
   } catch (error) {
     console.error('[proxy] !!', error);
     // Only client errors carry a safe message; upstream details stay in logs.
@@ -274,11 +277,16 @@ function readTargetUrl(requestUrl) {
 
 // Only default ports of allow-listed school hosts, without embedded credentials.
 function isAllowedTarget(url) {
-  return (url.protocol === 'https:' || url.protocol === 'http:') &&
-    url.port === '' &&
-    url.username === '' &&
-    url.password === '' &&
-    ALLOWED_HOSTS.has(url.hostname);
+  if (url.port !== '' || url.username !== '' || url.password !== '') {
+    return false;
+  }
+  if (url.protocol === 'https:') {
+    return HTTPS_ALLOWED_HOSTS.has(url.hostname);
+  }
+  if (url.protocol === 'http:') {
+    return HTTP_SEAT_HOSTS.has(url.hostname);
+  }
+  return false;
 }
 
 async function sharePublicRequest(cacheKey, requestOperation) {
@@ -515,7 +523,7 @@ function validatedTargetHeader(value, headerName) {
   } catch {
     throw Object.assign(new Error(`Invalid target ${headerName} header.`), { statusCode: 400 });
   }
-  if (url.protocol !== 'https:' || !ALLOWED_HOSTS.has(url.hostname)) {
+  if (url.protocol !== 'https:' || !HTTPS_ALLOWED_HOSTS.has(url.hostname)) {
     throw Object.assign(new Error(`Target ${headerName} is not allowed.`), { statusCode: 400 });
   }
   return headerName === 'origin' ? url.origin : url.toString();

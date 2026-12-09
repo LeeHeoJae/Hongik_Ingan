@@ -1,16 +1,16 @@
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
-const http = require('node:http');
+const https = require('node:https');
 const test = require('node:test');
 const handler = require('../api/proxy');
 const { requestUpstream, buildUpstreamHeaders } = handler._test;
 
-const target = new URL('http://at.hongik.ac.kr/index.jsp');
+const target = new URL('https://at.hongik.ac.kr/index.jsp');
 
 async function withUpstream(outcome, run) {
-  const original = http.request;
+  const original = https.request;
   let attempts = 0;
-  http.request = (_url, _options, onResponse) => {
+  https.request = (_url, _options, onResponse) => {
     attempts++;
     const request = new EventEmitter();
     request.setTimeout = () => request;
@@ -32,7 +32,7 @@ async function withUpstream(outcome, run) {
   try {
     await run(() => attempts);
   } finally {
-    http.request = original;
+    https.request = original;
   }
 }
 
@@ -132,6 +132,7 @@ test('same-origin fetch is sandboxed and has no CORS headers', async () => {
 
 test('proxy rejects non-default ports, other schemes, credentials and bad URLs', async () => {
   for (const url of [
+    'http://at.hongik.ac.kr/', 'https://203.249.67.222/',
     'https://my.hongik.ac.kr:22/', 'ftp://my.hongik.ac.kr/', 'https://user:pw@my.hongik.ac.kr/',
     'http://203.249.67.222:8080/', 'https://evil.example/',
   ]) {
@@ -165,10 +166,10 @@ test('proxy rejects oversized request bodies before contacting the school', asyn
 
 test('proxy aborts oversized upstream responses without retrying', async () => {
   const { MAX_UPSTREAM_RESPONSE_BYTES } = require('../server/proxy_upstream');
-  const original = http.request;
+  const original = https.request;
   let attempts = 0;
   let destroyed = false;
-  http.request = (_url, _options, onResponse) => {
+  https.request = (_url, _options, onResponse) => {
     attempts++;
     const request = new EventEmitter();
     request.setTimeout = () => request;
@@ -191,6 +192,6 @@ test('proxy aborts oversized upstream responses without retrying', async () => {
     assert.equal(attempts, 1);
     assert.equal(destroyed, true);
   } finally {
-    http.request = original;
+    https.request = original;
   }
 });
