@@ -123,12 +123,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (earlyRestore != null) {
       // main에서 첫 화면 전에 이미 시작한 세션 확인을 이어서 기다린다.
       await earlyRestore;
+      if (mounted && ref.read(homeControllerProvider).isLoggedIn) {
+        _pwController.clear();
+      }
       return;
     }
     await controller.restoreInitialSession(
       _idController.text,
       _pwController.text,
     );
+    if (mounted && ref.read(homeControllerProvider).isLoggedIn) {
+      _pwController.clear();
+    }
   }
 
   HomeAttendancePresentation _readAttendancePresentation() {
@@ -228,7 +234,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   Widget build(BuildContext context) {
     ref.listen(homeControllerProvider, (previous, next) {
       if (next.isLoading || next.isLoggedIn) _loginError = null;
+      if (next.isLoggedIn && _pwController.text.isNotEmpty) {
+        _pwController.clear();
+      }
       if (previous?.isLoggedIn == true && !next.isLoggedIn) {
+        _pwController.clear();
         _scheduleLoginPagePreparation();
       }
     });
@@ -522,6 +532,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         return StudentDashboard(
           userId: userId ?? _idController.text,
           onLogout: () {
+            _pwController.clear();
             unawaited(ref.read(homeControllerProvider.notifier).logout());
           },
         );
@@ -543,6 +554,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (result.isFailure) {
       AppHaptics.instance.error();
     } else if (result.isSuccess) {
+      _pwController.clear();
       AppHaptics.instance.complete();
     }
     if (result.isFailure && securityCode == null && mounted) {
