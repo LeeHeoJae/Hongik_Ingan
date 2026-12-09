@@ -105,7 +105,7 @@ function classifyPublicCachePolicy(req, targetUrl, proxyRequestUrl, now = new Da
 }
 
 function isPublicCacheRequest(req) {
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
+  if (req.method !== 'GET') {
     return false;
   }
   return !headerValue(req.headers, 'authorization') &&
