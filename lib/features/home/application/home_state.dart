@@ -69,4 +69,29 @@ class HomeState {
       updateCheck: updateCheck ?? this.updateCheck,
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is HomeState &&
+          isLoggedIn == other.isLoggedIn &&
+          loginStatus == other.loginStatus &&
+          statusMessage == other.statusMessage &&
+          rememberMe == other.rememberMe &&
+          autoLogin == other.autoLogin &&
+          userId == other.userId &&
+          recoveryPhase == other.recoveryPhase &&
+          updateCheck == other.updateCheck;
+
+  @override
+  int get hashCode => Object.hash(
+    isLoggedIn,
+    loginStatus,
+    statusMessage,
+    rememberMe,
+    autoLogin,
+    userId,
+    recoveryPhase,
+    updateCheck,
+  );
 }

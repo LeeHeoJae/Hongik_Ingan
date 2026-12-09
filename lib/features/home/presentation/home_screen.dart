@@ -260,7 +260,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         unawaited(_fetchSummaryMenu());
       }
     });
-    final home = ref.watch(homeControllerProvider);
+    final home = ref.watch(
+      homeControllerProvider.select(
+        (state) => (
+          isLoading: state.isLoading,
+          isLoggedIn: state.isLoggedIn,
+          loginStatus: state.loginStatus,
+          statusMessage: state.statusMessage,
+          rememberMe: state.rememberMe,
+          autoLogin: state.autoLogin,
+          userId: state.userId,
+          recoveryPhase: state.recoveryPhase,
+          isSecurityCodeStage: state.isSecurityCodeStage,
+        ),
+      ),
+    );
     if (home.isSecurityCodeStage && !_securityCodeDialogOpen) {
       _securityCodeDialogOpen = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -270,39 +284,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       });
     }
     final userId = home.userId;
-    final holdBackdrop = _attendanceHold.resolveKeyboard(
-      MediaQuery.viewInsetsOf(context).bottom,
-    );
+    final holdBackdrop = _attendanceHold.needsKeyboard
+        ? _attendanceHold.resolveKeyboard(
+            MediaQuery.viewInsetsOf(context).bottom,
+          )
+        : false;
     _ensureCampusServicesPrefetch();
+    final attendance = ref.watch(attendanceProvider);
+    final history = userId == null
+        ? null
+        : ref.watch(attendanceHistoryProvider(userId));
     final attendanceLayoutKey = (
-      ref.watch(
-        homeControllerProvider.select(
-          (state) => (
-            state.isLoading,
-            state.isLoggedIn,
-            state.loginStatus,
-            state.statusMessage,
-            state.rememberMe,
-            state.autoLogin,
-            state.userId,
-            state.recoveryPhase,
-          ),
-        ),
+      (
+        home.isLoading,
+        home.isLoggedIn,
+        home.loginStatus,
+        home.statusMessage,
+        home.rememberMe,
+        home.autoLogin,
+        home.userId,
+        home.recoveryPhase,
       ),
-      ref.watch(
-        attendanceProvider.select(
-          (state) => (
-            state.currentLecture,
-            state.phase,
-            state.hasCheckedLecture,
-            state.error,
-            state.sessionExpired,
-            state.submissionResult,
-          ),
-        ),
+      (
+        attendance.currentLecture,
+        attendance.phase,
+        attendance.hasCheckedLecture,
+        attendance.error,
+        attendance.sessionExpired,
+        attendance.submissionResult,
       ),
       _loginError,
-      userId == null ? null : ref.watch(attendanceHistoryProvider(userId)),
+      history,
     );
 
     final presentation = _attendanceHold.resolve(
@@ -316,10 +328,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         userId: userId,
         recoveryPhase: home.recoveryPhase,
         sessionLoading: home.isLoading,
-        attendance: ref.watch(attendanceProvider),
-        history: userId == null
-            ? null
-            : ref.watch(attendanceHistoryProvider(userId)),
+        attendance: attendance,
+        history: history,
       ),
     );
     return HomeInstallHost(
@@ -394,10 +404,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: HomeSplashBrand(
-                messages: ref.watch(homeSplashMessagesProvider),
-                messageRevision: _splashMessageRevision,
-                hidden: MediaQuery.viewInsetsOf(context).bottom > 0,
+              child: Builder(
+                builder: (context) => HomeSplashBrand(
+                  messages: ref.watch(homeSplashMessagesProvider),
+                  messageRevision: _splashMessageRevision,
+                  hidden: MediaQuery.viewInsetsOf(context).bottom > 0,
+                ),
               ),
             ),
             const SizedBox(width: 48, height: 48),
