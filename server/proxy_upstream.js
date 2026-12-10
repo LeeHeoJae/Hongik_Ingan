@@ -32,7 +32,9 @@ const httpsAgent = new https.Agent({
   keepAliveMsecs: 5000,
   maxSockets: 64,
   maxFreeSockets: 16,
-  timeout: 10000
+  // The attendance server drops idle connections after about 60 seconds.
+  // Close first so a submission does not reuse a connection being dropped.
+  timeout: 50000
 });
 
 
