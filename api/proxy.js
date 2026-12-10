@@ -1,5 +1,10 @@
 const { TextDecoder } = require('util');
-const { createProxyUpstream, SECOND_MS, PROXY_REQUEST_BUDGET_SECONDS } = require('../server/proxy_upstream');
+const {
+  createProxyUpstream,
+  preconnectAfterLogin,
+  SECOND_MS,
+  PROXY_REQUEST_BUDGET_SECONDS
+} = require('../server/proxy_upstream');
 
 const {
   PublicResponseCache,
@@ -118,6 +123,7 @@ module.exports = async function handler(req, res) {
       proxyRequestUrl
     );
     const body = await readRequestBody(req);
+    preconnectAfterLogin(targetUrl);
     console.info(
       '[proxy] ->',
       req.method,
