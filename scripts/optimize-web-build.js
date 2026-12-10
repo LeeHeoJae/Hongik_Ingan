@@ -30,6 +30,12 @@ async function optimizeWebBuild({
     const filename = path.join(webBuildDir, name);
     fs.writeFileSync(filename, fs.readFileSync(filename, 'utf8').replaceAll(logoPath, logo.url), 'utf8');
   }
+  // Flutter requests fonts only after its engine is ready; start them with the page.
+  const fontPreloads = files.filter((entry) => entry.url.endsWith('.otf'))
+    .map((entry) => `<link rel="preload" href="${entry.url}" as="fetch" crossorigin>`).join('\n  ');
+  const indexFile = path.join(webBuildDir, 'index.html');
+  fs.writeFileSync(indexFile, fs.readFileSync(indexFile, 'utf8')
+    .replace('<!--__HONGIK_FONT_PRELOADS__-->', fontPreloads), 'utf8');
   const previous = previousBaseUrl
     ? await retainPreviousRelease(webBuildDir, previousBaseUrl, files, fetchImpl) : [];
   // Compatibility aliases for pre-hash tabs and their old service worker.
