@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hongik_ingan/core/network/school_transport_factory.dart';
@@ -27,11 +28,15 @@ Future<void> main() async {
   unawaited(AppConfig().init().then((_) {}, onError: (Object _) {}));
 
   // 앱 정보와 학교 연결 준비는 서로 의존하지 않으므로 동시에 진행한다.
-  final (packageInfo, transport) = await (
-    PackageInfo.fromPlatform(),
+  final appInfo = PackageInfo.fromPlatform().then(AppInfo.initialize);
+  // 웹은 앱 정보를 네트워크(version.json)로 받으므로 첫 화면이 기다리지 않는다.
+  // 디버그 빌드는 첫 화면의 배지에 버전을 표시하므로 기다린다.
+  const waitForAppInfo = !kIsWeb || kDebugMode;
+  if (!waitForAppInfo) appInfo.ignore();
+  final (transport, _) = await (
     createSchoolTransport(),
+    waitForAppInfo ? appInfo : Future<void>.value(),
   ).wait;
-  AppInfo.initialize(packageInfo);
   StartupTimeline.mark('runApp');
 
   final container = ProviderContainer(
