@@ -24,6 +24,17 @@ abstract interface class SchoolHttpTransport {
   });
 }
 
+/// 로그인에 필요한 여러 요청을 한 번의 왕복으로 처리할 수 있는 전송 계층.
+abstract interface class BundledLoginTransport {
+  /// 로그인 단계를 순서대로 실행하고, 그 응답을 차례로 돌려주는 전송 계층을 만든다.
+  ///
+  /// 실행되지 않은 단계를 요청하면 평소처럼 학교 서버에 보낸다.
+  Future<SchoolHttpTransport> bundleLogin(
+    Map<String, String> loginData, {
+    required bool includeLoginPage,
+  });
+}
+
 /// 인증 쿠키와 세션 상태를 관리.
 abstract interface class SchoolSessionStore {
   /// cookies 저장.
