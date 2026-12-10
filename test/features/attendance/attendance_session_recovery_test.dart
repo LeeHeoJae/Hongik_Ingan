@@ -39,6 +39,11 @@ const _lecture = '''<table><tbody><tr>
 <td><form action="stud02.jsp"><input name="lecture" value="1"></form></td>
 </tr></tbody></table>''';
 
+const _openLecture =
+    '<table><tbody><tr><td></td><td></td><td>Course</td><td></td>'
+    '<td>10:00<form action="stud02.jsp"><input name="lecture" value="1">'
+    '</form></td></tr></tbody></table>';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const storageChannel = MethodChannel(
@@ -824,6 +829,27 @@ void main() {
       expect(credentialLogins(), 7);
     },
   );
+
+  test('recovery reuses its attendance page when a lecture is open', () async {
+    final transport = _Transport();
+    final container = _container(transport);
+    final home = container.read(homeControllerProvider.notifier);
+    final attendance = container.read(attendanceProvider.notifier);
+    await home.login('student', 'test-password');
+    await attendance.fetchLecture();
+    transport.indexBodies
+      ..clear()
+      ..addAll([_ssoError, _openLecture]);
+    final requestsBefore = transport.indexRequests;
+    await attendance.fetchLecture(forceRefresh: true);
+    // 실패한 조회와 재로그인 활성화만 있고, 추가 조회는 없다.
+    expect(transport.indexRequests - requestsBefore, 2);
+    expect(container.read(attendanceProvider).currentLecture?.name, 'Course');
+    expect(
+      container.read(homeControllerProvider).recoveryPhase,
+      SessionRecoveryPhase.idle,
+    );
+  });
 
   test('successful activation cannot reset the relogin limit before lecture verification', () async {
     final transport = _Transport();

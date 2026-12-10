@@ -87,8 +87,9 @@ class TestHomeController extends HomeController {
   @override
   Future<void> revalidateSessionOnResume(String id, String pw) async {}
   @override
-  Future<SessionRecoveryResult> recoverAttendanceSession() async =>
-      SessionRecoveryResult.temporarilyUnavailable;
+  Future<SessionRecoveryResult> recoverAttendanceSession({
+    void Function(String)? onAttendancePage,
+  }) async => SessionRecoveryResult.temporarilyUnavailable;
   @override
   Future<LoginResult> login(
     String id,

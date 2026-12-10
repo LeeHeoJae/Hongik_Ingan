@@ -268,16 +268,19 @@ class AttendanceController extends _$AttendanceController {
     try {
       final recoveryAlreadyRequested = _submissionNeedsRecovery;
       SessionRecoveryResult? recovery;
+      String? recoveredPage;
       _submissionNeedsRecovery = false;
       if (recoveryAlreadyRequested) {
         recovery = await ref
             .read(homeControllerProvider.notifier)
-            .recoverAttendanceSession();
+            .recoverAttendanceSession(
+              onAttendancePage: (body) => recoveredPage = body,
+            );
         if (!_isCurrentSession(generation)) return;
       }
-      var result = await _attendanceService.getActiveLecture(
-        isAutomatic: isAutomatic,
-      );
+      var result =
+          _activeLectureFrom(recovery, recoveredPage) ??
+          await _attendanceService.getActiveLecture(isAutomatic: isAutomatic);
       if (!_isCurrentSession(generation)) return;
       if (result.ssoIntegrationError || result.transient) {
         state = state.copyWith(isLectureStale: true);
@@ -287,12 +290,16 @@ class AttendanceController extends _$AttendanceController {
           (result.sessionExpired || result.ssoIntegrationError)) {
         recovery = await ref
             .read(homeControllerProvider.notifier)
-            .recoverAttendanceSession();
+            .recoverAttendanceSession(
+              onAttendancePage: (body) => recoveredPage = body,
+            );
         if (!_isCurrentSession(generation)) return;
         if (recovery.isRestored) {
-          result = await _attendanceService.getActiveLecture(
-            isAutomatic: isAutomatic,
-          );
+          result =
+              _activeLectureFrom(recovery, recoveredPage) ??
+              await _attendanceService.getActiveLecture(
+                isAutomatic: isAutomatic,
+              );
           if (!_isCurrentSession(generation)) return;
         }
       }
@@ -379,6 +386,23 @@ class AttendanceController extends _$AttendanceController {
         stackTrace: stack,
       );
     }
+  }
+
+  /// 세션 복구 중 받은 출결 페이지에 출석할 수업이 있으면 다시 조회하지 않고 쓴다.
+  ///
+  /// 수업이 없으면 자동 확인이 이어지므로, 재로그인이 반복되지 않도록 null을 돌려줘
+  /// 새 조회로 세션을 검증하게 한다.
+  LectureFetchResult? _activeLectureFrom(
+    SessionRecoveryResult? recovery,
+    String? page,
+  ) {
+    if (page == null ||
+        recovery?.isRestored != true ||
+        ref.read(attendanceDataSourceOverrideProvider) != null) {
+      return null;
+    }
+    final result = _attendanceService.parseLecturePage(page);
+    return result.status == LectureFetchStatus.success ? result : null;
   }
 
   /// End only this flow's notice without discarding a newer lecture query.

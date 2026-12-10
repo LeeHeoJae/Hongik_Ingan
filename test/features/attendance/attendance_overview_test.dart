@@ -490,7 +490,9 @@ class _Home extends HomeController {
   HomeState build() => const HomeState(isLoggedIn: true, userId: 'student');
   void show(HomeState value) => state = value;
   @override
-  Future<SessionRecoveryResult> recoverAttendanceSession() async {
+  Future<SessionRecoveryResult> recoverAttendanceSession({
+    void Function(String)? onAttendancePage,
+  }) async {
     recoveries++;
     return SessionRecoveryResult.restored;
   }

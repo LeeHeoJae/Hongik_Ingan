@@ -588,8 +588,9 @@ class _Home extends HomeController {
   @override
   HomeState build() => const HomeState(isLoggedIn: true, userId: 'student');
   @override
-  Future<SessionRecoveryResult> recoverAttendanceSession() =>
-      recoveryGate?.future ?? Future.value(recoveryResult);
+  Future<SessionRecoveryResult> recoverAttendanceSession({
+    void Function(String)? onAttendancePage,
+  }) => recoveryGate?.future ?? Future.value(recoveryResult);
   void setLoggedIn(bool value) => state = state.copyWith(isLoggedIn: value);
   void setStatus(String value) => state = state.copyWith(statusMessage: value);
 }
