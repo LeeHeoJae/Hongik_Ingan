@@ -357,13 +357,19 @@ class HomeController extends _$HomeController {
   }
 
   /// Share recovery with concurrent lecture requests and foreground checks.
-  Future<SessionRecoveryResult> recoverAttendanceSession() {
+  ///
+  /// 이미 진행 중인 복구에 합류하면 [onAttendancePage]는 호출되지 않는다.
+  Future<SessionRecoveryResult> recoverAttendanceSession({
+    void Function(String)? onAttendancePage,
+  }) {
     final active = _sessionRecoveryInFlight;
     if (active != null) return active;
     if (!state.isLoggedIn || state.isLoading) {
       return Future.value(SessionRecoveryResult.cancelled);
     }
-    return _shareSessionRecovery(_recoverAttendanceSession());
+    return _shareSessionRecovery(
+      _recoverAttendanceSession(onAttendancePage: onAttendancePage),
+    );
   }
 
   Future<SessionRecoveryResult> _shareSessionRecovery(
