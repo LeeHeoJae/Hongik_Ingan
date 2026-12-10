@@ -31,8 +31,8 @@ class AuthService {
   DateTime? _loginPagePreparedAt;
   int _loginPageGeneration = 0;
 
-  Future<void> _requestLoginPage() async {
-    await _transport.get(
+  Future<void> _requestLoginPage(SchoolHttpTransport http) async {
+    await http.get(
       'https://my.hongik.ac.kr/my/login.do',
       options: const SchoolRequestOptions(
         timeoutProfile: NetworkTimeoutProfile.loginPage,
@@ -43,7 +43,7 @@ class AuthService {
   Future<void> prepareLoginPage() async {
     if (_loginPageInFlight != null || _hasFreshLoginPage) return;
     final generation = _loginPageGeneration;
-    final request = _requestLoginPage();
+    final request = _requestLoginPage(_transport);
     _loginPageInFlight = request;
     try {
       await request;
@@ -70,7 +70,8 @@ class AuthService {
     _loginPagePreparedAt = null;
   }
 
-  Future<void> _prepareForLogin({required bool usePreparedLogin}) async {
+  /// 미리 받아 둔 로그인 페이지를 쓸 수 있으면 true.
+  Future<bool> _takePreparedLogin({required bool usePreparedLogin}) async {
     final pending = usePreparedLogin ? _loginPageInFlight : null;
     final ready = usePreparedLogin && _hasFreshLoginPage;
     invalidateLoginPagePreparation();
@@ -81,8 +82,21 @@ class AuthService {
       logMsg('login page preparation=reused', level: LogLevel.info);
     } else {
       logMsg('login page preparation=fresh', level: LogLevel.info);
-      await _requestLoginPage();
     }
+    return pending != null || ready;
+  }
+
+  /// 로그인 단계를 보낼 전송 계층. 웹은 모든 단계를 한 번에 실행해 둔다.
+  Future<SchoolHttpTransport> _openLogin(
+    Map<String, String> loginData, {
+    required bool includeLoginPage,
+  }) async {
+    final SchoolHttpTransport transport = _transport;
+    if (transport is! BundledLoginTransport) return transport;
+    return (transport as BundledLoginTransport).bundleLogin(
+      loginData,
+      includeLoginPage: includeLoginPage,
+    );
   }
 
   /// Reauthenticate directly when credentials are available; otherwise fall
@@ -128,6 +142,7 @@ class AuthService {
 
     try {
       await _activateAttendanceSession(
+        _transport,
         canContinue: canContinue,
         onAttendancePage: onAttendancePage,
       );
@@ -221,14 +236,22 @@ class AuthService {
     }
     try {
       final loginData = {'USER_ID': studentId, 'PASSWD': password};
-      await _prepareForLogin(
+      final prepared = await _takePreparedLogin(
         usePreparedLogin: usePreparedLogin && securityCode == null,
       );
       if (canContinue != null && !canContinue()) {
         return const LoginResult.cancelled();
       }
+      // 보안코드 로그인은 단계가 달라 묶지 않는다.
+      final http = securityCode == null
+          ? await _openLogin(loginData, includeLoginPage: !prepared)
+          : _transport;
+      if (!prepared) await _requestLoginPage(http);
+      if (canContinue != null && !canContinue()) {
+        return const LoginResult.cancelled();
+      }
       logMsg('로그인 시도 시작', level: LogLevel.info);
-      final validation = await _verifyCredentials(loginData);
+      final validation = await _verifyCredentials(http, loginData);
       if (canContinue != null && !canContinue()) {
         return const LoginResult.cancelled();
       }
@@ -253,12 +276,13 @@ class AuthService {
           canContinue: canContinue,
         );
       } else {
-        await _establishSession(loginData, canContinue: canContinue);
+        await _establishSession(http, loginData, canContinue: canContinue);
       }
       if (canContinue != null && !canContinue()) {
         return const LoginResult.cancelled();
       }
       await _activateAttendanceSession(
+        http,
         canContinue: canContinue,
         onAttendancePage: onAttendancePage,
       );
@@ -407,13 +431,14 @@ class AuthService {
   ///
   /// login.jsp에서 JSESSIONID를 발급받은 뒤 index.jsp를 거쳐야
   /// stud01.jsp에 접근할 수 있다.
-  Future<void> _activateAttendanceSession({
+  Future<void> _activateAttendanceSession(
+    SchoolHttpTransport http, {
     bool Function()? canContinue,
     void Function(String)? onAttendancePage,
   }) async {
     if (canContinue != null && !canContinue()) return;
     logMsg('출결 서버 세션 활성화');
-    final loginResponse = await _transport.get<String>(
+    final loginResponse = await http.get<String>(
       'https://at.hongik.ac.kr/login.jsp',
       options: const SchoolRequestOptions(
         timeoutProfile: NetworkTimeoutProfile.attendanceSession,
@@ -433,7 +458,7 @@ class AuthService {
       throw const AttendanceSessionException('출결 서버 세션 쿠키를 발급받지 못했어요.');
     }
 
-    final indexResponse = await _transport.get<String>(
+    final indexResponse = await http.get<String>(
       'https://at.hongik.ac.kr/index.jsp',
       options: const SchoolRequestOptions(
         timeoutProfile: NetworkTimeoutProfile.attendanceSession,
@@ -487,10 +512,11 @@ class AuthService {
 
   /// 학번과 비밀번호가 SSO에서 유효한지 검증.
   Future<SsoValidationResult> _verifyCredentials(
+    SchoolHttpTransport http,
     Map<String, String> loginData,
   ) async {
     logMsg('SSO 서버로 인증 시도');
-    final response = await _transport.post(
+    final response = await http.post(
       'https://ap.hongik.ac.kr/login/LoginCheck_SSO.php',
       data: loginData,
       options: const SchoolRequestOptions(
@@ -516,11 +542,12 @@ class AuthService {
 
   /// 실제 로그인 시도, 쿠키추출.
   Future<void> _establishSession(
+    SchoolHttpTransport http,
     Map<String, String> loginData, {
     bool Function()? canContinue,
   }) async {
     logMsg('LoginExec3 로그인 시도');
-    final classNetResponse = await _transport.post(
+    final classNetResponse = await http.post(
       'https://ap.hongik.ac.kr/login/LoginExec3.php',
       data: loginData,
       options: const SchoolRequestOptions(

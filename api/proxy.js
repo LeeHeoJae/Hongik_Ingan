@@ -5,6 +5,7 @@ const {
   SECOND_MS,
   PROXY_REQUEST_BUDGET_SECONDS
 } = require('../server/proxy_upstream');
+const { runLogin } = require('../server/proxy_login');
 
 const {
   PublicResponseCache,
@@ -102,6 +103,10 @@ module.exports = async function handler(req, res) {
     }
 
     const proxyRequestUrl = readProxyRequestUrl(req);
+    if (proxyRequestUrl.searchParams.has('login')) {
+      await handleLogin(req, res, proxyRequestUrl.searchParams.get('login'));
+      return;
+    }
     const targetUrl = readTargetUrl(proxyRequestUrl);
     if (!targetUrl) {
       console.warn('[proxy] missing target url', req.method, req.url);
@@ -247,6 +252,31 @@ module.exports = async function handler(req, res) {
     }));
   }
 };
+
+// Login shares this function with later attendance requests so that they can
+// reuse the same warm instance: the school rejects a session whose IP changes.
+async function handleLogin(req, res, mode) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST' || (mode !== 'full' && mode !== 'prepared')) {
+    res.statusCode = 400;
+    res.end('Invalid login request.');
+    return;
+  }
+  const steps = await runLogin({
+    requestUpstream,
+    headers: req.headers,
+    body: await readRequestBody(req),
+    includeLoginPage: mode === 'full'
+  });
+  res.statusCode = 200;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.end(JSON.stringify({
+    steps: steps.map(({ setCookies, ...step }) => ({
+      ...step,
+      setCookies: setCookies.length > 0 ? encodeTargetSetCookies(setCookies) : null
+    }))
+  }));
+}
 
 function safeUrl(url) {
   const safe = new URL(url.toString());

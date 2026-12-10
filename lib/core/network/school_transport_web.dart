@@ -34,7 +34,8 @@ BaseOptions _createBaseOptions() {
   );
 }
 
-final class SchoolTransportWeb implements SchoolTransport {
+final class SchoolTransportWeb
+    implements SchoolTransport, BundledLoginTransport {
   SchoolTransportWeb(this._dio, this._cookieStore);
 
   final Dio _dio;
@@ -82,6 +83,42 @@ final class SchoolTransportWeb implements SchoolTransport {
         options: _toDioOptions(options, _buildHeaders(targetUri, options)),
       ),
     );
+  }
+
+  @override
+  Future<SchoolHttpTransport> bundleLogin(
+    Map<String, String> loginData, {
+    required bool includeLoginPage,
+  }) async {
+    final generation = _authGeneration;
+    final target = Uri.parse('https://my.hongik.ac.kr/my/login.do');
+    // 응답에 쿠키가 들어 있으므로 본문이 로그에 남지 않도록 bytes로 받는다.
+    const options = SchoolRequestOptions(
+      timeoutProfile: NetworkTimeoutProfile.loginPost,
+      contentType: Headers.formUrlEncodedContentType,
+      responseType: ResponseType.bytes,
+    );
+    final response = await _request<List<int>>(
+      target,
+      options,
+      'POST',
+      () => _dio.postUri<List<int>>(
+        Uri(
+          path: '/api/proxy',
+          queryParameters: {'login': includeLoginPage ? 'full' : 'prepared'},
+        ),
+        data: loginData,
+        // 프록시의 로그인 전체 처리 제한이 27초이므로 그보다 길게 기다린다.
+        options: _toDioOptions(
+          options,
+          _buildHeaders(target, options),
+        ).copyWith(receiveTimeout: const Duration(seconds: 29)),
+      ),
+    );
+    final decoded = jsonDecode(utf8.decode(response.data!)) as Map;
+    return _BundledLogin(this, generation, [
+      for (final step in decoded['steps'] as List) step as Map<String, dynamic>,
+    ]);
   }
 
   Future<Response<T>> _request<T>(
@@ -331,5 +368,82 @@ final class SchoolTransportWeb implements SchoolTransport {
           name.toLowerCase().startsWith('proxy-') ||
           name.toLowerCase().startsWith('sec-'),
     );
+  }
+}
+
+/// 프록시가 한 번에 실행한 로그인 단계의 응답을 차례로 돌려준다.
+final class _BundledLogin implements SchoolHttpTransport {
+  _BundledLogin(this._transport, this._generation, this._steps);
+
+  final SchoolTransportWeb _transport;
+  final int _generation;
+  final List<Map<String, dynamic>> _steps;
+
+  @override
+  Future<Response<T>> get<T>(
+    String target, {
+    Map<String, dynamic>? queryParameters,
+    SchoolRequestOptions options = const SchoolRequestOptions(),
+  }) =>
+      _replay<T>('GET', target, options) ??
+      _transport.get<T>(
+        target,
+        queryParameters: queryParameters,
+        options: options,
+      );
+
+  @override
+  Future<Response<T>> post<T>(
+    String target, {
+    Object? data,
+    Map<String, dynamic>? queryParameters,
+    SchoolRequestOptions options = const SchoolRequestOptions(),
+  }) =>
+      _replay<T>('POST', target, options) ??
+      _transport.post<T>(
+        target,
+        data: data,
+        queryParameters: queryParameters,
+        options: options,
+      );
+
+  Future<Response<T>>? _replay<T>(
+    String method,
+    String target,
+    SchoolRequestOptions options,
+  ) {
+    if (_steps.isEmpty ||
+        _steps.first['method'] != method ||
+        _steps.first['url'] != target) {
+      return null;
+    }
+    final step = _steps.removeAt(0);
+    final request = RequestOptions(path: target, method: method);
+    return _transport._send<T>(Uri.parse(target), options, method, () async {
+      // 기다리는 동안 로그아웃했으면 이전 로그인의 응답을 쓰지 않는다.
+      if (_generation != _transport._authGeneration) {
+        throw DioException(
+          requestOptions: request,
+          type: DioExceptionType.cancel,
+        );
+      }
+      final status = step['status'] as int;
+      final response = Response<T>(
+        data: step['body'] as T,
+        statusCode: status,
+        requestOptions: request,
+        headers: Headers.fromMap({
+          if (step['setCookies'] case final String cookies)
+            'x-target-set-cookies': [cookies],
+        }),
+      );
+      final accepts = options.validateStatus ?? request.validateStatus;
+      if (accepts(status)) return response;
+      throw DioException.badResponse(
+        statusCode: status,
+        requestOptions: request,
+        response: response,
+      );
+    }, _generation);
   }
 }

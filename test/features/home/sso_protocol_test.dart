@@ -80,6 +80,96 @@ void main() {
     expect(h.server.cookies[1], contains('PRELOGIN=prepared'));
   });
 
+  group('bundled web login', () {
+    test('uses one round trip and keeps every cookie', () async {
+      final h = _Harness(bundled: true);
+      h.server.indexFixtures.add((200, _lecture));
+      String? page;
+      final result = await h.auth.login(
+        'student',
+        'test-password',
+        onAttendancePage: (body) => page = body,
+      );
+      expect(result.isSuccess, isTrue);
+      expect(page, _lecture);
+      expect(h.server.roundTrips, 1);
+      expect(h.server.paths, hasLength(5));
+      expect(
+        h.store.headerFor(Uri.parse('https://at.hongik.ac.kr/')),
+        'SSO=test-sso; JSESSIONID=at-session',
+      );
+    });
+
+    test('does not repeat a prepared login page', () async {
+      final h = _Harness(bundled: true);
+      h.server.issueLoginCookie = true;
+      await h.auth.prepareLoginPage();
+      final result = await h.auth.login(
+        'student',
+        'test-password',
+        usePreparedLogin: true,
+      );
+      expect(result.isSuccess, isTrue);
+      expect(h.server.roundTrips, 2);
+      expect(
+        h.server.paths.where((path) => path == '/my/login.do'),
+        hasLength(1),
+      );
+      expect(h.server.cookies[1], contains('PRELOGIN=prepared'));
+    });
+
+    test('keeps the existing failure handling', () async {
+      final rejected = _Harness(bundled: true);
+      rejected.server.credentialsAccepted = false;
+      expect(
+        (await rejected.auth.login('student', 'wrong')).failureKind,
+        LoginFailureKind.credentials,
+      );
+
+      final secured = _Harness(bundled: true);
+      secured.server.securityCodeRequired = true;
+      expect(
+        (await secured.auth.login(
+          'student',
+          'test-password',
+        )).needsSecurityCode,
+        isTrue,
+      );
+
+      final sso = _Harness(bundled: true);
+      sso.server.activationBody = _ssoError;
+      expect(
+        (await sso.auth.login(
+          'student',
+          'test-password',
+        )).isSsoIntegrationFailure,
+        isTrue,
+      );
+
+      final down = _Harness(bundled: true);
+      down.server.activationNetworkFailure = true;
+      final result = await down.auth.login('student', 'test-password');
+      expect(result.failureKind, LoginFailureKind.connection);
+      expect(result.retryable, isTrue);
+
+      for (final h in [rejected, secured, sso, down]) {
+        expect(h.server.roundTrips, 1);
+      }
+    });
+
+    test('logout during login discards the session', () async {
+      final h = _Harness(bundled: true);
+      h.server.activationGate = Completer<void>();
+      final login = h.auth.login('student', 'test-password');
+      await h.server.activationStarted.future;
+      await h.transport.clearAuthSession();
+      h.server.activationGate!.complete();
+      expect((await login).isSuccess, isFalse);
+      expect(h.store.isNotEmpty, isFalse);
+      expect(h.server.roundTrips, 1);
+    });
+  });
+
   test('login reuses the activation page to discover the lecture', () async {
     final h = _Harness();
     final container = _attendanceContainer(h);
@@ -910,7 +1000,7 @@ class _Home extends HomeController {
 }
 
 class _Harness {
-  _Harness({bool sso = false, bool attendance = false}) {
+  _Harness({bool sso = false, bool attendance = false, bool bundled = false}) {
     server = _Server()..attendanceActive = attendance;
     if (sso) {
       store.saveSetCookie(
@@ -926,8 +1016,9 @@ class _Harness {
     }
     final dio = Dio()..httpClientAdapter = server;
     addTearDown(() => dio.close(force: true));
-    transport = _TrackingTransport(SchoolTransportWeb(dio, store));
-    auth = AuthService(transport);
+    final web = SchoolTransportWeb(dio, store);
+    transport = _TrackingTransport(web);
+    auth = AuthService(bundled ? web : transport);
   }
   final store = WebAuthCookieStore();
   late final _Server server;
@@ -980,6 +1071,7 @@ class _TrackingTransport implements SchoolTransport {
 // Contract model: shared SSO authorizes attendance activation; its local
 // JSESSIONID authorizes attendance pages. This is not a real school server.
 class _Server implements HttpClientAdapter {
+  int roundTrips = 0;
   final paths = <String>[];
   final cookies = <String>[];
   final indexFixtures = <(int, String)>[];
@@ -1008,7 +1100,97 @@ class _Server implements HttpClientAdapter {
     RequestOptions options,
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
+  ) {
+    roundTrips++;
+    final login = options.uri.queryParameters['login'];
+    return login == null ? _respond(options) : _respondLogin(options, login);
+  }
+
+  /// server/proxy_login.js의 응답 계약을 따른다.
+  Future<ResponseBody> _respondLogin(
+    RequestOptions options,
+    String mode,
   ) async {
+    expect(options.method, 'POST');
+    expect(options.data, containsPair('PASSWD', isNotEmpty));
+    final jar = WebAuthCookieStore();
+    final sent = jsonDecode(
+      utf8.decode(
+        base64Url.decode(options.headers['X-Target-Cookie-Store'] as String),
+      ),
+    ) as List;
+    for (final cookie in sent) {
+      jar.saveSetCookie(
+        Uri.parse('https://${cookie['domain']}/'),
+        '${cookie['name']}=${cookie['value']}; Path=/; Secure'
+        '${cookie['hostOnly'] == true ? '' : '; Domain=${cookie['domain']}'}',
+      );
+    }
+    final steps = <Map<String, Object?>>[];
+    for (final (method, url) in [
+      if (mode == 'full') ('GET', 'https://my.hongik.ac.kr/my/login.do'),
+      ('POST', 'https://ap.hongik.ac.kr/login/LoginCheck_SSO.php'),
+      ('POST', 'https://ap.hongik.ac.kr/login/LoginExec3.php'),
+      ('GET', 'https://at.hongik.ac.kr/login.jsp'),
+      ('GET', 'https://at.hongik.ac.kr/index.jsp'),
+    ]) {
+      var status = 502;
+      var body = '';
+      String? setCookies;
+      try {
+        final response = await _respond(
+          RequestOptions(
+            path: Uri(
+              path: '/api/proxy',
+              queryParameters: {'url': url},
+            ).toString(),
+            headers: {'X-Target-Cookie-Store': jar.encodedForProxy()},
+          ),
+        );
+        status = response.statusCode;
+        body = await utf8.decodeStream(response.stream);
+        setCookies = response.headers['x-target-set-cookies']?.single;
+      } on DioException {
+        // 프록시처럼 502로 알린다.
+      }
+      steps.add({
+        'method': method,
+        'url': url,
+        'status': status,
+        'body': body,
+        'setCookies': setCookies,
+      });
+      if (setCookies != null) {
+        final records =
+            jsonDecode(utf8.decode(base64Url.decode(setCookies))) as List;
+        for (final record in records) {
+          for (final cookie in record['cookies'] as List) {
+            jar.saveSetCookie(Uri.parse(url), cookie as String);
+          }
+        }
+      }
+      if (url.endsWith('LoginExec3.php') && body.contains('SetCookie')) {
+        jar.saveSetCookie(
+          Uri.parse(url),
+          'SSO=test-sso; Domain=.hongik.ac.kr; Path=/; Secure',
+        );
+      }
+      if (status != 200 ||
+          (url.endsWith('LoginCheck_SSO.php') &&
+              (!credentialsAccepted || securityCodeRequired))) {
+        break;
+      }
+    }
+    return ResponseBody.fromString(
+      jsonEncode({'steps': steps}),
+      200,
+      headers: {
+        'content-type': ['application/json; charset=utf-8'],
+      },
+    );
+  }
+
+  Future<ResponseBody> _respond(RequestOptions options) async {
     final target = Uri.parse(options.uri.queryParameters['url']!);
     expect(options.headers.containsKey('X-Target-Cookie'), isFalse);
     final records = jsonDecode(
