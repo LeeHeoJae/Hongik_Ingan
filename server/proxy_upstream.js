@@ -1,5 +1,6 @@
 const http = require('http');
 const https = require('https');
+const { PreconnectAgent } = require('./preconnect_agent');
 const { ProxyCookieJar } = require('./proxy_cookies');
 
 const TARGET_RETRY_REQUEST_HEADER = 'x-target-retry';
@@ -27,7 +28,7 @@ const httpAgent = new http.Agent({
   timeout: 10000
 });
 
-const httpsAgent = new https.Agent({
+const httpsAgent = new PreconnectAgent({
   keepAlive: true,
   keepAliveMsecs: 5000,
   maxSockets: 64,
@@ -37,6 +38,12 @@ const httpsAgent = new https.Agent({
   timeout: 50000
 });
 
+// Login on ap is always followed by the attendance server.
+function preconnectAfterLogin(targetUrl) {
+  if (targetUrl.hostname === 'ap.hongik.ac.kr') {
+    httpsAgent.preconnect('at.hongik.ac.kr');
+  }
+}
 
 function createProxyUpstream({
   isAllowedTarget,
@@ -346,6 +353,7 @@ function createProxyUpstream({
 
 module.exports = {
   createProxyUpstream,
+  preconnectAfterLogin,
   SECOND_MS,
   PROXY_REQUEST_BUDGET_SECONDS,
   MAX_UPSTREAM_RESPONSE_BYTES
