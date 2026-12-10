@@ -211,7 +211,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _campusServicesPrefetchTimer = Timer(
-        const Duration(milliseconds: 700),
+        // 웹 식단은 CDN 캐시에서 바로 오므로 미루지 않는다.
+        const Duration(milliseconds: kIsWeb ? 0 : 700),
         () {
           if (!mounted) return;
           unawaited(_fetchSummaryMenu());
