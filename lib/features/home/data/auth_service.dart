@@ -93,10 +93,17 @@ class AuthService {
   }) async {
     final SchoolHttpTransport transport = _transport;
     if (transport is! BundledLoginTransport) return transport;
-    return (transport as BundledLoginTransport).bundleLogin(
-      loginData,
-      includeLoginPage: includeLoginPage,
-    );
+    try {
+      return await (transport as BundledLoginTransport).bundleLogin(
+        loginData,
+        includeLoginPage: includeLoginPage,
+      );
+    } on DioException catch (e) {
+      // 이 기능이 없는 이전 배포로 되돌린 프록시는 400을 준다. 그때는 단계별로 로그인한다.
+      if (e.response?.statusCode != 400) rethrow;
+      logMsg('bundled login unavailable; using steps', level: LogLevel.info);
+      return transport;
+    }
   }
 
   /// Reauthenticate directly when credentials are available; otherwise fall

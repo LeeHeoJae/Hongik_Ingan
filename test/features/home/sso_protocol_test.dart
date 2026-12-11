@@ -157,6 +157,22 @@ void main() {
       }
     });
 
+    test('falls back to steps when the proxy is rolled back', () async {
+      final h = _Harness(bundled: true);
+      h.server.bundleSupported = false;
+      h.server.indexFixtures.add((200, _lecture));
+      final result = await h.auth.login('student', 'test-password');
+      expect(result.isSuccess, isTrue);
+      expect(h.server.paths, [
+        '/my/login.do',
+        '/login/LoginCheck_SSO.php',
+        '/login/LoginExec3.php',
+        '/login.jsp',
+        '/index.jsp',
+      ]);
+      expect(h.server.roundTrips, 6);
+    });
+
     test('logout during login discards the session', () async {
       final h = _Harness(bundled: true);
       h.server.activationGate = Completer<void>();
@@ -1093,17 +1109,23 @@ class _Server implements HttpClientAdapter {
       issueSso = true,
       issueAttendance = true,
       attendanceActive = false,
-      activationNetworkFailure = false;
+      activationNetworkFailure = false,
+      bundleSupported = true;
   String activationBody = 'activated';
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
-  ) {
+  ) async {
     roundTrips++;
     final login = options.uri.queryParameters['login'];
-    return login == null ? _respond(options) : _respondLogin(options, login);
+    if (login == null) return _respond(options);
+    // 묶음 로그인이 없는 이전 프록시는 url이 없는 요청을 400으로 거절한다.
+    if (!bundleSupported) {
+      return ResponseBody.fromString('Missing or invalid url.', 400);
+    }
+    return _respondLogin(options, login);
   }
 
   /// server/proxy_login.js의 응답 계약을 따른다.
