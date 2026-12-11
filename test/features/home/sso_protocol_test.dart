@@ -157,6 +157,17 @@ void main() {
       }
     });
 
+    test('requests steps the proxy stopped before', () async {
+      final h = _Harness(bundled: true);
+      h.server.bundleStepLimit = 3;
+      h.server.indexFixtures.add((200, _lecture));
+      final result = await h.auth.login('student', 'test-password');
+      expect(result.isSuccess, isTrue);
+      expect(h.server.paths, hasLength(5));
+      expect(h.server.roundTrips, 3);
+      expect(h.server.cookies[3], contains('SSO=test-sso'));
+    });
+
     test('falls back to steps when the proxy is rolled back', () async {
       final h = _Harness(bundled: true);
       h.server.bundleSupported = false;
@@ -1111,6 +1122,7 @@ class _Server implements HttpClientAdapter {
       attendanceActive = false,
       activationNetworkFailure = false,
       bundleSupported = true;
+  int? bundleStepLimit;
   String activationBody = 'activated';
   @override
   Future<ResponseBody> fetch(
@@ -1198,6 +1210,7 @@ class _Server implements HttpClientAdapter {
         );
       }
       if (status != 200 ||
+          steps.length == bundleStepLimit ||
           (url.endsWith('LoginCheck_SSO.php') &&
               (!credentialsAccepted || securityCodeRequired))) {
         break;
