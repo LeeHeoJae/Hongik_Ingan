@@ -1,5 +1,8 @@
 const locations = new Set(['studentHall', 'tBuilding', 'rBuilding']);
 const KST = 9 * 3600000;
+// 15분 수집 주기와 30분 비교 구간에 각각 수집 지연 여유 5분을 더한 값
+const maxGapMs = 20 * 60000;
+const recentMs = 35 * 60000;
 
 function summarize(rows, now) {
   const current = now.getTime();
@@ -18,20 +21,20 @@ function summarize(rows, now) {
     const latest = entries.at(-1);
     const previous = entries.filter(e => Math.abs(e.time - (latest.time - 1800000)) <= 300000)
       .sort((a, b) => Math.abs(a.time - (latest.time - 1800000)) - Math.abs(b.time - (latest.time - 1800000)))[0];
-    const fresh = current - latest.time <= 600000;
+    const fresh = current - latest.time <= maxGapMs;
     const hours = [];
     const currentHour = new Date(current + KST).getUTCHours();
     for (let hour = 0; hour <= currentHour; hour++) {
       const samples = entries.filter(e => e.time >= kstDay + hour * 3600000 && e.time < kstDay + (hour + 1) * 3600000);
       const partial = hour === currentHour;
       hours.push({ hour, count: samples.length, partial,
-        rate: samples.length && (partial || samples.length >= 9)
+        rate: samples.length && (partial || samples.length >= 3)
           ? Math.round(samples.reduce((sum, e) => sum + e.used / e.total * 100, 0) / samples.length) : null });
     }
     rooms[name] = {
       observedAt: new Date(latest.time).toISOString(),
       delta: fresh && previous && previous.total === latest.total ? latest.available - previous.available : null,
-      recent: entries.filter(e => e.time >= latest.time - 1800000).map(e => ({ at: new Date(e.time).toISOString(), available: e.available, total: e.total })),
+      recent: entries.filter(e => e.time >= latest.time - recentMs).map(e => ({ at: new Date(e.time).toISOString(), available: e.available, total: e.total })),
       hours
     };
   }
@@ -47,7 +50,7 @@ function createHandler({ query, clock = () => new Date(), env = process.env } = 
     if (!locations.has(location)) { res.statusCode = 400; return res.end(JSON.stringify({ error: 'INVALID_LOCATION' })); }
     try {
       const now = clock();
-      const start = new Date(Math.floor((now.getTime() + KST) / 86400000) * 86400000 - KST - 35 * 60000);
+      const start = new Date(Math.floor((now.getTime() + KST) / 86400000) * 86400000 - KST - recentMs);
       const sql = query || require('@neondatabase/serverless').neon(env.DATABASE_URL);
       const rows = await sql`SELECT r.current_name AS room_name, o.observed_at, o.total, o.used, o.available FROM seat_observations o
         JOIN seat_rooms r ON r.id = o.room_id

@@ -6,6 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:hongik_ingan/features/seat/domain/seat.dart';
 import 'package:hongik_ingan/features/seat/presentation/widgets/seat_status_cards.dart';
 
+// 15분 수집 주기에 수집 지연 여유 5분을 더한 값
+const _maxGap = Duration(minutes: 20);
+
 class SeatHistoryResults extends StatefulWidget {
   const SeatHistoryResults({
     super.key,
@@ -123,7 +126,7 @@ class _SeatHistoryResultsState extends State<SeatHistoryResults> {
                             DateTime.now().toUtc().difference(
                                   DateTime.parse(observedAt).toUtc(),
                                 ) >
-                                const Duration(minutes: 10);
+                                _maxGap;
                         final change = delta == null
                             ? (stale ? '최근 수집 기록 없음' : '30분 전 기록 없음')
                             : delta == 0
@@ -211,7 +214,7 @@ class _SeatHistoryDetail extends StatelessWidget {
         DateTime.now().toUtc().difference(
           DateTime.parse(data['observedAt'] as String),
         ) >
-        const Duration(minutes: 10);
+        _maxGap;
     final recent = (data['recent'] as List).cast<Map<String, dynamic>>();
     final hours = (data['hours'] as List).cast<Map<String, dynamic>>();
     return SafeArea(
@@ -282,7 +285,7 @@ class _SeatHistoryDetail extends StatelessWidget {
                     const SizedBox(height: 20),
                     Text('오늘 시간별 평균 사용률', style: theme.textTheme.titleMedium),
                     Text(
-                      '한국 시간 · 한 시간에 9회 이상 수집한 구간',
+                      '한국 시간 · 한 시간에 3회 이상 수집한 구간',
                       style: theme.textTheme.bodySmall,
                     ),
                     const SizedBox(height: 8),
@@ -331,8 +334,7 @@ class _RecentPainter extends CustomPainter {
       final y = size.height * (1 - (point['available'] as int) / maxSeats);
       final current = Offset(x, y);
       if (previous != null &&
-          time.difference(previousTime!) <=
-              const Duration(minutes: 7, seconds: 30) &&
+          time.difference(previousTime!) <= _maxGap &&
           previousTotal == point['total']) {
         canvas.drawLine(previous, current, line);
       }

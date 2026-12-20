@@ -6,21 +6,24 @@ import 'package:hongik_ingan/features/seat/presentation/widgets/seat_history_res
 void main() {
   testWidgets('shows change and opens observed history', (tester) async {
     final now = DateTime.now().toUtc();
+    final observedAt = now.subtract(const Duration(minutes: 14));
     final history = <String, dynamic>{
       '노트북': {
-        'observedAt': now.toIso8601String(),
+        'observedAt': observedAt.toIso8601String(),
         'delta': -8,
         'recent': [
           {
-            'at': now.subtract(const Duration(minutes: 5)).toIso8601String(),
+            'at': observedAt
+                .subtract(const Duration(minutes: 30))
+                .toIso8601String(),
             'available': 40,
             'total': 80,
           },
-          {'at': now.toIso8601String(), 'available': 32, 'total': 80},
+          {'at': observedAt.toIso8601String(), 'available': 32, 'total': 80},
         ],
         'hours': [
-          {'hour': 13, 'count': 12, 'partial': false, 'rate': 60},
-          {'hour': 14, 'count': 3, 'partial': true, 'rate': 70},
+          {'hour': 13, 'count': 4, 'partial': false, 'rate': 60},
+          {'hour': 14, 'count': 1, 'partial': true, 'rate': 70},
         ],
       },
     };
@@ -49,6 +52,7 @@ void main() {
     expect(find.textContaining('30분 전보다 빈자리 8석 감소'), findsOneWidget);
     await tester.tap(find.text('추이 보기'));
     await tester.pumpAndSettle();
+    expect(find.textContaining('이전 정보'), findsNothing);
     expect(find.text('최근 30분 빈자리'), findsOneWidget);
     expect(find.text('오늘 시간별 평균 사용률'), findsOneWidget);
     expect(find.text('60%'), findsOneWidget);

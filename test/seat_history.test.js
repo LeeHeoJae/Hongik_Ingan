@@ -15,14 +15,16 @@ test('parser extracts rooms and rejects inconsistent counts', () => {
 });
 test('summaries use observed snapshots and exclude incomplete hours and stale deltas', () => {
   const now = new Date('2026-11-01T05:00:00Z');
-  const rows = Array.from({ length: 13 }, (_, i) => ({ room_name: '노트북', observed_at: new Date(now - (60 - 5 * i) * 60000), total: 80, used: 40 + i, available: 40 - i }));
-  const data = summarize(rows, now)['노트북'];
+  const rows = [[60, 40], [45, 43], [30, 46], [15, 49], [0, 52]].map(([minutes, used], i) => ({ room_name: '노트북', observed_at: new Date(now.getTime() - minutes * 60000 + i * 1000), total: 80, used, available: 80 - used }));
+  const queriedAt = new Date(now.getTime() + 14 * 60000);
+  const data = summarize(rows, queriedAt)['노트북'];
   assert.equal(data.delta, -6);
-  assert.equal(data.hours[13].count, 12);
-  assert.equal(data.hours[13].rate, 57);
+  assert.equal(data.hours[13].count, 4);
+  assert.equal(data.hours[13].rate, 56);
+  assert.equal(data.recent.length, 3);
   assert.equal(data.hours[14].partial, true);
-  assert.equal(summarize(rows, new Date(now.getTime() + 11 * 60000))['노트북'].delta, null);
-  assert.equal(summarize(rows.slice(0, 8), now)['노트북'].hours[13].rate, null);
+  assert.equal(summarize(rows, new Date(now.getTime() + 21 * 60000))['노트북'].delta, null);
+  assert.equal(summarize(rows.slice(0, 2), now)['노트북'].hours[13].rate, null);
 });
 test('history API validates inputs and isolates database failures', async () => {
   const handler = createHandler({ query: () => { throw new Error('secret'); } });

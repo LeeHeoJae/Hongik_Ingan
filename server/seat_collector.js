@@ -6,7 +6,7 @@ const targets = {
   tBuilding: 'http://203.249.65.81/',
   rBuilding: 'http://223.194.83.66/'
 };
-const intervalMs = 5 * 60 * 1000;
+const intervalMs = 15 * 60 * 1000;
 
 function parseSeats(html) {
   const $ = cheerio.load(html);
