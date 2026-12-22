@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/app_install/domain/app_install_state.dart';
 import 'package:hongik_ingan/features/app_install/presentation/app_install_copy.dart';
@@ -34,11 +35,11 @@ class AppInstallPrompt extends StatelessWidget {
         color: palette.cardSurface,
         elevation: 12,
         shadowColor: Colors.black.withValues(alpha: 0.24),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         clipBehavior: Clip.antiAlias,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: palette.brandNavy.withValues(alpha: 0.22),
             ),
@@ -112,39 +113,21 @@ class AppInstallPrompt extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 12),
-                        LayoutBuilder(
-                          builder: (context, constraints) {
-                            final stackActions = constraints.maxWidth < 300;
-                            final laterButton = TextButton(
-                              onPressed: onDismiss,
-                              child: const Text('나중에'),
-                            );
-                            final installButton = FilledButton.icon(
-                              onPressed: target == AppInstallTarget.nativePrompt
-                                  ? onInstall
-                                  : onShowGuide,
-                              icon: const Icon(
-                                Icons.install_mobile_rounded,
-                                size: 18,
-                              ),
-                              label: Text(actionLabel),
-                            );
-
-                            if (stackActions) {
-                              return Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [installButton, laterButton],
-                              );
-                            }
-                            return Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                laterButton,
-                                const SizedBox(width: 8),
-                                installButton,
-                              ],
-                            );
-                          },
+                        AppDialogActions(
+                          secondary: OutlinedButton(
+                            onPressed: onDismiss,
+                            child: const Text('나중에'),
+                          ),
+                          action: FilledButton.icon(
+                            onPressed: target == AppInstallTarget.nativePrompt
+                                ? onInstall
+                                : onShowGuide,
+                            icon: const Icon(
+                              Icons.install_mobile_rounded,
+                              size: 18,
+                            ),
+                            label: Text(actionLabel),
+                          ),
                         ),
                       ],
                     ),
