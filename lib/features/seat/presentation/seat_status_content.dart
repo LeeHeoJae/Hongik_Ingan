@@ -6,13 +6,21 @@ import 'package:hongik_ingan/core/presentation/widgets/content_state_message.dar
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/seat/application/seat_controller.dart';
 import 'package:hongik_ingan/features/seat/domain/seat.dart';
+import 'package:hongik_ingan/features/seat/presentation/widgets/my_seat_assignment_card.dart';
 import 'package:hongik_ingan/features/seat/presentation/widgets/seat_location_selector.dart';
 import 'package:hongik_ingan/features/seat/presentation/widgets/seat_status_cards.dart';
 
 class SeatStatusContent extends ConsumerWidget {
-  const SeatStatusContent({super.key, this.naturalHeight = false});
+  const SeatStatusContent({
+    super.key,
+    this.naturalHeight = false,
+    this.showMySeatAssignment = false,
+    this.autoCheckMySeatAssignment = false,
+  });
 
   final bool naturalHeight;
+  final bool showMySeatAssignment;
+  final bool autoCheckMySeatAssignment;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -26,36 +34,78 @@ class SeatStatusContent extends ConsumerWidget {
         final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
         final columns = constraints.maxWidth >= 560 * scale ? 2 : 1;
         final roomWidth = (constraints.maxWidth - (columns - 1) * 10) / columns;
-        final selector = SizedBox(
-          width: constraints.maxWidth.clamp(0, 240),
+        final selector = ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 240),
           child: SeatLocationSelector(
             selectedLocation: state.selectedLocation,
             onSelected: controller.selectLocation,
           ),
         );
+        final keepButtonInline =
+            showMySeatAssignment && constraints.maxWidth >= 300 * scale;
+        final headerRow = keepButtonInline
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: SelectionContainer.disabled(child: selector),
+                      ),
+                      const SizedBox(width: 8),
+                      SelectionContainer.disabled(
+                        child: MySeatAssignmentCard(
+                          autoCheckEnabled: autoCheckMySeatAssignment,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (hasRooms) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      '건물 전체 ${summary.availableSeats}석 남음',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color:
+                            (Theme.of(context).extension<HongikPalette>() ??
+                                    HongikPalette.light)
+                                .textSecondary,
+                      ),
+                    ),
+                  ],
+                ],
+              )
+            : Wrap(
+                spacing: 12,
+                runSpacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  SelectionContainer.disabled(child: selector),
+                  if (showMySeatAssignment)
+                    SelectionContainer.disabled(
+                      child: MySeatAssignmentCard(
+                        autoCheckEnabled: autoCheckMySeatAssignment,
+                      ),
+                    ),
+                  if (hasRooms)
+                    Text(
+                      '건물 전체 ${summary.availableSeats}석 남음',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color:
+                            (Theme.of(context).extension<HongikPalette>() ??
+                                    HongikPalette.light)
+                                .textSecondary,
+                      ),
+                    ),
+                ],
+              );
         final content = Column(
           key: const ValueKey('seat-detail-content'),
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Wrap(
-              spacing: 20,
-              runSpacing: 10,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                SelectionContainer.disabled(child: selector),
-                if (hasRooms)
-                  Text(
-                    '건물 전체 ${summary.availableSeats}석 남음',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color:
-                          (Theme.of(context).extension<HongikPalette>() ??
-                                  HongikPalette.light)
-                              .textSecondary,
-                    ),
-                  ),
-              ],
-            ),
+            headerRow,
             const SizedBox(height: 8),
             if (!hasRooms)
               SelectionContainer.disabled(

@@ -12,13 +12,21 @@ import 'package:hongik_ingan/features/app_install/application/app_install_contro
 import 'package:hongik_ingan/features/app_install/domain/app_install_state.dart';
 import 'package:hongik_ingan/features/app_install/presentation/app_install_copy.dart';
 import 'package:hongik_ingan/features/app_install/presentation/app_install_prompt.dart';
+import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/update/domain/update_check_result.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'app_info_dialog.dart';
 
 /// Owns the install prompt and the app-info entry point for this home session.
 class HomeInstallHost extends ConsumerStatefulWidget {
-  const HomeInstallHost({super.key, required this.builder});
+  const HomeInstallHost({
+    super.key,
+    required this.builder,
+    required this.onShowVersionInfo,
+  });
+
+  final VoidCallback onShowVersionInfo;
 
   final Widget Function(
     BuildContext context,
@@ -82,6 +90,12 @@ class _HomeInstallHostState extends ConsumerState<HomeInstallHost> {
                 appInstallControllerProvider,
               );
               final themeMode = dialogRef.watch(themeModeProvider);
+              final hasUpdate = dialogRef.watch(
+                homeControllerProvider.select(
+                  (state) =>
+                      state.updateCheck.status == UpdateCheckStatus.available,
+                ),
+              );
               return AppInfoDialog(
                 version: AppInfo.version,
                 themeMode: themeMode,
@@ -107,6 +121,10 @@ class _HomeInstallHostState extends ConsumerState<HomeInstallHost> {
                   mode: LaunchMode.externalApplication,
                 ),
                 onShareLogs: kIsWeb ? null : shareLogFile,
+                hasUpdate: hasUpdate,
+                onCheckUpdate: kIsWeb || AppInfo.version.isEmpty
+                    ? null
+                    : widget.onShowVersionInfo,
               );
             },
           ),

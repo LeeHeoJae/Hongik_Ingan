@@ -9,7 +9,6 @@ import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/features/update/domain/update_check_result.dart';
 import 'package:hongik_ingan/features/update/domain/update_info.dart';
 import 'package:hongik_ingan/features/update/presentation/update_dialog.dart';
-import 'package:hongik_ingan/features/update/presentation/version_info_button.dart';
 
 import '../../support/load_app_fonts.dart';
 
@@ -29,55 +28,6 @@ void main() {
       'MaterialIcons',
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
   });
-
-  for (final dark in [false, true]) {
-    for (final scale in [1.0, 2.0]) {
-      testWidgets('version button stays aligned dark=$dark scale=$scale', (
-        tester,
-      ) async {
-        final heights = <double>[];
-        for (final available in [false, true]) {
-          var taps = 0;
-          await tester.pumpWidget(
-            _subject(
-              dark: dark,
-              scale: scale,
-              child: Center(
-                child: VersionInfoButton(
-                  version: '1.4.0',
-                  hasUpdate: available,
-                  onPressed: () => taps++,
-                ),
-              ),
-            ),
-          );
-          final button = find.byType(VersionInfoButton);
-          final text = find.text('v1.4.0');
-          final arrow = find.byIcon(Icons.chevron_right);
-          final bounds = tester.getRect(button);
-          heights.add(bounds.height);
-          expect(bounds.height, greaterThanOrEqualTo(44));
-          expect(tester.getCenter(text).dy, closeTo(bounds.center.dy, 0.01));
-          expect(tester.getCenter(arrow).dy, closeTo(bounds.center.dy, 0.01));
-          expect(bounds.center.dx, 400);
-          if (available) {
-            expect(
-              tester.getCenter(find.byIcon(Icons.update)).dy,
-              bounds.center.dy,
-            );
-          }
-          await tester.tap(button);
-          expect(taps, 1);
-          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-          await tester.pump();
-          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-          expect(taps, 2);
-          expect(tester.takeException(), isNull);
-        }
-        expect(heights[0], heights[1]);
-      });
-    }
-  }
 
   for (final size in [
     const Size(390, 844),
@@ -163,36 +113,6 @@ void main() {
       }
     }
   }
-
-  testWidgets('button visual comparison', (tester) async {
-    for (final dark in [false, true]) {
-      await tester.pumpWidget(
-        _subject(
-          dark: dark,
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                VersionInfoButton(
-                  version: '1.4.0',
-                  hasUpdate: false,
-                  onPressed: () {},
-                ),
-                const SizedBox(height: 18),
-                VersionInfoButton(
-                  version: '1.4.0',
-                  hasUpdate: true,
-                  onPressed: () {},
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-      await _capture(tester, 'buttons-${dark ? 'dark' : 'light'}');
-    }
-  });
 }
 
 Widget _subject({required Widget child, bool dark = false, double scale = 1}) {

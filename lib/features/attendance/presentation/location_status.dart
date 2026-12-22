@@ -7,7 +7,6 @@ import 'package:hongik_ingan/features/attendance/application/attendance_controll
 import 'package:hongik_ingan/features/attendance/application/attendance_data_source.dart';
 import 'package:hongik_ingan/features/attendance/presentation/location_permission_dialog.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
-import 'package:hongik_ingan/features/home/presentation/layouts/home_service_workspace.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 서울캠퍼스(와우산로 94) 중심. OpenStreetMap의 캠퍼스 영역 기준.
@@ -22,20 +21,52 @@ final locationPermissionProvider =
       (ref) => Geolocator.checkPermission,
     );
 
-/// 로그인한 동안 현재 위치와 학교까지의 거리를 보여준다.
-///
-/// 여기서 받은 위치는 표시에만 쓰고 출결 요청에는 보내지 않는다.
-class LocationStatus extends ConsumerStatefulWidget {
-  const LocationStatus({super.key});
+typedef LocationReading = ({bool loading, bool failed, Position? position});
 
+const LocationReading _noReading = (
+  loading: false,
+  failed: false,
+  position: null,
+);
+
+/// [LocationTracker]가 마지막으로 확인한 위치.
+final locationReadingProvider =
+    NotifierProvider<LocationReadingNotifier, LocationReading>(
+      LocationReadingNotifier.new,
+    );
+
+class LocationReadingNotifier extends Notifier<LocationReading> {
   @override
-  ConsumerState<LocationStatus> createState() => _LocationStatusState();
+  LocationReading build() => _noReading;
+
+  void set(LocationReading reading) => state = reading;
 }
 
-class _LocationStatusState extends ConsumerState<LocationStatus> {
-  Position? _position;
-  bool _loading = false;
-  bool _failed = false;
+/// 값이 바뀌면 [LocationTracker]가 위치를 다시 확인한다.
+final locationRefreshRequestProvider =
+    NotifierProvider<LocationRefreshRequestNotifier, int>(
+      LocationRefreshRequestNotifier.new,
+    );
+
+class LocationRefreshRequestNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void request() => state++;
+}
+
+/// 화면에 그리지 않고 현재 위치를 확인한다.
+///
+/// 출결 카드가 없는 로그인 전에도 확인해야 하므로 홈 푸터에 둔다.
+/// 여기서 받은 위치는 표시에만 쓰고 출결 요청에는 보내지 않는다.
+class LocationTracker extends ConsumerStatefulWidget {
+  const LocationTracker({super.key});
+
+  @override
+  ConsumerState<LocationTracker> createState() => _LocationTrackerState();
+}
+
+class _LocationTrackerState extends ConsumerState<LocationTracker> {
   bool _askingPermission = false;
   int _generation = 0;
   late final AppLifecycleListener _lifecycle;
@@ -61,20 +92,11 @@ class _LocationStatusState extends ConsumerState<LocationStatus> {
         final isLoggedIn = next.$1;
         if (previous?.$1 ?? false) {
           _generation++;
-          if (mounted) {
-            setState(() {
-              _position = null;
-              _loading = false;
-              _failed = false;
-            });
-          } else {
-            _position = null;
-            _loading = false;
-            _failed = false;
-          }
+          ref.read(locationReadingProvider.notifier).set(_noReading);
           if (isLoggedIn) unawaited(_refreshIfPermitted(mayAsk: true));
         } else if (isLoggedIn) {
-          if (_position == null && !_loading) {
+          final reading = ref.read(locationReadingProvider);
+          if (reading.position == null && !reading.loading) {
             unawaited(_refreshIfPermitted(mayAsk: true));
           }
         } else if (previous == null) {
@@ -98,6 +120,10 @@ class _LocationStatusState extends ConsumerState<LocationStatus> {
         if (lecture != null) unawaited(_refreshIfPermitted());
       },
     );
+    ref.listenManual(
+      locationRefreshRequestProvider,
+      (_, _) => unawaited(_handleManualRefresh()),
+    );
   }
 
   /// 허용한 경우에 자동으로 확인한다.
@@ -106,6 +132,9 @@ class _LocationStatusState extends ConsumerState<LocationStatus> {
   /// 거부한 권한은 묻지 않는다.
   Future<void> _refreshIfPermitted({bool mayAsk = false}) async {
     final generation = _generation;
+    // initState에서 부르므로 provider 값은 빌드가 끝난 뒤에 바꾼다.
+    await null;
+    if (!mounted) return;
     if (ref.read(attendanceDataSourceOverrideProvider) == null) {
       final LocationPermission permission;
       try {
@@ -124,7 +153,7 @@ class _LocationStatusState extends ConsumerState<LocationStatus> {
   }
 
   Future<void> _handleManualRefresh() async {
-    if (_loading || _askingPermission) return;
+    if (ref.read(locationReadingProvider).loading || _askingPermission) return;
     final generation = _generation;
     if (ref.read(attendanceDataSourceOverrideProvider) == null) {
       try {
@@ -155,12 +184,11 @@ class _LocationStatusState extends ConsumerState<LocationStatus> {
   }
 
   Future<void> _refresh() async {
-    if (_loading) return;
+    final reading = ref.read(locationReadingProvider.notifier);
+    final previous = ref.read(locationReadingProvider);
+    if (previous.loading) return;
     final generation = _generation;
-    setState(() {
-      _loading = true;
-      _failed = false;
-    });
+    reading.set((loading: true, failed: false, position: previous.position));
     Position? position;
     try {
       position = await ref.read(attendanceProvider.notifier).currentPosition();
@@ -168,12 +196,16 @@ class _LocationStatusState extends ConsumerState<LocationStatus> {
       // 원인은 위치 서비스가 기록한다.
     }
     if (!mounted || generation != _generation) return;
-    setState(() {
-      _loading = false;
-      _failed = position == null;
-      _position = position;
-    });
+    reading.set((loading: false, failed: position == null, position: position));
   }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
+/// 출결 카드의 수업 정보 아래에 확인한 위치와 학교까지의 거리를 보여준다.
+class LocationStatusLine extends ConsumerWidget {
+  const LocationStatusLine({super.key});
 
   String _describe(Position position) {
     final meters = Geolocator.distanceBetween(
@@ -193,81 +225,54 @@ class _LocationStatusState extends ConsumerState<LocationStatus> {
       ? '${meters.round()}m'
       : '${(meters / 1000).toStringAsFixed(1)}km';
 
-  /// 이 표시 때문에 페이지 스크롤이 생기지 않는 화면 높이. 배치별로 재서 정했다.
-  double _minimumScreenHeight(BuildContext context, double width) {
-    if (width < 600) return 600;
-    // HomePageLayout이 헤더를 옆에 두는 조건. 56은 좌우 여백이다.
-    final sideHeader =
-        HomeServiceWorkspace.usesWideLayout(width - 56) &&
-        MediaQuery.textScalerOf(context).scale(14) <= 19;
-    return sideHeader ? 540 : 660;
-  }
-
   @override
-  Widget build(BuildContext context) {
-    final isLoggedIn = ref.watch(
-      homeControllerProvider.select((home) => home.isLoggedIn),
-    );
-    // 낮은 화면은 출결 카드에 공간을 우선한다. 위치 확인은 계속한다.
-    final screen = MediaQuery.sizeOf(context);
-    if (screen.height < _minimumScreenHeight(context, screen.width)) {
-      return const SizedBox.shrink();
-    }
-    final position = _position;
-    final status = _loading
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (:loading, :failed, :position) = ref.watch(locationReadingProvider);
+    final status = loading
         ? '위치 확인 중'
-        : _failed
+        : failed
         ? '위치를 확인하지 못했어요 · 다시 확인'
         : position == null
-        ? null
+        ? '위치 확인'
         : _describe(position);
     final theme = Theme.of(context);
     final inaccurate =
-        !_loading &&
+        !loading &&
         position != null &&
         position.accuracy > _inaccurateAccuracyMeters;
     final statusColor = inaccurate
         ? theme.colorScheme.error
         : theme.colorScheme.onSurfaceVariant;
-    // 로그인할 때 화면이 밀리지 않도록 로그아웃 상태에서도 자리를 유지한다.
-    return Visibility(
-      visible: isLoggedIn,
-      maintainSize: true,
-      maintainAnimation: true,
-      maintainState: true,
-      child: Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: Center(
-          child: TextButton(
-            key: const ValueKey('home-location-status'),
-            onPressed: _loading
-                ? null
-                : () => unawaited(_handleManualRefresh()),
-            // 큰 글자나 좁은 폭에서 두 줄이 돼도 푸터 높이가 흔들리지 않게 한다.
-            style: TextButton.styleFrom(minimumSize: const Size(44, 48)),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    status ?? '위치 확인',
-                    textAlign: TextAlign.center,
-                    style: status == null
-                        ? null
-                        : theme.textTheme.bodySmall?.copyWith(
-                            color: statusColor,
-                          ),
-                  ),
-                ),
-                // 누르면 다시 확인할 수 있음을 알린다.
-                if (status != null && !_loading) ...[
-                  const SizedBox(width: 4),
-                  Icon(Icons.refresh_rounded, size: 16, color: statusColor),
-                ],
-              ],
+    return TextButton(
+      key: const ValueKey('attendance-location-status'),
+      onPressed: loading
+          ? null
+          : () => ref.read(locationRefreshRequestProvider.notifier).request(),
+      style: TextButton.styleFrom(
+        minimumSize: const Size(32, 32),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.standard,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        alignment: Alignment.centerLeft,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              status,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: statusColor,
+                fontSize: 13,
+              ),
             ),
           ),
-        ),
+          // 누르면 다시 확인할 수 있음을 알린다.
+          if (!loading) ...[
+            const SizedBox(width: 4),
+            Icon(Icons.refresh_rounded, size: 14, color: statusColor),
+          ],
+        ],
       ),
     );
   }

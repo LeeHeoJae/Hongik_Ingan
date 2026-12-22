@@ -14,6 +14,7 @@ import 'package:hongik_ingan/features/home/data/auth_service.dart';
 import 'package:hongik_ingan/features/home/domain/session_status.dart';
 import 'package:hongik_ingan/features/home/domain/login_result.dart';
 import 'package:hongik_ingan/features/home/domain/session_recovery_result.dart';
+import 'package:hongik_ingan/features/student_card/application/student_card_provider.dart';
 import 'package:hongik_ingan/features/update/check_update.dart';
 import 'package:hongik_ingan/features/update/application/update_check_coordinator.dart';
 import 'package:hongik_ingan/features/update/domain/update_check_result.dart';
@@ -82,6 +83,7 @@ class HomeController extends _$HomeController {
         }
         if (!next.isLoggedIn || previous.userId != next.userId) {
           _resetAutomaticRelogin();
+          unawaited(ref.read(studentCardClientProvider).resetSession());
         }
         ref.read(attendanceProvider.notifier).resetSession();
       }
@@ -785,12 +787,45 @@ class HomeController extends _$HomeController {
     }
   }
 
+  /// Returns credentials for the signed-in account from memory or secure storage.
+  Future<(String, String)?> resolveCurrentCredentials() async {
+    final userId = state.userId;
+    if (!state.isLoggedIn || userId == null || userId.isEmpty) {
+      return null;
+    }
+    final normalizedId = userId.toUpperCase();
+    final session = _sessionCredentials;
+    if (session != null &&
+        session.$1.toUpperCase() == normalizedId &&
+        session.$2.isNotEmpty) {
+      return (session.$1.toUpperCase(), session.$2);
+    }
+    if (!state.rememberMe) return null;
+    (String?, String?) stored = (null, null);
+    final loaded = await _credentialOperations.run(() async {
+      if (!ref.mounted || !state.isLoggedIn || !state.rememberMe) return;
+      stored = await _userDao.load();
+    });
+    if (!loaded || !ref.mounted || !state.isLoggedIn) return null;
+    final currentId = state.userId?.toUpperCase();
+    final storedId = stored.$1?.toUpperCase();
+    final storedPw = stored.$2;
+    if (currentId != normalizedId ||
+        storedId != normalizedId ||
+        storedPw == null ||
+        storedPw.isEmpty) {
+      return null;
+    }
+    return (storedId!, storedPw);
+  }
+
   Future<void> logout() async {
     _appConfig.clearSavedPassword();
     _sessionRecoveryInFlight = null;
     _sessionCredentials = null;
     _pendingSecurityCodeCredentials = null;
     _resetAutomaticRelogin();
+    unawaited(ref.read(studentCardClientProvider).resetSession());
     final generation = ++_authGeneration;
     ref.read(attendanceProvider.notifier).resetSession();
     state = state.copyWith(

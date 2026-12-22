@@ -12,6 +12,8 @@ class AppInfoDialog extends StatelessWidget {
     this.installLabel = '앱 설치',
     this.onInstall,
     this.onShareLogs,
+    this.onCheckUpdate,
+    this.hasUpdate = false,
   });
 
   final String version;
@@ -22,6 +24,10 @@ class AppInfoDialog extends StatelessWidget {
   final String installLabel;
   final VoidCallback? onInstall;
   final VoidCallback? onShareLogs;
+
+  /// 업데이트를 확인할 수 없는 환경에서는 null.
+  final VoidCallback? onCheckUpdate;
+  final bool hasUpdate;
 
   @override
   Widget build(BuildContext context) {
@@ -104,6 +110,14 @@ class AppInfoDialog extends StatelessWidget {
             const SizedBox(height: 16),
             Divider(height: 1, color: palette.cardOutline),
             const SizedBox(height: 8),
+            if (onCheckUpdate != null)
+              _AppInfoAction(
+                key: const ValueKey('app-info-update'),
+                icon: Icons.system_update_rounded,
+                label: '업데이트 확인',
+                description: hasUpdate ? '새 버전이 있어요.' : null,
+                onTap: onCheckUpdate!,
+              ),
             if (onInstall != null)
               _AppInfoAction(
                 icon: Icons.install_mobile_rounded,
@@ -142,6 +156,7 @@ class AppInfoDialog extends StatelessWidget {
 
 class _AppInfoAction extends StatelessWidget {
   const _AppInfoAction({
+    super.key,
     required this.icon,
     required this.label,
     required this.onTap,
