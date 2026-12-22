@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/presentation/app_motion.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_notice_transition.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/seat/domain/seat.dart';
 
@@ -92,39 +93,51 @@ class SeatCard extends StatelessWidget {
                 ],
               ),
             ),
-            if (note != null || onDetail != null)
-              Container(
-                margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                decoration: BoxDecoration(
-                  color: alert ? noteColor.withValues(alpha: 0.1) : null,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  children: [
-                    if (alert) ...[
-                      Icon(Icons.schedule_rounded, size: 16, color: noteColor),
-                      const SizedBox(width: 6),
-                    ],
-                    Expanded(
-                      child: Text(
-                        note ?? '',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: noteColor,
-                          fontWeight: alert ? FontWeight.w700 : FontWeight.w500,
-                        ),
+            AppNoticeTransition(
+              child: note != null || onDetail != null
+                  ? Container(
+                      margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 6,
                       ),
-                    ),
-                    if (onDetail != null)
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 20,
-                        color: noteColor,
-                        semanticLabel: '자세히',
+                      decoration: BoxDecoration(
+                        color: alert ? noteColor.withValues(alpha: 0.1) : null,
+                        borderRadius: BorderRadius.circular(8),
                       ),
-                  ],
-                ),
-              ),
+                      child: Row(
+                        children: [
+                          if (alert) ...[
+                            Icon(
+                              Icons.schedule_rounded,
+                              size: 16,
+                              color: noteColor,
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          Expanded(
+                            child: Text(
+                              note ?? '',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: noteColor,
+                                fontWeight: alert
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          if (onDetail != null)
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 20,
+                              color: noteColor,
+                              semanticLabel: '자세히',
+                            ),
+                        ],
+                      ),
+                    )
+                  : null,
+            ),
           ],
         ),
       ),

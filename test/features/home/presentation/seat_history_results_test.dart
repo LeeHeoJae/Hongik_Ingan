@@ -102,4 +102,61 @@ void main() {
       expect(find.text('지금은 예측할 수 없어요'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'switching back to a visited building shows cached note immediately',
+    (tester) async {
+      final now = DateTime.now().toUtc();
+      final calls = <SeatLocation, int>{};
+      Map<String, dynamic> historyFor(String room, String usual) => {
+        room: {
+          'observedAt': now
+              .subtract(const Duration(minutes: 5))
+              .toIso8601String(),
+          'usual': usual,
+          'today': const [],
+          'average': const [],
+        },
+      };
+      Widget app(SeatLocation location, String roomName) => MaterialApp(
+        home: Scaffold(
+          body: SeatHistoryResults(
+            location: location,
+            rooms: [
+              Seat(
+                name: roomName,
+                totalSeats: 100,
+                usedSeats: 20,
+                availableSeats: 80,
+                usageRate: 20,
+              ),
+            ],
+            updatedAt: now,
+            roomWidth: 300,
+            fetchHistory: (loc) async {
+              calls[loc] = (calls[loc] ?? 0) + 1;
+              return loc == SeatLocation.tBuilding
+                  ? historyFor('제1열람실', 'quiet')
+                  : historyFor('학관열람실', 'busy');
+            },
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(app(SeatLocation.tBuilding, '제1열람실'));
+      await tester.pumpAndSettle();
+      expect(find.text('평소보다 여유'), findsOneWidget);
+      expect(calls[SeatLocation.tBuilding], 1);
+
+      await tester.pumpWidget(app(SeatLocation.studentHall, '학관열람실'));
+      await tester.pumpAndSettle();
+      expect(find.text('평소보다 붐빔'), findsOneWidget);
+      expect(calls[SeatLocation.studentHall], 1);
+
+      // Returning to T building shows the cached note on the very first frame.
+      await tester.pumpWidget(app(SeatLocation.tBuilding, '제1열람실'));
+      expect(find.text('평소보다 여유'), findsOneWidget);
+      expect(calls[SeatLocation.tBuilding], 1);
+    },
+  );
 }

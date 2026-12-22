@@ -31,11 +31,18 @@ class SeatHistoryResults extends StatefulWidget {
 }
 
 class _SeatHistoryResultsState extends State<SeatHistoryResults> {
+  static final Map<SeatLocation, ({Map<String, dynamic> data, DateTime at})>
+  _sharedCache = {};
+  final Map<SeatLocation, ({Map<String, dynamic> data, DateTime at})>
+  _localCache = {};
+  Map<SeatLocation, ({Map<String, dynamic> data, DateTime at})> get _cache =>
+      widget.fetchHistory == null ? _sharedCache : _localCache;
+
   // 갱신하는 동안에는 이전 결과를 유지해 카드 높이가 바뀌지 않게 한다.
   Map<String, dynamic>? _history;
   bool _failed = false;
   int _request = 0;
-  late DateTime _requestedAt;
+  DateTime? _requestedAt;
   final Dio _dio = Dio(
     BaseOptions(
       baseUrl: kIsWeb
@@ -52,25 +59,45 @@ class _SeatHistoryResultsState extends State<SeatHistoryResults> {
   @override
   void initState() {
     super.initState();
+    _restoreOrLoad();
+  }
+
+  void _restoreOrLoad() {
+    final cached = _cache[widget.location];
+    if (cached != null) {
+      _history = cached.data;
+      _requestedAt = cached.at;
+      _failed = false;
+      if (DateTime.now().difference(cached.at) < const Duration(minutes: 5)) {
+        return;
+      }
+    } else {
+      _history = null;
+      _requestedAt = null;
+      _failed = false;
+    }
     _load();
   }
 
   Future<void> _load() async {
     final request = ++_request;
-    _requestedAt = DateTime.now();
+    final location = widget.location;
+    final requestedAt = DateTime.now();
+    _requestedAt = requestedAt;
     try {
       final history =
-          await (widget.fetchHistory?.call(widget.location) ??
+          await (widget.fetchHistory?.call(location) ??
               _dio
                   .get<Map<String, dynamic>>(
                     '/api/seat-history',
-                    queryParameters: {'location': widget.location.name},
+                    queryParameters: {'location': location.name},
                   )
                   .then(
                     (response) => Map<String, dynamic>.from(
                       response.data!['rooms'] as Map,
                     ),
                   ));
+      _cache[location] = (data: history, at: requestedAt);
       if (!mounted || request != _request) return;
       setState(() {
         _history = history;
@@ -86,11 +113,12 @@ class _SeatHistoryResultsState extends State<SeatHistoryResults> {
   void didUpdateWidget(covariant SeatHistoryResults oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.location != oldWidget.location) {
-      _history = null;
-      _failed = false;
-      _load();
+      _request++;
+      _restoreOrLoad();
     } else if (widget.updatedAt != oldWidget.updatedAt &&
-        DateTime.now().difference(_requestedAt) >= const Duration(minutes: 5)) {
+        (_requestedAt == null ||
+            DateTime.now().difference(_requestedAt!) >=
+                const Duration(minutes: 5))) {
       _load();
     }
   }
