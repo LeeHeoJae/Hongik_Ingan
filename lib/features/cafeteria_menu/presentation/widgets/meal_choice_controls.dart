@@ -522,7 +522,8 @@ class MealOptionsLayout extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) const SizedBox(height: 6),
+              // Wider than a line gap, so the second menu reads as its own.
+              if (i > 0) const SizedBox(height: 14),
               children[i],
             ],
           ],
