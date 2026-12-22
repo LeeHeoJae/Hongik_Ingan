@@ -38,7 +38,8 @@ class HeyoungStudentCardClient {
             receiveTimeout: const Duration(seconds: 20),
           ),
         );
-    if (!instance.interceptors.any((i) => i is CookieManager)) {
+    // 웹에서는 CookieManager를 생성하는 것만으로 assert가 발생한다.
+    if (!kIsWeb && !instance.interceptors.any((i) => i is CookieManager)) {
       instance.interceptors.add(CookieManager(_cookieJar));
     }
     _dio = instance;
