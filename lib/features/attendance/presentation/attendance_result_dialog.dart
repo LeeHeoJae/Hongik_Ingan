@@ -26,6 +26,8 @@ class AttendanceResultDialog extends StatelessWidget {
         : result.isError
         ? colorScheme.error
         : colorScheme.onSurfaceVariant;
+    // Says for certain that the attendance was or was not recorded.
+    final decided = result.outcome != AttendanceOutcome.unknown;
     const title = '출결 안내';
 
     final resultIcon = Container(
@@ -49,7 +51,7 @@ class AttendanceResultDialog extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 16),
           child: Row(
-            crossAxisAlignment: success
+            crossAxisAlignment: decided
                 ? CrossAxisAlignment.center
                 : CrossAxisAlignment.start,
             children: [
@@ -60,19 +62,19 @@ class AttendanceResultDialog extends StatelessWidget {
                     ? Icons.error_outline_rounded
                     : Icons.info_outline_rounded,
                 color: resultColor,
-                size: success ? 32 : 24,
+                size: decided ? 32 : 24,
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   result.message,
-                  style: success
-                      ? TextStyle(
-                          color: resultColor,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                        )
-                      : null,
+                  style: TextStyle(
+                    color: success || result.isError
+                        ? resultColor
+                        : colorScheme.onSurface,
+                    fontSize: 17,
+                    fontWeight: decided ? FontWeight.w700 : FontWeight.w600,
+                  ),
                 ),
               ),
             ],
