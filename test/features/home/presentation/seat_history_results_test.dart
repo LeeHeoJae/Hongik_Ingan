@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hongik_ingan/features/seat/domain/seat.dart';
@@ -160,3 +161,103 @@ void main() {
     },
   );
 }
+
+  testWidgets('chart shows tooltip on tap and hover without extra height', (
+    tester,
+  ) async {
+    final now = DateTime.now().toUtc();
+    final history = <String, dynamic>{
+      '노트북': {
+        'observedAt': now
+            .subtract(const Duration(minutes: 5))
+            .toIso8601String(),
+        'usual': 'busy',
+        'forecast': {
+          'seats30': 26,
+          'seats60': 21,
+          'full': false,
+          'fullAt': null,
+          'relieveAt': null,
+          'points': [
+            [26, 60],
+            [28, 70],
+          ],
+        },
+        'today': [
+          [24, 50],
+          [26, 60],
+        ],
+        'average': [
+          [24, 40],
+          [26, 49],
+          [28, 55],
+        ],
+      },
+    };
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SeatHistoryResults(
+            location: SeatLocation.tBuilding,
+            rooms: const [
+              Seat(
+                name: '노트북',
+                totalSeats: 80,
+                usedSeats: 48,
+                availableSeats: 32,
+                usageRate: 60,
+              ),
+            ],
+            updatedAt: now,
+            roomWidth: 300,
+            fetchHistory: (_) async => history,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('당분간 여유 있어요'));
+    await tester.pumpAndSettle();
+
+    final chartFinder = find.bySemanticsLabel(RegExp('09시부터 21시까지의 사용률 그래프'));
+    expect(chartFinder, findsOneWidget);
+    final beforeSize = tester.getSize(chartFinder);
+
+    // Tap near the left side (closest to slot 24 = 12:00).
+    await tester.tapAt(
+      tester.getTopLeft(chartFinder) +
+          Offset(beforeSize.width * 0.25, beforeSize.height / 2),
+    );
+    await tester.pump();
+    expect(find.text('12:00'), findsOneWidget);
+    expect(find.text('50%'), findsOneWidget);
+    expect(find.text('40%'), findsOneWidget);
+    expect(tester.getSize(chartFinder), beforeSize);
+
+    // Tapping the same spot again dismisses the tooltip.
+    await tester.tapAt(
+      tester.getTopLeft(chartFinder) +
+          Offset(beforeSize.width * 0.25, beforeSize.height / 2),
+    );
+    await tester.pump();
+    expect(find.text('12:00'), findsNothing);
+
+    // Hovering near the right side (closest to slot 28 = 14:00) shows forecast.
+    final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(gesture.removePointer);
+    await gesture.addPointer(location: Offset.zero);
+    await tester.pump();
+    await gesture.moveTo(
+      tester.getTopLeft(chartFinder) +
+          Offset(beforeSize.width * 0.6, beforeSize.height / 2),
+    );
+    await tester.pump();
+    expect(find.text('14:00'), findsOneWidget);
+    expect(find.text('70%'), findsOneWidget);
+    expect(find.text('55%'), findsOneWidget);
+
+    // Moving the pointer outside hides the hover tooltip.
+    await gesture.moveTo(Offset.zero);
+    await tester.pump();
+    expect(find.text('14:00'), findsNothing);
+  });

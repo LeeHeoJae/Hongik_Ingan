@@ -226,6 +226,8 @@ List<(int, int)> _points(Object? raw) => [
 ];
 
 int _slot(String value) {
+String _slotClock(int slot) => '${slot ~/ 2}:${slot.isOdd ? '30' : '00'}';
+
   final time = _kst(value);
   return time.hour * 2 + time.minute ~/ 30;
 }
@@ -233,6 +235,7 @@ int _slot(String value) {
 _ChartPainter _chartPainter(
   BuildContext context,
   Seat seat, {
+  int? selectedSlot,
   required List<(int, int)> today,
   required Map? forecast,
   required List<(int, int)> average,
@@ -266,6 +269,7 @@ _ChartPainter _chartPainter(
     gridColor: palette.cardOutline,
     fullColor: palette.seatCrowded,
     surfaceColor: palette.cardSurface,
+    selectedSlot: selectedSlot,
     crowded: crowded,
     endsCrowded: relieveAt == null,
     labelStyle: labelStyle,
@@ -489,13 +493,193 @@ class _SeatHistoryDetail extends StatelessWidget {
     if (today.isEmpty && average.isEmpty) {
       return Text('표시할 기록이 충분하지 않아요.', style: meta);
     }
-    final painter = _chartPainter(
-      context,
-      seat,
+    return _SeatHistoryChart(
+      seat: seat,
       today: today,
       forecast: forecast,
       average: average,
-      labelStyle: meta!,
+      meta: meta!,
+    );
+  }
+}
+
+class _SeatHistoryChart extends StatefulWidget {
+  const _SeatHistoryChart({
+    required this.seat,
+    required this.today,
+    required this.forecast,
+    required this.average,
+    required this.meta,
+  });
+  final Seat seat;
+  final List<(int, int)> today;
+  final Map? forecast;
+  final List<(int, int)> average;
+  final TextStyle meta;
+
+  @override
+  State<_SeatHistoryChart> createState() => _SeatHistoryChartState();
+}
+
+class _SeatHistoryChartState extends State<_SeatHistoryChart> {
+  static const _inset = 6.0;
+  int? _activeSlot;
+  bool _fromHover = false;
+
+  late final List<int> _availableSlots = ({
+    for (final p in widget.today)
+      if (p.$1 >= 18 && p.$1 <= 42) p.$1,
+    for (final p in _points(widget.forecast?['points']))
+      if (p.$1 >= 18 && p.$1 <= 42) p.$1,
+    for (final p in widget.average)
+      if (p.$1 >= 18 && p.$1 <= 42) p.$1,
+  }).toList()..sort();
+
+  int? _nearestSlot(double dx, double width) {
+    if (_availableSlots.isEmpty || width <= _inset * 2) return null;
+    final ratio = ((dx - _inset) / (width - _inset * 2)).clamp(0.0, 1.0);
+    final target = 18 + ratio * 24;
+    var best = _availableSlots.first;
+    var bestDist = (best - target).abs();
+    for (final slot in _availableSlots.skip(1)) {
+      final dist = (slot - target).abs();
+      if (dist < bestDist) {
+        best = slot;
+        bestDist = dist;
+      }
+    }
+    return best;
+  }
+
+  void _setSlot(int? slot, {required bool fromHover}) {
+    if (_activeSlot == slot && _fromHover == fromHover) return;
+    setState(() {
+      _activeSlot = slot;
+      _fromHover = fromHover;
+    });
+  }
+
+  void _onHover(double dx, double width) =>
+      _setSlot(_nearestSlot(dx, width), fromHover: true);
+
+  void _onExit() {
+    if (_fromHover && _activeSlot != null) {
+      setState(() {
+        _activeSlot = null;
+        _fromHover = false;
+      });
+    }
+  }
+
+  void _onTap(double dx, double width) {
+    final slot = _nearestSlot(dx, width);
+    if (slot == _activeSlot && !_fromHover) {
+      _setSlot(null, fromHover: false);
+    } else {
+      _setSlot(slot, fromHover: false);
+    }
+  }
+
+  void _onScrub(double dx, double width) =>
+      _setSlot(_nearestSlot(dx, width), fromHover: false);
+
+  Widget _tooltip(
+    BuildContext context, {
+    required int slot,
+    required double chartWidth,
+    required _ChartPainter painter,
+  }) {
+    final theme = Theme.of(context);
+    final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
+    final todayPoint = widget.today.where((p) => p.$1 == slot).firstOrNull;
+    final predictedPoint = todayPoint == null
+        ? painter.predicted.where((p) => p.$1 == slot).firstOrNull
+        : null;
+    final averagePoint = widget.average.where((p) => p.$1 == slot).firstOrNull;
+    final entries = [
+      if (todayPoint != null) ('오늘', todayPoint.$2, painter.color, false),
+      if (predictedPoint != null)
+        ('예상', predictedPoint.$2, painter.color, true),
+      if (averagePoint != null)
+        ('평소', averagePoint.$2, painter.usualColor, false),
+    ];
+    if (entries.isEmpty) return const SizedBox.shrink();
+
+    final x = _inset + (chartWidth - _inset * 2) * (slot - 18) / 24;
+    final onRight = x < chartWidth / 2;
+    return Positioned(
+      top: 4,
+      left: onRight ? x + 10 : null,
+      right: onRight ? null : (chartWidth - x) + 10,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: palette.cardSurface,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: palette.cardOutline),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x18000000),
+                blurRadius: 6,
+                offset: Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _slotClock(slot),
+                  style: widget.meta.copyWith(
+                    color: theme.colorScheme.onSurface,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                for (final (label, value, color, dashed) in entries)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 10,
+                        height: 2.5,
+                        child: CustomPaint(
+                          painter: _LinePainter(color, dashed),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(label, style: widget.meta),
+                      const SizedBox(width: 6),
+                      Text(
+                        '$value%',
+                        style: widget.meta.copyWith(
+                          color: theme.colorScheme.onSurface,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final painter = _chartPainter(
+      context,
+      widget.seat,
+      today: widget.today,
+      forecast: widget.forecast,
+      average: widget.average,
+      labelStyle: widget.meta,
+      selectedSlot: _activeSlot,
     );
     Widget legend(String label, Color color, {bool dashed = false}) => Row(
       mainAxisSize: MainAxisSize.min,
@@ -505,8 +689,9 @@ class _SeatHistoryDetail extends StatelessWidget {
           height: 3,
           child: CustomPaint(painter: _LinePainter(color, dashed)),
         ),
+    final slot = _activeSlot;
         const SizedBox(width: 6),
-        Text(label, style: meta),
+        Text(label, style: widget.meta),
       ],
     );
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
@@ -516,20 +701,50 @@ class _SeatHistoryDetail extends StatelessWidget {
         Semantics(
           label:
               '09시부터 21시까지의 사용률 그래프'
-              '${today.isEmpty ? '' : ', 마지막 수집 ${today.last.$2}%'}',
+              '${widget.today.isEmpty ? '' : ', 마지막 수집 ${widget.today.last.$2}%'}',
           child: SizedBox(
             height: 150 + 40 * (scale - 1),
-            child: CustomPaint(painter: painter),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.maxWidth;
+                return MouseRegion(
+                  onHover: (event) => _onHover(event.localPosition.dx, width),
+                  onExit: (_) => _onExit(),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapUp: (details) =>
+                        _onTap(details.localPosition.dx, width),
+                    onHorizontalDragStart: (details) =>
+                        _onScrub(details.localPosition.dx, width),
+                    onHorizontalDragUpdate: (details) =>
+                        _onScrub(details.localPosition.dx, width),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned.fill(child: CustomPaint(painter: painter)),
+                        if (slot != null)
+                          _tooltip(
+                            context,
+                            slot: slot,
+                            chartWidth: width,
+                            painter: painter,
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
         ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 16,
           children: [
-            if (today.isNotEmpty) legend('오늘', painter.color),
+            if (widget.today.isNotEmpty) legend('오늘', painter.color),
             if (painter.predicted.isNotEmpty)
               legend('예상', painter.color, dashed: true),
-            if (average.isNotEmpty) legend('평소', painter.usualColor),
+            if (widget.average.isNotEmpty) legend('평소', painter.usualColor),
           ],
         ),
       ],
@@ -586,6 +801,7 @@ class _ChartPainter extends CustomPainter {
     required this.usualColor,
     required this.gridColor,
     required this.fullColor,
+    this.selectedSlot,
     required this.surfaceColor,
     required this.crowded,
     required this.endsCrowded,
@@ -599,6 +815,7 @@ class _ChartPainter extends CustomPainter {
   final Color usualColor;
   final Color gridColor;
   final Color fullColor;
+  final int? selectedSlot;
   final Color surfaceColor;
   final (int, int)? crowded;
   final bool endsCrowded;
@@ -714,6 +931,31 @@ class _ChartPainter extends CustomPainter {
     if (zone != null) {
       for (final slot in [zone.$1, if (!endsCrowded) zone.$2]) {
         final point = predicted.where((p) => p.$1 == slot).firstOrNull;
+    final active = selectedSlot;
+    if (active != null && active >= 18 && active <= 42) {
+      final guideX = x(active);
+      _drawLine(
+        canvas,
+        Offset(guideX, top),
+        Offset(guideX, bottom),
+        Paint()
+          ..color = (labelStyle.color ?? gridColor).withValues(alpha: 0.45)
+          ..strokeWidth = 1,
+        dashed: true,
+      );
+      final avgPoint = average.where((p) => p.$1 == active).firstOrNull;
+      if (avgPoint != null) dot(avgPoint, usualColor, 3.5);
+      final todayPoint = today.where((p) => p.$1 == active).firstOrNull;
+      if (todayPoint != null) {
+        dot(todayPoint, color, 4.5);
+      } else {
+        final predictedPoint = predicted
+            .where((p) => p.$1 == active)
+            .firstOrNull;
+        if (predictedPoint != null) dot(predictedPoint, color, 4.5);
+      }
+    }
+
         if (point != null && slot != now.$1) dot(point, color, 3.5);
       }
     }
