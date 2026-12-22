@@ -5,6 +5,7 @@ import 'package:hongik_ingan/core/time/campus_clock.dart';
 
 import '../application/attendance_history_provider.dart';
 import '../domain/attendance_request_record.dart';
+import '../domain/attendance_submission_result.dart';
 
 /// A short preview with a direct link to the full request history.
 class AttendanceHistorySummary extends ConsumerStatefulWidget {
@@ -176,6 +177,14 @@ class _AttendanceHistorySummaryState
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   height: 1.4,
+                                  fontWeight: FontWeight.w600,
+                                  color: switch (record.outcome) {
+                                    AttendanceOutcome.success =>
+                                      palette.success,
+                                    AttendanceOutcome.failure =>
+                                      theme.colorScheme.error,
+                                    AttendanceOutcome.unknown => null,
+                                  },
                                 ),
                               ),
                             ],

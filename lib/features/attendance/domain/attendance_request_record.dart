@@ -21,6 +21,10 @@ class AttendanceRequestRecord {
   final bool isUnconfirmed;
   final AttendanceCourseKey? courseKey;
   bool get hasKnownResult => hasServerResponse && !isUnconfirmed;
+
+  AttendanceOutcome get outcome => hasKnownResult
+      ? AttendanceSubmissionResult.notice(message).outcome
+      : AttendanceOutcome.unknown;
   final String message;
 
   AttendanceRequestRecord withResult(AttendanceSubmissionResult result) =>
