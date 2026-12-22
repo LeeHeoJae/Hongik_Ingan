@@ -28,11 +28,37 @@ enum StudentCardFailureKind {
   protocolError,
 }
 
+class HeyoungPushMessage {
+  const HeyoungPushMessage({
+    required this.messageId,
+    required this.subject,
+    required this.body,
+    required this.sender,
+    required this.senderName,
+    required this.sentAtRaw,
+  });
+
+  final String messageId;
+  final String subject;
+  final String body;
+  final String sender;
+  final String senderName;
+  final String sentAtRaw;
+}
+
 class StudentCardFailure implements Exception {
-  const StudentCardFailure({required this.kind, required this.message});
+  const StudentCardFailure({
+    required this.kind,
+    required this.message,
+    this.debugDetail,
+  });
 
   final StudentCardFailureKind kind;
   final String message;
+
+  /// Non-PII diagnostic summary (service ID, HTTP status, error code, or
+  /// DioExceptionType) for troubleshooting requests without logging bodies.
+  final String? debugDetail;
 
   bool get canRetry => kind != StudentCardFailureKind.credentialsRequired;
 

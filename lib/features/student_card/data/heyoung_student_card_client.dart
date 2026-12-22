@@ -99,6 +99,97 @@ class HeyoungStudentCardClient {
     return _requestQr();
   }
 
+  Future<List<HeyoungPushMessage>> fetchPushMessages({
+    required String studentId,
+    required String password,
+    required String startDate,
+    required String endDate,
+    String screenId = 'HMS0101P08',
+    int count = 0,
+    String deleteYn = 'N',
+  }) async {
+    final normalizedId = studentId.trim().toUpperCase();
+    if (normalizedId.isEmpty || password.isEmpty) {
+      throw const StudentCardFailure(
+        kind: StudentCardFailureKind.credentialsRequired,
+        message: '정보 저장을 켜고 다시 로그인해 주세요.',
+      );
+    }
+
+    if (_authenticatedUserId == normalizedId) {
+      try {
+        return await _requestPushMessages(
+          startDate: startDate,
+          endDate: endDate,
+          screenId: screenId,
+          count: count,
+          deleteYn: deleteYn,
+        );
+      } on StudentCardFailure catch (error) {
+        if (error.kind != StudentCardFailureKind.authenticationFailed &&
+            error.kind != StudentCardFailureKind.protocolError) {
+          rethrow;
+        }
+        await resetSession();
+      }
+    }
+
+    await resetSession();
+    await _authenticate(studentId: normalizedId, password: password);
+    return _requestPushMessages(
+      startDate: startDate,
+      endDate: endDate,
+      screenId: screenId,
+      count: count,
+      deleteYn: deleteYn,
+    );
+  }
+
+  Future<List<HeyoungPushMessage>> _requestPushMessages({
+    required String startDate,
+    required String endDate,
+    required String screenId,
+    required int count,
+    required String deleteYn,
+  }) async {
+    final data = await _postService('HMS0102S01', screenId, {
+      'strMessageId': '',
+      'strSystemCd': 'ALL',
+      'strSearchKey': '',
+      'strSearchStartDate': startDate,
+      'strSearchEndDate': endDate,
+      'nPushStartPos': 0,
+      'nPushSearchCnt': count,
+      'strDeleteYn': deleteYn,
+    });
+    final rawList = data['pushMsgList'];
+    if (rawList == null) {
+      return const [];
+    }
+    if (rawList is! List) {
+      throw const StudentCardFailure(
+        kind: StudentCardFailureKind.protocolError,
+        message: '알림 목록 응답을 해석하지 못했어요.',
+        debugDetail: 'HMS0102S01 / pushMsgList-not-list',
+      );
+    }
+    final messages = <HeyoungPushMessage>[];
+    for (final entry in rawList) {
+      if (entry is! Map) continue;
+      messages.add(
+        HeyoungPushMessage(
+          messageId: '${entry['messageid'] ?? ''}'.trim(),
+          subject: '${entry['subject'] ?? ''}',
+          body: '${entry['body'] ?? ''}',
+          sender: '${entry['sender'] ?? ''}'.trim(),
+          senderName: '${entry['psnm'] ?? entry['name'] ?? ''}'.trim(),
+          sentAtRaw: '${entry['senddate'] ?? ''}'.trim(),
+        ),
+      );
+    }
+    return messages;
+  }
+
   Future<void> _authenticate({
     required String studentId,
     required String password,
@@ -242,18 +333,20 @@ class HeyoungStudentCardClient {
           },
         ),
       );
-    } on DioException {
-      throw const StudentCardFailure(
+    } on DioException catch (error) {
+      throw StudentCardFailure(
         kind: StudentCardFailureKind.networkError,
         message: '모바일 학생증 서버와 통신하지 못했어요.',
+        debugDetail: '$serviceId / ${error.type.name}',
       );
     }
 
     final statusCode = response.statusCode ?? 0;
     if (statusCode == 401 || statusCode == 403) {
-      throw const StudentCardFailure(
+      throw StudentCardFailure(
         kind: StudentCardFailureKind.authenticationFailed,
         message: '모바일 학생증 세션이 만료됐어요. 다시 시도해 주세요.',
+        debugDetail: '$serviceId / HTTP $statusCode',
       );
     }
 
@@ -261,16 +354,18 @@ class HeyoungStudentCardClient {
     try {
       decoded = jsonDecode(response.data ?? '');
     } on FormatException {
-      throw const StudentCardFailure(
+      throw StudentCardFailure(
         kind: StudentCardFailureKind.protocolError,
         message: '모바일 학생증 응답을 해석하지 못했어요.',
+        debugDetail: '$serviceId / invalid-json (HTTP $statusCode)',
       );
     }
 
     if (decoded is! Map<String, dynamic>) {
-      throw const StudentCardFailure(
+      throw StudentCardFailure(
         kind: StudentCardFailureKind.protocolError,
         message: '모바일 학생증 응답을 해석하지 못했어요.',
+        debugDetail: '$serviceId / invalid-json (HTTP $statusCode)',
       );
     }
 
@@ -278,6 +373,7 @@ class HeyoungStudentCardClient {
     final resErr = decoded['RES_ERR'];
     final resDat = decoded['RES_DAT'];
     final errorCode = resErr is Map ? '${resErr['errorCode'] ?? ''}' : '';
+    final tranState = resCom is Map ? resCom['tranState'] : 'null';
     final succeeded =
         statusCode == 200 &&
         resCom is Map &&
@@ -291,6 +387,8 @@ class HeyoungStudentCardClient {
         message: errorCode.isEmpty
             ? '모바일 학생증 요청이 거절됐어요.'
             : '모바일 학생증 요청이 거절됐어요. ($errorCode)',
+        debugDetail:
+            '$serviceId / HTTP $statusCode / tranState=$tranState / errorCode=$errorCode',
       );
     }
 

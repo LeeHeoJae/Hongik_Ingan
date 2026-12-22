@@ -6,13 +6,19 @@ import 'package:hongik_ingan/core/presentation/widgets/content_state_message.dar
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/seat/application/seat_controller.dart';
 import 'package:hongik_ingan/features/seat/domain/seat.dart';
+import 'package:hongik_ingan/features/seat/presentation/widgets/my_seat_assignment_card.dart';
 import 'package:hongik_ingan/features/seat/presentation/widgets/seat_location_selector.dart';
 import 'package:hongik_ingan/features/seat/presentation/widgets/seat_status_cards.dart';
 
 class SeatStatusContent extends ConsumerWidget {
-  const SeatStatusContent({super.key, this.naturalHeight = false});
+  const SeatStatusContent({
+    super.key,
+    this.naturalHeight = false,
+    this.showMySeatAssignment = false,
+  });
 
   final bool naturalHeight;
+  final bool showMySeatAssignment;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -56,6 +62,7 @@ class SeatStatusContent extends ConsumerWidget {
                   ),
               ],
             ),
+            if (showMySeatAssignment) const MySeatAssignmentCard(),
             const SizedBox(height: 8),
             if (!hasRooms)
               SelectionContainer.disabled(

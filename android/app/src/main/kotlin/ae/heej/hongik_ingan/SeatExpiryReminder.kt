@@ -1,0 +1,334 @@
+package ae.heej.hongik_ingan
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.nio.charset.Charset
+import java.util.regex.Pattern
+
+private const val PREFS_NAME = "seat_expiry_reminder_prefs"
+private const val PREF_ACTIVE_KEY = "active_key"
+private const val CHANNEL_ID = "seat_expiry_reminder"
+private const val CHANNEL_NAME = "열람실 좌석 만료 알림"
+private const val NOTIFICATION_ID = 4101
+private const val ALARM_REQUEST_CODE = 4101
+private const val CONTENT_REQUEST_CODE = 4103
+
+private const val EXTRA_ASSIGNMENT_KEY = "assignment_key"
+private const val EXTRA_CHECK_OUT_TEXT = "check_out_text"
+private const val EXTRA_ROOM_NAME = "room_name"
+private const val EXTRA_SEAT_NUMBER = "seat_number"
+private const val EXTRA_SERVER_URL = "server_url"
+private const val EXTRA_ROOM_NO = "room_no"
+
+object SeatExpiryReminderManager {
+    fun ensureChannel(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val manager =
+            context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+                ?: return
+        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            CHANNEL_NAME,
+            NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            description = "열람실 좌석 만료 30분 전에 좌석 점유 여부를 확인해 알려드려요."
+        }
+        manager.createNotificationChannel(channel)
+    }
+
+    fun schedule(
+        context: Context,
+        triggerAtMillis: Long,
+        checkOutTimeText: String,
+        roomName: String,
+        seatNumber: String,
+        serverUrl: String?,
+        roomNo: String?,
+        assignmentKey: String,
+    ): Boolean {
+        cancel(context)
+        if (triggerAtMillis <= System.currentTimeMillis()) {
+            return false
+        }
+
+        ensureChannel(context)
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(PREF_ACTIVE_KEY, assignmentKey)
+            .apply()
+
+        val intent = Intent(context, SeatExpiryReminderReceiver::class.java).apply {
+            putExtra(EXTRA_ASSIGNMENT_KEY, assignmentKey)
+            putExtra(EXTRA_CHECK_OUT_TEXT, checkOutTimeText)
+            putExtra(EXTRA_ROOM_NAME, roomName)
+            putExtra(EXTRA_SEAT_NUMBER, seatNumber)
+            putExtra(EXTRA_SERVER_URL, serverUrl ?: "")
+            putExtra(EXTRA_ROOM_NO, roomNo ?: "")
+        }
+
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            ALARM_REQUEST_CODE,
+            intent,
+            flags,
+        )
+
+        val alarmManager =
+            context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return false
+        alarmManager.setAndAllowWhileIdle(
+            AlarmManager.RTC_WAKEUP,
+            triggerAtMillis,
+            pendingIntent,
+        )
+        return true
+    }
+
+    fun cancel(context: Context) {
+        val intent = Intent(context, SeatExpiryReminderReceiver::class.java)
+        val flags = PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        val existing = PendingIntent.getBroadcast(
+            context,
+            ALARM_REQUEST_CODE,
+            intent,
+            flags,
+        )
+        if (existing != null) {
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+            alarmManager?.cancel(existing)
+            existing.cancel()
+        }
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .remove(PREF_ACTIVE_KEY)
+            .apply()
+        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+    }
+
+    internal fun activeKey(context: Context): String? {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(PREF_ACTIVE_KEY, null)
+    }
+
+    internal fun clearActiveKeyIfMatches(context: Context, assignmentKey: String) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (prefs.getString(PREF_ACTIVE_KEY, null) == assignmentKey) {
+            prefs.edit().remove(PREF_ACTIVE_KEY).apply()
+        }
+    }
+
+    internal fun channelId(): String = CHANNEL_ID
+    internal fun notificationId(): Int = NOTIFICATION_ID
+}
+
+private enum class NativeSeatOccupancy { OCCUPIED, EMPTY, UNKNOWN }
+
+class SeatExpiryReminderReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val assignmentKey = intent.getStringExtra(EXTRA_ASSIGNMENT_KEY) ?: return
+        if (SeatExpiryReminderManager.activeKey(context) != assignmentKey) {
+            return
+        }
+
+        val checkOutText = intent.getStringExtra(EXTRA_CHECK_OUT_TEXT).orEmpty()
+        val roomName = intent.getStringExtra(EXTRA_ROOM_NAME).orEmpty()
+        val seatNumber = intent.getStringExtra(EXTRA_SEAT_NUMBER).orEmpty()
+        val serverUrl = intent.getStringExtra(EXTRA_SERVER_URL).orEmpty()
+        val roomNo = intent.getStringExtra(EXTRA_ROOM_NO).orEmpty()
+
+        val appContext = context.applicationContext
+        val pendingResult = goAsync()
+        Thread {
+            try {
+                val occupancy = if (
+                    serverUrl.isNotBlank() &&
+                    roomNo.isNotBlank() &&
+                    seatNumber.isNotBlank()
+                ) {
+                    checkSeatOccupancy(serverUrl, roomNo, seatNumber)
+                } else {
+                    NativeSeatOccupancy.UNKNOWN
+                }
+
+                if (SeatExpiryReminderManager.activeKey(appContext) != assignmentKey) {
+                    return@Thread
+                }
+
+                if (occupancy == NativeSeatOccupancy.EMPTY) {
+                    SeatExpiryReminderManager.clearActiveKeyIfMatches(appContext, assignmentKey)
+                    return@Thread
+                }
+
+                val body = if (occupancy == NativeSeatOccupancy.OCCUPIED) {
+                    "$roomName ${seatNumber}번 · ${checkOutText}까지 이용할 수 있어요. 필요하면 연장해 주세요."
+                } else {
+                    "$roomName ${seatNumber}번 · ${checkOutText}까지예요. 이미 반납하셨다면 무시해 주세요."
+                }
+
+                postNotification(appContext, body)
+                SeatExpiryReminderManager.clearActiveKeyIfMatches(appContext, assignmentKey)
+            } finally {
+                pendingResult.finish()
+            }
+        }.start()
+    }
+
+    private fun postNotification(context: Context, body: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) return
+        }
+
+        SeatExpiryReminderManager.ensureChannel(context)
+        val launchIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val contentIntent = PendingIntent.getActivity(
+            context,
+            CONTENT_REQUEST_CODE,
+            launchIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val notification = NotificationCompat.Builder(context, SeatExpiryReminderManager.channelId())
+            .setSmallIcon(R.drawable.ic_notification_seat)
+            .setContentTitle("열람실 좌석 만료 30분 전")
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(contentIntent)
+            .build()
+
+        NotificationManagerCompat.from(context).notify(
+            SeatExpiryReminderManager.notificationId(),
+            notification,
+        )
+    }
+
+    private fun checkSeatOccupancy(
+        serverUrl: String,
+        roomNo: String,
+        seatNumber: String,
+    ): NativeSeatOccupancy {
+        return try {
+            val getHtml = fetchUrl(serverUrl, null) ?: return NativeSeatOccupancy.UNKNOWN
+            val selectedRoom = findHiddenInput(getHtml, "Roon_no")
+            val seatMapHtml = if (selectedRoom == roomNo) {
+                getHtml
+            } else {
+                val viewState = findHiddenInput(getHtml, "__VIEWSTATE")
+                    ?: return NativeSeatOccupancy.UNKNOWN
+                val viewStateGen = findHiddenInput(getHtml, "__VIEWSTATEGENERATOR")
+                    ?: return NativeSeatOccupancy.UNKNOWN
+                val eventValidation = findHiddenInput(getHtml, "__EVENTVALIDATION")
+                    ?: return NativeSeatOccupancy.UNKNOWN
+                val formBody = buildString {
+                    append("__VIEWSTATE=").append(encode(viewState))
+                    append("&__VIEWSTATEGENERATOR=").append(encode(viewStateGen))
+                    append("&__EVENTVALIDATION=").append(encode(eventValidation))
+                    append("&Roon_no=").append(encode(roomNo))
+                }
+                fetchUrl(serverUrl, formBody) ?: return NativeSeatOccupancy.UNKNOWN
+            }
+            parseSeatStatus(seatMapHtml, seatNumber)
+        } catch (_: Exception) {
+            NativeSeatOccupancy.UNKNOWN
+        }
+    }
+
+    private fun fetchUrl(urlString: String, formBody: String?): String? {
+        val connection = (URL(urlString).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 4500
+            readTimeout = 4500
+            instanceFollowRedirects = true
+            setRequestProperty("Accept", "text/html,*/*")
+            if (formBody != null) {
+                requestMethod = "POST"
+                doOutput = true
+                setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+            } else {
+                requestMethod = "GET"
+            }
+        }
+        return try {
+            if (formBody != null) {
+                OutputStreamWriter(connection.outputStream, Charsets.UTF_8).use { writer ->
+                    writer.write(formBody)
+                    writer.flush()
+                }
+            }
+            if (connection.responseCode != HttpURLConnection.HTTP_OK) return null
+            val charset = try {
+                Charset.forName("MS949")
+            } catch (_: Exception) {
+                Charset.forName("EUC-KR")
+            }
+            BufferedReader(InputStreamReader(connection.inputStream, charset)).use { it.readText() }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun encode(value: String): String = URLEncoder.encode(value, "UTF-8")
+
+    private fun findHiddenInput(html: String, id: String): String? {
+        val escapedId = Pattern.quote(id)
+        val forward = Pattern.compile(
+            """id=["']$escapedId["'][^>]*value=["']([^"']*)["']""",
+            Pattern.CASE_INSENSITIVE,
+        )
+        val forwardMatch = forward.matcher(html)
+        if (forwardMatch.find()) return forwardMatch.group(1)
+        val reverse = Pattern.compile(
+            """value=["']([^"']*)["'][^>]*id=["']$escapedId["']""",
+            Pattern.CASE_INSENSITIVE,
+        )
+        val reverseMatch = reverse.matcher(html)
+        if (reverseMatch.find()) return reverseMatch.group(1)
+        return null
+    }
+
+    private fun parseSeatStatus(html: String, targetSeat: String): NativeSeatOccupancy {
+        val tdPattern = Pattern.compile(
+            """<td[^>]*class=["']([^"']+)["'][^>]*>\s*${Pattern.quote(targetSeat)}\s*</td>""",
+            Pattern.CASE_INSENSITIVE,
+        )
+        val matcher = tdPattern.matcher(html)
+        while (matcher.find()) {
+            val tokens = matcher.group(1)
+                .orEmpty()
+                .trim()
+                .split(Regex("""\s+"""))
+                .toSet()
+            if ("Style10" in tokens || "Style_10" in tokens) {
+                return NativeSeatOccupancy.OCCUPIED
+            }
+            if ("Style1" in tokens || "Style_1" in tokens || "Style9" in tokens || "Style_9" in tokens) {
+                return NativeSeatOccupancy.EMPTY
+            }
+        }
+        return NativeSeatOccupancy.UNKNOWN
+    }
+}
