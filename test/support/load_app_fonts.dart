@@ -12,4 +12,7 @@ Future<void> loadAppFonts() async {
     loader.addFont(rootBundle.load('assets/fonts/Pretendard-$weight.otf'));
   }
   await loader.load();
+  final wordmark = FontLoader('DoHyeon')
+    ..addFont(rootBundle.load('assets/fonts/DoHyeon-Wordmark.ttf'));
+  await wordmark.load();
 }
