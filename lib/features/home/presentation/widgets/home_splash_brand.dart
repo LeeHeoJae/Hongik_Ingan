@@ -14,11 +14,13 @@ final homeSplashAnimationProvider = Provider<bool>((ref) => true);
 class HomeSplashBrand extends ConsumerStatefulWidget {
   const HomeSplashBrand({
     super.key,
+    this.titleSize = 27,
     this.messages = homeSplashMessages,
     this.hidden = false,
     this.messageRevision = 0,
   });
 
+  final double titleSize;
   final List<String> messages;
   final bool hidden;
   final int messageRevision;
@@ -71,14 +73,14 @@ class _HomeSplashBrandState extends ConsumerState<HomeSplashBrand> {
     BuildContext context,
     String text,
     TextStyle style,
-    double width,
+    TextScaler scaler,
   ) {
     final painter = TextPainter(
       text: TextSpan(text: text, style: style),
       textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
+      textScaler: scaler,
       locale: Localizations.maybeLocaleOf(context),
-    )..layout(maxWidth: width);
+    )..layout();
     final size = painter.size;
     painter.dispose();
     return size;
@@ -87,10 +89,17 @@ class _HomeSplashBrandState extends ConsumerState<HomeSplashBrand> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final titleStyle = theme.textTheme.titleLarge!.copyWith(
-      fontWeight: FontWeight.w700,
+    // The app name is the only text in this typeface: it belongs to the logo.
+    final titleStyle = TextStyle(
+      fontFamily: 'DoHyeon',
+      fontSize: widget.titleSize,
+      height: 1.1,
+      letterSpacing: 0,
       color: theme.colorScheme.onSurface,
     );
+    // Brand text yields to the content when text is enlarged, so the phrase
+    // stays clear of the info button and the card title.
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
     final style = theme.textTheme.bodySmall!.copyWith(
       fontFamily: 'Pretendard',
       fontSize: 14,
@@ -100,88 +109,76 @@ class _HomeSplashBrandState extends ConsumerState<HomeSplashBrand> {
       color: const Color(0xFFFFFF00),
     );
     final animate = ref.watch(homeSplashAnimationProvider);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final title = _measure(
-          context,
-          '홍익인간',
-          titleStyle,
-          constraints.maxWidth,
-        );
-        final brandWidth = title.width;
-        final brandHeight = title.height;
-        // Align the title to the logo's 44px row, not the splash envelope.
-        final titleTop = (44 - title.height) / 2;
-        final anchor = Offset(
-          title.width,
-          math.max(0, titleTop) + title.height,
-        );
-        String? visible;
-        Size? padded;
-        Rect? envelope;
-        Rect? placement;
-        final allowed =
-            !widget.hidden && MediaQuery.viewInsetsOf(context).bottom == 0;
-        if (allowed) {
-          final text = _selected;
-          if (text != null) {
-            final size = _measure(context, text, style, double.infinity);
-            final candidate = Size(size.width + 8, size.height + 8);
-            final bounds = _splashEnvelope(candidate);
-            visible = text;
-            padded = candidate;
-            envelope = bounds;
-            placement = bounds.shift(anchor);
-          }
-        }
-        final height = math.max(48.0, brandHeight);
-        return SizedBox(
-          height: height,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned(
-                left: 0,
-                top: math.max(0, titleTop),
-                width: brandWidth,
-                child: Text('홍익인간', style: titleStyle),
-              ),
-              if (visible != null)
-                Positioned(
-                  key: const ValueKey('home-splash-bounds'),
-                  left: placement!.left,
-                  top: placement.top,
-                  width: placement.width,
-                  height: placement.height,
-                  child: HomeSplashGuard(
-                    polygon: _splashPolygon(padded!)
-                        .map((point) => point - envelope!.topLeft)
-                        .toList(),
-                    onVisibilityChanged: _visibilityChanged,
-                    child: IgnorePointer(
-                      child: Semantics(
-                        label: visible,
-                        child: ExcludeSemantics(
-                          child: _fits
-                              ? RepaintBoundary(
-                                  child: _PulsingSplash(
-                                    text: visible,
-                                    style: style,
-                                    size: padded,
-                                    anchor: -envelope!.topLeft,
-                                    animate: animate,
-                                  ),
-                                )
-                              : const SizedBox.expand(),
-                        ),
-                      ),
+    final title = _measure(context, '홍익인간', titleStyle, scaler);
+    final anchor = title.bottomRight(Offset.zero);
+    String? visible;
+    Size? padded;
+    Rect? envelope;
+    Rect? placement;
+    final allowed =
+        !widget.hidden && MediaQuery.viewInsetsOf(context).bottom == 0;
+    if (allowed) {
+      final text = _selected;
+      if (text != null) {
+        final size = _measure(context, text, style, scaler);
+        final candidate = Size(size.width + 8, size.height + 8);
+        final bounds = _splashEnvelope(candidate);
+        visible = text;
+        padded = candidate;
+        envelope = bounds;
+        placement = bounds.shift(anchor);
+      }
+    }
+    return SizedBox.fromSize(
+      size: title,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Text(
+            '홍익인간',
+            style: titleStyle,
+            textScaler: scaler,
+            maxLines: 1,
+            softWrap: false,
+          ),
+          if (visible != null)
+            Positioned(
+              key: const ValueKey('home-splash-bounds'),
+              left: placement!.left,
+              top: placement.top,
+              width: placement.width,
+              height: placement.height,
+              child: HomeSplashGuard(
+                polygon: _splashPolygon(padded!)
+                    .map((point) => point - envelope!.topLeft)
+                    .toList(),
+                onVisibilityChanged: _visibilityChanged,
+                child: IgnorePointer(
+                  child: Semantics(
+                    container: true,
+                    label: visible,
+                    child: ExcludeSemantics(
+                      child: _fits
+                          ? MediaQuery.withClampedTextScaling(
+                              maxScaleFactor: 1.3,
+                              child: RepaintBoundary(
+                                child: _PulsingSplash(
+                                  text: visible,
+                                  style: style,
+                                  size: padded,
+                                  anchor: -envelope!.topLeft,
+                                  animate: animate,
+                                ),
+                              ),
+                            )
+                          : const SizedBox.expand(),
                     ),
                   ),
                 ),
-            ],
-          ),
-        );
-      },
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

@@ -10,6 +10,7 @@ import 'package:hongik_ingan/features/seat/presentation/seat_status_content.dart
 
 import '../layouts/home_service_workspace.dart';
 import 'home_attendance_density.dart';
+import 'home_held_height.dart';
 import 'home_panel_heading.dart';
 
 class HomeSeatPanel extends ConsumerStatefulWidget {
@@ -53,7 +54,6 @@ class _HomeSeatPanelState extends ConsumerState<HomeSeatPanel> {
         ),
       ),
     );
-    final density = HomeAttendanceDensityScope.of(context);
     final controller = ref.read(seatControllerProvider.notifier);
     final updatedAt = state.updatedAt;
     final showProgress =
@@ -67,10 +67,7 @@ class _HomeSeatPanelState extends ConsumerState<HomeSeatPanel> {
         : '${state.selectedLocation.label} · ${updatedAt.hour.toString().padLeft(2, '0')}:${updatedAt.minute.toString().padLeft(2, '0')} 기준';
     return SelectionArea(
       child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: density.verticalPadding,
-        ),
+        padding: homePanelPadding(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -83,14 +80,17 @@ class _HomeSeatPanelState extends ConsumerState<HomeSeatPanel> {
                   : () => unawaited(_refreshSeatsManually()),
               isRefreshing: showProgress,
             ),
-            SizedBox(height: density.detailHeadingGap),
+            const SizedBox(height: 8),
             SeatAutoRefresh(
               enabled: widget.isPrimary,
               onRefresh: controller.fetchSelectedStatus,
-              child: SeatStatusContent(
-                naturalHeight: true,
-                showMySeatAssignment: true,
-                autoCheckMySeatAssignment: widget.isPrimary,
+              child: HomeHeldHeight(
+                hold: state.isSelectedLocationLoading && !state.hasStatus,
+                child: SeatStatusContent(
+                  naturalHeight: true,
+                  showMySeatAssignment: true,
+                  autoCheckMySeatAssignment: widget.isPrimary,
+                ),
               ),
             ),
           ],

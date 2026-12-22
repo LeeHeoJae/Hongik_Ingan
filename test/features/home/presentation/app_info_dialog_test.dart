@@ -37,7 +37,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('홍익인간'), findsOneWidget);
       expect(find.text('v1.4.0'), findsOneWidget);
-      final close = find.widgetWithText(TextButton, '닫기');
+      final close = find.widgetWithText(FilledButton, '닫기');
       final closeRect = tester.getRect(close);
       expect(closeRect.height, greaterThanOrEqualTo(44));
       expect(

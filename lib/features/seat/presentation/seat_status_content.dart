@@ -33,9 +33,9 @@ class SeatStatusContent extends ConsumerWidget {
       builder: (context, constraints) {
         final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
         final columns = constraints.maxWidth >= 560 * scale ? 2 : 1;
-        final roomWidth = (constraints.maxWidth - (columns - 1) * 10) / columns;
+        final roomWidth = (constraints.maxWidth - (columns - 1) * 8) / columns;
         final selector = ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 240),
+          constraints: BoxConstraints(maxWidth: 180 * scale),
           child: SeatLocationSelector(
             selectedLocation: state.selectedLocation,
             onSelected: controller.selectLocation,
@@ -125,8 +125,8 @@ class SeatStatusContent extends ConsumerWidget {
               ),
               Wrap(
                 key: const ValueKey('seat-results'),
-                spacing: 10,
-                runSpacing: 10,
+                spacing: 8,
+                runSpacing: 8,
                 children: [
                   for (final room in status.rooms)
                     SizedBox(

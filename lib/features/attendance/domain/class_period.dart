@@ -49,8 +49,26 @@ bool isAttendanceWindow(List<ClassPeriod> periods, DateTime campusNow) {
   );
 }
 
-/// 진행 중인 수업, 없으면 일주일 안의 다음 수업을 한 줄로 안내한다.
-String? classScheduleLabel(List<ClassPeriod> periods, DateTime campusNow) {
+/// 지금이나 다음 수업 안내. 화면에서는 [name]을 강조해 줄을 나눠 보여준다.
+class ClassSchedule {
+  const ClassSchedule({required this.when, required this.name, this.room});
+
+  final String when;
+  final String name;
+  final String? room;
+
+  String get label => [when, name, ?room].join(' · ');
+
+  @override
+  bool operator ==(Object other) =>
+      other is ClassSchedule && label == other.label;
+
+  @override
+  int get hashCode => label.hashCode;
+}
+
+/// 진행 중인 수업, 없으면 일주일 안의 다음 수업을 안내한다.
+ClassSchedule? classScheduleFor(List<ClassPeriod> periods, DateTime campusNow) {
   if (periods.isEmpty) return null;
   final now = campusNow.hour * 60 + campusNow.minute;
   int daysAhead(ClassPeriod period) => (period.weekday - campusNow.weekday) % 7;
@@ -72,16 +90,16 @@ String? classScheduleLabel(List<ClassPeriod> periods, DateTime campusNow) {
       last = sorted[++index];
     }
     final days = daysAhead(first);
-    if (days > 0 || now < first.startMinute) return _nextLabel(first, days);
+    if (days > 0 || now < first.startMinute) return _nextSchedule(first, days);
     if (now < last.startMinute + _periodMinutes) {
-      return ['지금 수업', first.name, ?first.room].join(' · ');
+      return ClassSchedule(when: '지금 수업', name: first.name, room: first.room);
     }
   }
   // 오늘 끝난 수업뿐이면 다음 주의 첫 수업이다.
-  return _nextLabel(sorted.first, 7);
+  return _nextSchedule(sorted.first, 7);
 }
 
-String _nextLabel(ClassPeriod period, int days) {
+ClassSchedule _nextSchedule(ClassPeriod period, int days) {
   final time =
       '${period.startMinute ~/ 60}:'
       '${(period.startMinute % 60).toString().padLeft(2, '0')}';
@@ -90,5 +108,9 @@ String _nextLabel(ClassPeriod period, int days) {
     1 => '내일 $time',
     _ => '${_weekdayNames[period.weekday - 1]}요일 $time',
   };
-  return ['다음 수업 $when', period.name, ?period.room].join(' · ');
+  return ClassSchedule(
+    when: '다음 수업 $when',
+    name: period.name,
+    room: period.room,
+  );
 }

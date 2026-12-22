@@ -194,12 +194,13 @@ class _MealChoiceControlsState extends ConsumerState<MealChoiceControls> {
                   ),
                 ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 2),
         LayoutBuilder(
           builder: (context, constraints) {
             final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
             final wide =
-                meals.length == 2 && constraints.maxWidth >= 600 * scale;
+                meals.length == 2 &&
+                constraints.maxWidth >= MealOptionsLayout.wideWidth * scale;
             return MealOptionsLayout(
               children: [
                 for (var i = 0; i < meals.length; i++)
@@ -269,7 +270,10 @@ class _MealChoiceControlsState extends ConsumerState<MealChoiceControls> {
       else
         Text(
           countLabel,
-          style: theme.textTheme.bodyMedium?.copyWith(color: resultColor),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: resultColor,
+            fontWeight: leading ? FontWeight.w700 : FontWeight.w600,
+          ),
         ),
     ];
     final longPressAction = widget.onLongPressMeal == null
@@ -306,7 +310,7 @@ class _MealChoiceControlsState extends ConsumerState<MealChoiceControls> {
                 children: [
                   ExcludeSemantics(
                     child: Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
+                      padding: const EdgeInsets.only(bottom: 2),
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: 24),
                         child: Wrap(
@@ -480,6 +484,10 @@ class _VoteWavePainter extends CustomPainter {
 /// Shared layout keeps voting and read-only menus at the same breakpoints.
 class MealOptionsLayout extends StatelessWidget {
   const MealOptionsLayout({super.key, required this.children});
+
+  /// Narrowest content that shows two menus side by side.
+  static const wideWidth = 540.0;
+
   final List<Widget> children;
 
   @override
@@ -489,7 +497,7 @@ class MealOptionsLayout extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-        if (children.length == 2 && constraints.maxWidth >= 600 * scale) {
+        if (children.length == 2 && constraints.maxWidth >= wideWidth * scale) {
           return Stack(
             children: [
               Row(
@@ -514,11 +522,8 @@ class MealOptionsLayout extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (var i = 0; i < children.length; i++) ...[
-              if (i > 0)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Divider(height: 1, color: palette.cardOutline),
-                ),
+              // Wider than a line gap, so the second menu reads as its own.
+              if (i > 0) const SizedBox(height: 14),
               children[i],
             ],
           ],

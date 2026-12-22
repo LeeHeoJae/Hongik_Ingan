@@ -55,15 +55,12 @@ class HomePanelHeading extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: service == HomeService.attendance ? 32 : 0,
-          ),
+          constraints: const BoxConstraints(minHeight: 32),
           child: Padding(
             padding: EdgeInsets.only(
               right: sharedHeadingSpace ? trailingWidth : 0,
             ),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: Text(
@@ -89,7 +86,6 @@ class HomePanelHeading extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 4),
         Stack(
           children: [
             if (alternateSubtitle != null)
@@ -114,19 +110,7 @@ class HomePanelHeading extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: service.iconBackgroundColor(Theme.of(context)),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(
-            service.icon,
-            color: service.iconColor(Theme.of(context)),
-            size: 20,
-          ),
-        ),
+        HomeServiceIcon(service: service),
         const SizedBox(width: 12),
         Expanded(
           child: sharedHeadingSpace
@@ -138,7 +122,10 @@ class HomePanelHeading extends StatelessWidget {
                       right: 0,
                       child: SizedBox(
                         width: trailingWidth,
-                        child: headingAction,
+                        child: Align(
+                          alignment: Alignment.topRight,
+                          child: headingAction,
+                        ),
                       ),
                     ),
                   ],
@@ -152,7 +139,13 @@ class HomePanelHeading extends StatelessWidget {
             child: IconButton(
               onPressed: onRefresh,
               enableFeedback: false,
-              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              // The icon lines up with the card's edge and the title.
+              alignment: Alignment.centerRight,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 32),
+              style: IconButton.styleFrom(
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
               icon: isRefreshing
                   ? const SizedBox(
                       width: 20,

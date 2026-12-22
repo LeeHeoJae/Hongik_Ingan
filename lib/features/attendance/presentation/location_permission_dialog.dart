@@ -11,43 +11,20 @@ bool needsLocationPermissionRationale(LocationPermission permission) =>
 Future<bool> showLocationPermissionDialog(BuildContext context) async {
   final result = await showAppDialog<bool>(
     context: context,
-    builder: (dialogContext) {
-      final colorScheme = Theme.of(dialogContext).colorScheme;
-      return AlertDialog(
-        key: const ValueKey('location-permission-rationale'),
-        scrollable: true,
-        title: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: colorScheme.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(
-                Icons.location_on_rounded,
-                size: 20,
-                color: colorScheme.primary,
-              ),
-            ),
-            const SizedBox(width: 12),
-            const Expanded(child: Text('출석 확인에 위치가 필요해요')),
-          ],
-        ),
-        content: const Text('출석 제출과 학교까지 거리 확인에만 사용해요.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('나중에'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('계속'),
-          ),
-        ],
-      );
-    },
+    builder: (dialogContext) => AppDialog(
+      key: const ValueKey('location-permission-rationale'),
+      leading: const AppDialogIcon(Icons.location_on_rounded),
+      title: const Text('출석 확인에 위치가 필요해요'),
+      content: const Text('출석 제출과 학교까지 거리 확인에만 사용해요.'),
+      secondaryAction: OutlinedButton(
+        onPressed: () => Navigator.of(dialogContext).pop(false),
+        child: const Text('나중에'),
+      ),
+      action: FilledButton(
+        onPressed: () => Navigator.of(dialogContext).pop(true),
+        child: const Text('계속'),
+      ),
+    ),
   );
   return result ?? false;
 }

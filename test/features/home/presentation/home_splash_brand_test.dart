@@ -6,11 +6,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hongik_ingan/core/presentation/app_motion.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/features/home/presentation/home_splash_messages.dart';
 import 'package:hongik_ingan/features/home/presentation/widgets/home_splash_brand.dart';
 import 'package:hongik_ingan/features/home/presentation/widgets/home_splash_space.dart';
-import 'package:hongik_ingan/features/home/presentation/widgets/home_mobile_header.dart';
 
 import '../../../support/load_app_fonts.dart';
 
@@ -57,7 +57,6 @@ Widget _subject({
                         Align(
                           alignment: Alignment.topLeft,
                           child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Container(
                                 key: const ValueKey('preview-logo'),
@@ -75,12 +74,11 @@ Widget _subject({
                                 ),
                               ),
                               const SizedBox(width: 12),
-                              Expanded(
-                                child: HomeSplashBrand(
-                                  messages: messages,
-                                  hidden: keyboard > 0,
-                                ),
+                              HomeSplashBrand(
+                                messages: messages,
+                                hidden: keyboard > 0,
                               ),
+                              const Spacer(),
                               IconButton(
                                 onPressed: onInfo ?? () {},
                                 constraints: const BoxConstraints(
@@ -149,32 +147,32 @@ Widget _geometrySubject({
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    Positioned.fill(
+                    AnimatedPositioned(
+                      duration: animateLayout
+                          ? AppMotion.layoutDuration
+                          : Duration.zero,
+                      curve: Curves.easeInOutCubic,
+                      top: headerTop,
                       left: 16,
                       right: 16,
-                      child: HomeMobileHeader(
-                        animate: animateLayout,
-                        top: headerTop,
-                        scale: headerScale,
-                        width: width - 32,
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const HomeSplashObstacle(
-                              child: SizedBox(width: 44, height: 44),
+                      child: Row(
+                        children: [
+                          const HomeSplashObstacle(
+                            child: SizedBox(width: 44, height: 44),
+                          ),
+                          const SizedBox(width: 12),
+                          HomeSplashBrand(
+                            titleSize: 27 * headerScale,
+                            messages: const ['공강 만세!'],
+                          ),
+                          const Spacer(),
+                          HomeSplashObstacle(
+                            child: IconButton(
+                              onPressed: () {},
+                              icon: const Icon(Icons.info_outline),
                             ),
-                            const SizedBox(width: 12),
-                            const Expanded(
-                              child: HomeSplashBrand(messages: ['공강 만세!']),
-                            ),
-                            HomeSplashObstacle(
-                              child: IconButton(
-                                onPressed: () {},
-                                icon: const Icon(Icons.info_outline),
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                     if (obstacle != null)
@@ -597,7 +595,7 @@ void main() {
       final logo = tester.getRect(find.byKey(const ValueKey('preview-logo')));
       final brand = tester.getRect(find.byType(HomeSplashBrand));
       expect(title.center.dy, closeTo(logo.center.dy, 0.01));
-      expect(brand.height, 48);
+      expect(brand, tester.getRect(find.text('홍익인간')));
       _expectAnchor(tester);
     }
   });
@@ -628,14 +626,17 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byKey(_text), findsOneWidget);
         final brand = tester.getRect(find.byType(HomeSplashBrand));
-        expect(brand.height, 48);
+        expect(brand, tester.getRect(find.text('홍익인간')));
         _expectAnchor(tester);
         expect(find.text('신속 출결'), findsNothing);
       }
       await tester.pumpWidget(_subject(scale: 1.2, messages: const ['공강 만세!']));
       await tester.pumpAndSettle();
       expect(find.byKey(_text), findsOneWidget);
-      expect(tester.getRect(find.byType(HomeSplashBrand)).height, 48);
+      expect(
+        tester.getRect(find.byType(HomeSplashBrand)),
+        tester.getRect(find.text('홍익인간')),
+      );
     },
   );
   testWidgets('rotated splash overlays headers in both themes and widths', (
@@ -660,7 +661,7 @@ void main() {
         expect(find.byKey(_text), findsOneWidget);
         final brand = tester.getRect(find.byType(HomeSplashBrand));
         _expectAnchor(tester);
-        expect(brand.height, 48);
+        expect(brand, tester.getRect(find.text('홍익인간')));
         expect(find.text('신속 출결'), findsNothing);
         expect(tester.takeException(), isNull);
         const directory = String.fromEnvironment('SPLASH_PREVIEW_DIR');

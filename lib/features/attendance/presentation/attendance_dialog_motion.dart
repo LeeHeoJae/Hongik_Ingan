@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 
@@ -7,9 +9,14 @@ class AttendanceDialogGeometry {
 
   final AnimationController controller;
   double targetInset = 0;
+
+  /// Animated space kept clear below the surface.
   double inset = 0;
   double height = 0;
   bool enabled = true;
+
+  /// Rests above the bottom edge or the keyboard instead of the center.
+  bool nearThumb = false;
   bool hold = false;
   bool frozen = false;
   bool targetNeedsScrollbar = false;
@@ -63,11 +70,11 @@ class _RenderDialogPlacement extends RenderShiftedBox {
     final data = child!.parentData! as BoxParentData;
     // Cancel Dialog's outer padding even near the top edge, so a compact
     // margin change cannot shift a held or animating surface.
-    data.offset = Offset(
-      0,
-      ((size.height - geometry.inset - geometry.height) / 2 - verticalInset)
-          .clamp(-verticalInset, double.infinity),
-    );
+    final spare = size.height - geometry.inset - geometry.height;
+    final top = geometry.nearThumb
+        ? math.max(verticalInset, spare)
+        : math.max(0, spare / 2);
+    data.offset = Offset(0, top - verticalInset);
   }
 }
 
@@ -197,7 +204,9 @@ class _RenderDialogFrame extends RenderBox
     geometry.targetNeedsScrollbar = naturalHeight > maxHeight + 0.5;
     final target = _FrameGeometry(
       naturalHeight.clamp(0.0, maxHeight),
-      geometry.targetInset,
+      geometry.nearThumb
+          ? math.max(56, geometry.targetInset + 12)
+          : geometry.targetInset,
       padding,
       gap,
     );

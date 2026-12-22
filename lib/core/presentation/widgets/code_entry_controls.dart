@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -25,6 +27,19 @@ class CodeEntryField extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final ValueChanged<String> onSubmitted;
 
+  static const verticalPadding = 14.0;
+
+  /// Large digits that stop growing where six of them still fit a phone.
+  static TextStyle textStyle(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).scale(30) / 30;
+    return TextStyle(
+      fontSize: math.min(30, 48 / scale),
+      height: 1.2,
+      letterSpacing: 8,
+      fontWeight: FontWeight.w700,
+    );
+  }
+
   @override
   Widget build(BuildContext context) => TextField(
     key: fieldKey,
@@ -41,15 +56,17 @@ class CodeEntryField extends StatelessWidget {
     maxLength: length,
     textAlign: TextAlign.center,
     scrollPadding: const EdgeInsets.all(12),
-    style: const TextStyle(fontSize: 24, letterSpacing: 8),
+    style: textStyle(context),
     decoration: InputDecoration(
       labelText: label,
       error: error == null ? null : Text(error!),
       floatingLabelBehavior: FloatingLabelBehavior.always,
       counterText: '',
       isDense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      border: const OutlineInputBorder(),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: verticalPadding,
+      ),
     ),
     onChanged: onChanged,
     onSubmitted: onSubmitted,
@@ -100,22 +117,9 @@ class CodeEntryAction extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return ElevatedButton(
-      onPressed: onPressed,
-      style: ElevatedButton.styleFrom(
-        enableFeedback: false,
-        minimumSize: const Size(88, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        elevation: colors.brightness == Brightness.dark ? 0 : 1,
-        shadowColor: colors.brightness == Brightness.dark
-            ? Colors.transparent
-            : Colors.black.withValues(alpha: 0.12),
-        backgroundColor: colors.primary,
-        foregroundColor: colors.onPrimary,
-      ),
-      child: Text(label),
-    );
-  }
+  Widget build(BuildContext context) => ElevatedButton(
+    onPressed: onPressed,
+    style: const ButtonStyle(enableFeedback: false),
+    child: Text(label),
+  );
 }

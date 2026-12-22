@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_segmented_selector.dart';
 import 'package:hongik_ingan/core/presentation/widgets/content_loading_skeleton.dart';
 import 'package:hongik_ingan/core/navigation/modal_navigation.dart';
+import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
 import 'package:hongik_ingan/core/network/school_transport.dart';
@@ -107,7 +108,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(service.courseReads, 1);
       expect(service.detailReads, 2);
-      expect(find.textContaining('출결표 공개 · 지각 1'), findsOneWidget);
+      final course = find.textContaining('출결표 공개 · 지각 1');
+      expect(course, findsOneWidget);
+      final late =
+          (tester.widget<Text>(course).textSpan! as TextSpan).children!.last;
+      expect(late.toPlainText(), '지각 1');
+      expect(
+        late.style!.color,
+        (scenario.dark ? HongikPalette.dark : HongikPalette.light).warning,
+      );
       expect(find.textContaining('결석'), findsNothing);
       expect(find.textContaining('출결표 비공개'), findsOneWidget);
       await _capture(tester, boundary, '${scenario.name}-courses');

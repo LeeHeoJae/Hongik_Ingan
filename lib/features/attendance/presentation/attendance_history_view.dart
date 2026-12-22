@@ -6,6 +6,7 @@ import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_history_provider.dart';
 import 'package:hongik_ingan/features/attendance/domain/attendance_request_record.dart';
+import 'package:hongik_ingan/features/attendance/domain/attendance_submission_result.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
 
 import '../domain/attendance_overview.dart';
@@ -261,7 +262,11 @@ class _HistoryRecord extends StatelessWidget {
             Text(
               record.message,
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurface,
+                color: switch (record.outcome) {
+                  AttendanceOutcome.success => palette.success,
+                  AttendanceOutcome.failure => theme.colorScheme.error,
+                  AttendanceOutcome.unknown => theme.colorScheme.onSurface,
+                },
                 fontWeight: FontWeight.w600,
                 height: 1.5,
               ),

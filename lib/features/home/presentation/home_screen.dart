@@ -6,9 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hongik_ingan/core/app_info.dart';
-import 'package:hongik_ingan/core/logging/logger.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
-import 'package:hongik_ingan/core/theme/color.dart';
+import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_history_provider.dart';
 import 'package:hongik_ingan/features/attendance/presentation/location_status.dart';
@@ -29,9 +28,6 @@ import 'home_attendance_presentation.dart';
 import 'widgets/home_attendance_panel.dart';
 import 'widgets/home_login_panel.dart';
 import 'widgets/security_code_dialog.dart';
-import 'home_splash_messages.dart';
-import 'widgets/home_splash_brand.dart';
-import 'widgets/home_splash_space.dart';
 import 'widgets/student_dashboard.dart';
 import 'widgets/home_campus_summary.dart';
 import 'widgets/home_seat_panel.dart';
@@ -54,18 +50,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   bool _versionDialogOpen = false;
   bool _securityCodeDialogOpen = false;
   bool _initializingSession = true;
-  int _splashMessageRevision = 0;
   String? _loginError;
   HomeService _primaryService = HomeService.attendance;
   final _attendanceHold = HomeAttendancePresentationHold();
   Timer? _campusServicesPrefetchTimer;
+  late final _seatReminderScheduler = ref.read(seatReminderSchedulerProvider);
 
   @override
   void initState() {
     super.initState();
     AppHaptics.instance.setActive(true);
     WidgetsBinding.instance.addObserver(this);
-    ref.read(seatReminderSchedulerProvider).setOpenMySeatHandler(() {
+    _seatReminderScheduler.setOpenMySeatHandler(() {
       if (mounted) {
         ref.read(openMySeatRequestProvider.notifier).request();
       }
@@ -186,7 +182,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void dispose() {
     AppHaptics.instance.setActive(false);
     WidgetsBinding.instance.removeObserver(this);
-    ref.read(seatReminderSchedulerProvider).setOpenMySeatHandler(null);
+    _seatReminderScheduler.setOpenMySeatHandler(null);
     _campusServicesPrefetchTimer?.cancel();
     _idController.dispose();
     _pwController.dispose();
@@ -362,6 +358,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         history: history,
       ),
     );
+    // Android only, and only once there is an account to show.
+    final studentCard = isStudentCardSupported && home.isLoggedIn
+        ? _buildStudentCardButton(context, home.isLoading)
+        : null;
     return HomeInstallHost(
       onShowVersionInfo: _showVersionInfo,
       builder: (context, showAppInfo, installOverlay) => HomePageLayout(
@@ -370,11 +370,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         attendanceLayoutKey: attendanceLayoutKey,
         primaryService: _primaryService,
         onPrimaryChanged: _onPrimaryChanged,
-        header: _buildHeader(Theme.of(context).colorScheme, showAppInfo),
-        footer: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [const LocationTracker(), _buildStudentCardFooter()],
-        ),
+        onShowAppInfo: showAppInfo,
+        studentCard: studentCard,
         installOverlay: installOverlay,
         detailBuilder:
             (
@@ -389,152 +386,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               presentation,
               animateLayout,
               onContentSizeChanged,
+              studentCard,
             ),
       ),
     );
   }
 
-  Widget _buildHeader(ColorScheme colorScheme, VoidCallback showAppInfo) {
-    return Stack(
-      key: const ValueKey('home-page-header'),
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(top: 0, right: 0, child: _buildInfoButton(showAppInfo)),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            HomeSplashObstacle(
-              child: Semantics(
-                label: '홍익인간 앱 로고',
-                hint: '누르면 스플래시 문구를 바꾸고, 길게 누르면 문제 해결용 로그를 공유합니다',
-                image: true,
-                button: true,
-                child: Material(
-                  color: colorScheme.brightness == Brightness.light
-                      ? AppColor.hkMidnightBlue
-                      : colorScheme.primary,
-                  borderRadius: BorderRadius.circular(12),
-                  child: InkWell(
-                    onTap: () => setState(() => _splashMessageRevision++),
-                    onLongPress: shareLogFile,
-                    borderRadius: BorderRadius.circular(12),
-                    child: SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: Padding(
-                        padding: const EdgeInsets.all(3),
-                        child: Image.asset(
-                          'assets/images/icon_foreground.png',
-                          excludeFromSemantics: true,
-                        ),
-                      ),
-                    ),
-                  ),
+  Widget _buildStudentCardButton(BuildContext context, bool isBusy) =>
+      FilledButton.icon(
+        key: const ValueKey('student-card-button'),
+        style: tonalButtonStyle(context),
+        onPressed: isBusy
+            ? null
+            : () => unawaited(
+                showStudentCardModal(
+                  context,
+                  ref.read(homeControllerProvider).userId ?? _idController.text,
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Builder(
-                builder: (context) => HomeSplashBrand(
-                  messages: ref.watch(homeSplashMessagesProvider),
-                  messageRevision: _splashMessageRevision,
-                  hidden: MediaQuery.viewInsetsOf(context).bottom > 0,
-                ),
-              ),
-            ),
-            const SizedBox(width: 48, height: 48),
-          ],
-        ),
-      ],
-    );
-  }
-
-  // Paint below the splash; its IgnorePointer keeps this target clickable.
-  Widget _buildInfoButton(VoidCallback showAppInfo) => SizedBox(
-    width: 48,
-    height: 48,
-    child: IconButton(
-      tooltip: '앱 정보 및 문제 해결',
-      onPressed: showAppInfo,
-      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-      // 새 버전이 있으면 앱 정보에서 확인하도록 점을 붙인다.
-      icon: Consumer(
-        builder: (context, ref, child) {
-          final hasUpdate =
-              !kIsWeb &&
-              ref.watch(
-                homeControllerProvider.select(
-                  (state) =>
-                      state.updateCheck.status == UpdateCheckStatus.available,
-                ),
-              );
-          return Badge(
-            key: const ValueKey('app-info-update-badge'),
-            isLabelVisible: hasUpdate,
-            smallSize: 8,
-            backgroundColor: Theme.of(context)
-                .extension<HongikPalette>()
-                ?.success,
-            child: Icon(
-              Icons.info_outline_rounded,
-              semanticLabel: hasUpdate ? '업데이트 가능' : null,
-            ),
-          );
-        },
-      ),
-    ),
-  );
-
-  Widget _buildStudentCardFooter() {
-    if (!isStudentCardSupported) return const SizedBox.shrink();
-    return Consumer(
-      builder: (context, ref, child) {
-        final (isLoggedIn, userId, isBusy) = ref.watch(
-          homeControllerProvider.select(
-            (state) => (state.isLoggedIn, state.userId, state.isLoading),
-          ),
-        );
-        final colorScheme = Theme.of(context).colorScheme;
-        final palette =
-            Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
-        // 로그인할 때 화면이 밀리지 않도록 로그아웃 상태에서도 자리를 유지한다.
-        return Visibility(
-          visible: isLoggedIn,
-          maintainSize: true,
-          maintainAnimation: true,
-          maintainState: true,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 18),
-            child: Center(
-              child: TextButton.icon(
-                key: const ValueKey('student-card-button'),
-                onPressed: isBusy
-                    ? null
-                    : () => unawaited(
-                        showStudentCardModal(
-                          context,
-                          userId ?? _idController.text,
-                        ),
-                      ),
-                style: TextButton.styleFrom(
-                  foregroundColor: colorScheme.onSurface,
-                  backgroundColor: palette.cardSurfaceMuted,
-                  minimumSize: const Size(44, 44),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  visualDensity: VisualDensity.standard,
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  shape: const StadiumBorder(),
-                ),
-                icon: const Icon(Icons.qr_code_2_rounded, size: 20),
-                label: const Text('학생증 QR'),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
+        icon: const Icon(Icons.qr_code_2_rounded, size: 22),
+        label: const Text('학생증 QR'),
+      );
 
   Widget _buildServiceDetail(
     HomeService service,
@@ -542,6 +414,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     HomeAttendancePresentation presentation,
     bool animateLayout,
     VoidCallback onContentSizeChanged,
+    Widget? studentCard,
   ) => switch (service) {
     HomeService.attendance => HomeAttendancePanel(
       presentation: presentation,
@@ -549,6 +422,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       animateLayout: animateLayout,
       onInteractionChanged: _onAttendanceInteractionChanged,
       onContentSizeChanged: onContentSizeChanged,
+      studentCard: studentCard,
       sessionContentBuilder: _buildSessionContent,
       loginStatus: HomeLoginStatus(
         error: _loginError,

@@ -35,94 +35,68 @@ class HomeAttendanceCardScope extends InheritedWidget {
   const HomeAttendanceCardScope({
     super.key,
     required this.height,
-    required this.availableHeight,
     required super.child,
   });
 
   final double height;
-  final double availableHeight;
 
   static double? heightOf(BuildContext context) => context
       .dependOnInheritedWidgetOfExactType<HomeAttendanceCardScope>()
       ?.height;
 
-  static double? availableHeightOf(BuildContext context) => context
-      .dependOnInheritedWidgetOfExactType<HomeAttendanceCardScope>()
-      ?.availableHeight;
-
   @override
   bool updateShouldNotify(HomeAttendanceCardScope oldWidget) =>
-      height != oldWidget.height ||
-      availableHeight != oldWidget.availableHeight;
+      height != oldWidget.height;
 }
 
+/// Puts the action below the content, or beside it on a wide enough card.
 class HomeAttendanceActionLayout extends StatelessWidget {
   const HomeAttendanceActionLayout({
     super.key,
     required this.content,
     required this.action,
+    this.footer,
   });
 
   final Widget content;
   final Widget action;
 
+  /// Full-width content between a stacked action and [content].
+  final Widget? footer;
+
+  static const _actionWidth = 184.0;
+
+  /// Follows the card, not the screen, so tablets in portrait use it too.
+  static bool usesSideAction(BuildContext context, double width) =>
+      MediaQuery.sizeOf(context).width >= 600 &&
+      width >= 480 &&
+      MediaQuery.textScalerOf(context).scale(14) <= 19;
+
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide =
-            MediaQuery.sizeOf(context).width >= 960 &&
-            constraints.maxWidth >= 480 &&
-            MediaQuery.textScalerOf(context).scale(14) <= 19;
-        if (!wide) {
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              content,
-              SizedBox(
-                height: HomeAttendanceDensityScope.bodyOf(context).contentGap,
-              ),
-              action,
-            ],
-          );
-        }
-        final bodyTop = HomeAttendanceActionScope.bodyTopOf(context);
-        final cardHeight = HomeAttendanceCardScope.heightOf(context);
-        final availableHeight = HomeAttendanceCardScope.availableHeightOf(
-          context,
-        );
-        final minimumHeight = availableHeight == null
-            ? 280.0
-            : (availableHeight -
-                      bodyTop -
-                      HomeAttendanceActionScope.bottomPaddingOf(context))
-                  .clamp(0.0, 280.0);
-        const actionWidth = 160.0;
-        const actionGap = 24.0;
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(right: actionWidth + actionGap),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: minimumHeight),
-                child: Align(alignment: Alignment.centerLeft, child: content),
-              ),
-            ),
-            Positioned(
-              top: -bodyTop,
-              height: cardHeight,
-              bottom: cardHeight == null ? 0 : null,
-              right: 0,
-              width: actionWidth,
-              child: Center(
-                child: SizedBox(width: actionWidth, height: 44, child: action),
-              ),
-            ),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final beside = usesSideAction(context, constraints.maxWidth);
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (beside)
+            Row(
+              children: [
+                Expanded(child: content),
+                const SizedBox(width: 20),
+                SizedBox(width: _actionWidth, child: action),
+              ],
+            )
+          else
+            content,
+          ?footer,
+          if (!beside) ...[
+            SizedBox(height: HomeAttendanceDensityScope.of(context).contentGap),
+            action,
           ],
-        );
-      },
-    );
-  }
+        ],
+      );
+    },
+  );
 }

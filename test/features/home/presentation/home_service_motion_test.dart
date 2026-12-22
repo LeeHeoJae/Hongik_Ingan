@@ -19,7 +19,6 @@ void main() {
     bool mobile = false,
     double attendanceHeight = 220,
     bool hold = false,
-    bool balance = false,
     double viewportHeight = 720,
   }) => ProviderScope(
     child: MaterialApp(
@@ -27,11 +26,13 @@ void main() {
       home: Scaffold(
         body: SingleChildScrollView(
           child: HomeServiceWorkspace(
-            availableHeight: 900,
+            headerBuilder: (metrics) => SizedBox(
+              key: const ValueKey('home-page-header'),
+              height: metrics.height,
+            ),
             viewportHeight: viewportHeight,
             holdLayout: hold,
-            balanceMobileAttendance: balance,
-            adaptiveMobileLayout: mobile,
+            mobile: mobile,
             detailBuilder: (service, _) {
               if (service != HomeService.attendance) {
                 return const SizedBox(height: 260);
@@ -89,10 +90,9 @@ void main() {
       final card = find.byKey(const ValueKey('home-service-attendance'));
       final body = find.byKey(const ValueKey('motion-attendance-body'));
       final before = tester.getRect(card);
-      await tester.pumpWidget(subject(mobile: true, hold: true, balance: true));
+      await tester.pumpWidget(subject(mobile: true, hold: true));
       await tester.pumpAndSettle();
       expect(tester.getRect(card), before);
-      expect(HomeAttendanceDensityScope.extraSpaceOf(tester.element(body)), 0);
       await tester.pumpWidget(
         subject(mobile: true, hold: true, viewportHeight: 200),
       );
@@ -108,15 +108,11 @@ void main() {
         HomeAttendanceDensityScope.of(tester.element(body)),
         HomeAttendanceDensity.tight,
       );
-      await tester.pumpWidget(subject(mobile: true, balance: true));
+      await tester.pumpWidget(subject(mobile: true));
       await tester.pumpAndSettle();
       expect(
         HomeAttendanceDensityScope.of(tester.element(body)),
         HomeAttendanceDensity.regular,
-      );
-      expect(
-        HomeAttendanceDensityScope.extraSpaceOf(tester.element(body)),
-        greaterThan(0),
       );
       expect(tester.takeException(), isNull);
     },
@@ -146,6 +142,8 @@ void main() {
       await tester.pumpWidget(subject(mobile: mobile));
       await tester.pumpAndSettle();
 
+      double? anchor;
+      double? fullWidth;
       void expectAligned() {
         if (opacity(tester, HomeService.attendance) == 0) return;
         final card = tester.getRect(
@@ -154,10 +152,17 @@ void main() {
         final action = tester.getRect(
           find.byKey(const ValueKey('motion-attendance-action')),
         );
-        expect(
-          mobile ? action.bottom : action.center.dy,
-          closeTo(mobile ? card.bottom : card.center.dy, 0.1),
-        );
+        // Anchored to the card's bottom on phones and to its scaled top elsewhere.
+        anchor ??= action.top - card.top;
+        fullWidth ??= card.width;
+        if (mobile) {
+          expect(action.bottom, closeTo(card.bottom, 0.1));
+        } else {
+          expect(
+            action.top - card.top,
+            closeTo(anchor! * card.width / fullWidth!, 0.1),
+          );
+        }
         expect(action.left, greaterThanOrEqualTo(card.left));
         expect(action.right, lessThanOrEqualTo(card.right + 0.1));
         if (mobile) {

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hongik_ingan/core/presentation/widgets/content_loading_skeleton.dart';
 import 'package:hongik_ingan/core/presentation/widgets/content_state_message.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
+import 'package:hongik_ingan/core/theme/theme.dart';
 
 void main() {
   testWidgets('compact loading hides actions and exposes a live status', (
@@ -22,7 +23,7 @@ void main() {
       ),
     );
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.byType(OutlinedButton), findsNothing);
+    expect(find.byType(FilledButton), findsNothing);
     final status = tester
         .widgetList<Semantics>(find.byType(Semantics))
         .singleWhere(
@@ -54,11 +55,46 @@ void main() {
       HongikPalette.light.brandRed,
     );
     expect(
-      tester.getSize(find.byType(OutlinedButton)).height,
+      tester.getSize(find.byType(FilledButton)).height,
       greaterThanOrEqualTo(44),
     );
     await tester.tap(find.text('Retry'));
     expect(retries, 1);
+  });
+
+  testWidgets('채운 버튼은 오류의 다시 시도에만 쓴다', (tester) async {
+    Future<Color?> background(ContentStateTone tone) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: themeData,
+          home: Scaffold(
+            body: CompactContentStateMessage(
+              icon: Icons.no_food_rounded,
+              title: '등록된 메뉴가 없어요',
+              message: '',
+              tone: tone,
+              actionLabel: '새로고침',
+              onAction: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return tester
+          .widget<Material>(
+            find.descendant(
+              of: find.byType(FilledButton),
+              matching: find.byType(Material),
+            ),
+          )
+          .color;
+    }
+
+    expect(
+      await background(ContentStateTone.error),
+      themeData.colorScheme.primary,
+    );
+    expect(await background(ContentStateTone.neutral), AppColor.hkTonalSurface);
   });
 
   testWidgets('오류 상태는 오류 색상과 해결 행동을 명확히 표시한다', (tester) async {
@@ -78,7 +114,7 @@ void main() {
     );
 
     final icon = tester.widget<Icon>(find.byIcon(Icons.wifi_off_rounded));
-    final buttonSize = tester.getSize(find.byType(OutlinedButton));
+    final buttonSize = tester.getSize(find.byType(FilledButton));
     expect(icon.color, HongikPalette.light.brandRed);
     expect(buttonSize.height, greaterThanOrEqualTo(48));
     final semanticsLabels = tester

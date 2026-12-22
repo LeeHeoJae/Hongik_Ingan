@@ -45,6 +45,7 @@ flutter:
   assets:
     - assets/images/icon_foreground.png
     - assets/fonts/Pretendard-LICENSE.txt
+    - assets/fonts/DoHyeon-LICENSE.txt
   fonts:
     - family: Pretendard
       fonts:
@@ -58,6 +59,10 @@ flutter:
           weight: 700
         - asset: assets/fonts/Pretendard-ExtraBold.otf
           weight: 800
+    # Only the four glyphs of the 홍익인간 wordmark, on every platform.
+    - family: DoHyeon
+      fonts:
+        - asset: assets/fonts/DoHyeon-Wordmark.ttf
 
 flutter_launcher_icons:
   android: "launcher_icon"

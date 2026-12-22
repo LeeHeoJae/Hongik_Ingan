@@ -92,8 +92,6 @@ class _SecurityCodeDialogState extends ConsumerState<SecurityCodeDialog> {
       canPop: !busy,
       child: AlertDialog(
         constraints: const BoxConstraints(maxWidth: 360),
-        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         titlePadding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
         actionsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 16),

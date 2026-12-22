@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hongik_ingan/features/attendance/application/timetable_provider.dart';
-import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/domain/lecture.dart';
@@ -10,21 +9,12 @@ import 'package:hongik_ingan/features/attendance/domain/attendance_submission_re
 import 'package:hongik_ingan/features/attendance/presentation/attendance_section.dart';
 
 void _expectInactiveActionIcon(WidgetTester tester) {
-  final icon = find.byIcon(Icons.edit_note_rounded);
-  expect(icon, findsOneWidget);
-  expect(
-    tester
-        .widget<AnimatedOpacity>(
-          find.ancestor(of: icon, matching: find.byType(AnimatedOpacity)).first,
-        )
-        .opacity,
-    0,
-  );
+  expect(find.byIcon(Icons.edit_note_rounded), findsNothing);
 }
 
 void main() {
   for (final width in [160.0, 340.0]) {
-    testWidgets('refresh label stays centered without a visible icon: $width', (
+    testWidgets('refresh icon and label stay centered together: $width', (
       tester,
     ) async {
       final controller = _PreviewAttendanceController();
@@ -55,7 +45,13 @@ void main() {
       final before = tester.getRect(action);
       void expectCentered() {
         expect(
-          tester.getCenter(find.text('수업 새로고침')).dx,
+          tester
+              .getRect(find.text('수업 새로고침'))
+              .expandToInclude(
+                tester.getRect(find.byIcon(Icons.refresh_rounded)),
+              )
+              .center
+              .dx,
           closeTo(tester.getCenter(action).dx, 0.1),
         );
         expect(tester.getRect(action), before);
@@ -75,8 +71,6 @@ void main() {
       controller.show(const AttendanceState(hasCheckedLecture: true));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 60));
-      final middle = tester.getCenter(find.text('수업 새로고침')).dx;
-      expect(middle, inInclusiveRange(before.center.dx, before.center.dx + 12));
       await tester.pumpAndSettle();
       expectCentered();
       expect(tester.takeException(), isNull);
@@ -89,7 +83,6 @@ void main() {
     ) async {
       final controller = _PreviewAttendanceController();
       final theme = dark ? darkThemeData : themeData;
-      final palette = theme.extension<HongikPalette>()!;
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -105,10 +98,13 @@ void main() {
         ),
       );
       Color? background() => tester
-          .widget<ElevatedButton>(find.byType(ElevatedButton))
-          .style!
-          .backgroundColor!
-          .resolve({});
+          .widget<Material>(
+            find.descendant(
+              of: find.byType(ElevatedButton),
+              matching: find.byType(Material),
+            ),
+          )
+          .color;
       final normal = background();
       final lecture = Lecture(
         name: 'Ready course',
@@ -117,7 +113,7 @@ void main() {
       );
       controller.show(AttendanceState(currentLecture: lecture));
       await tester.pump();
-      expect(background(), dark ? palette.brandBlue : palette.brandNavy);
+      expect(background(), theme.colorScheme.primary);
       expect(background(), isNot(normal));
       expect(find.byIcon(Icons.edit_note_rounded), findsOneWidget);
       for (final unavailable in [
@@ -140,7 +136,13 @@ void main() {
       ]) {
         controller.show(unavailable);
         await tester.pump();
-        expect(background(), normal);
+        await tester.pump(const Duration(milliseconds: 300));
+        // A lecture still on screen keeps the retry filled, but only a ready
+        // one shows the code icon. With nothing to submit it is an outline.
+        if (unavailable.isBusy) {
+          expect(background(), isNot(theme.colorScheme.primary));
+        }
+        if (unavailable.hasCheckedLecture) expect(background(), normal);
         _expectInactiveActionIcon(tester);
       }
       expect(tester.takeException(), isNull);

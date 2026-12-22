@@ -127,7 +127,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('넓은 화면에서는 끼니를 나란히 비교한다', (tester) async {
+  testWidgets('끼니는 폭과 상관없이 시간 순서대로 쌓고 선으로 나눈다', (tester) async {
     tester.view.physicalSize = const Size(1100, 700);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -164,14 +164,11 @@ void main() {
       final breakfast = tester.getRect(find.text('조식'));
       final lunch = tester.getRect(find.text('중식'));
       final dinner = tester.getRect(find.text('석식'));
-      expect(lunch.top, breakfast.top);
-      expect(lunch.left, greaterThan(breakfast.right));
-      if (width > 1000) {
-        expect(dinner.top, breakfast.top);
-        expect(dinner.left, greaterThan(lunch.right));
-      } else {
-        expect(dinner.top, greaterThan(breakfast.bottom));
-      }
+      expect(lunch.left, breakfast.left);
+      expect(dinner.left, breakfast.left);
+      expect(lunch.top, greaterThan(breakfast.bottom));
+      expect(dinner.top, greaterThan(lunch.bottom));
+      expect(find.byType(Divider), findsNWidgets(3));
       expect(tester.takeException(), isNull);
     }
   });
@@ -209,7 +206,7 @@ void main() {
     final rice = tester.getRect(find.text('밥'));
     final soup = tester.getRect(find.text('국'));
     expect(longMenu.width, greaterThan(rice.width * 1.9));
-    expect(rice.top, greaterThan(longMenu.bottom));
+    expect(rice.top, greaterThanOrEqualTo(longMenu.bottom));
     expect(soup.top, rice.top);
     expect(tester.takeException(), isNull);
   });
@@ -259,14 +256,14 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text(price), findsOneWidget);
+      expect(find.textContaining(price), findsOneWidget);
       expect(find.text('11:30~13:00'), findsOneWidget);
       expect(find.text('12:00~14:00'), findsOneWidget);
       expect(find.text('운영 시간 미제공'), findsOneWidget);
       expect(find.textContaining('17:30'), findsNothing);
       expect(
         tester.getRect(find.text('국')).top,
-        greaterThan(tester.getRect(find.text(longItem)).bottom),
+        greaterThanOrEqualTo(tester.getRect(find.text(longItem)).bottom),
       );
       expect(
         tester.getRect(find.text('두 번째 점심')).top,

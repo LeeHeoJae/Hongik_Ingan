@@ -1,3 +1,5 @@
+import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
+import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -48,9 +50,8 @@ class UpdateDialog extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final horizontalInset = constraints.maxWidth < 360 ? 16.0 : 40.0;
         final stackedVersions =
-            constraints.maxWidth - horizontalInset * 2 - 80 < 240 ||
+            constraints.maxWidth - 96 < 240 ||
             MediaQuery.textScalerOf(context).scale(14) > 20;
         final current = _VersionLabel(
           label: '현재',
@@ -63,115 +64,94 @@ class UpdateDialog extends StatelessWidget {
                 version: info.latestVersion,
                 highlighted: true,
               );
-        return AlertDialog(
-          insetPadding: EdgeInsets.symmetric(
-            horizontal: horizontalInset,
-            vertical: 24,
-          ),
-          title: Row(
+        return AppDialog(
+          leading: AppDialogIcon(icon),
+          title: Text(title),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(12),
+              Text(
+                description,
+                style: TextStyle(
+                  color: colorScheme.onSurfaceVariant,
+                  height: 1.5,
                 ),
-                child: Icon(icon, color: colorScheme.primary, size: 22),
               ),
-              const SizedBox(width: 12),
-              Expanded(child: Text(title)),
-            ],
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+              if (checking) ...[
+                const SizedBox(height: 12),
+                const LinearProgressIndicator(semanticsLabel: '업데이트 확인 중'),
+              ],
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: latest == null
+                    ? current
+                    : stackedVersions
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [current, const SizedBox(height: 12), latest],
+                      )
+                    : Row(
+                        children: [
+                          Expanded(child: current),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Icon(
+                              Icons.arrow_forward_rounded,
+                              color: colorScheme.onSurfaceVariant,
+                              size: 18,
+                            ),
+                          ),
+                          Expanded(child: latest),
+                        ],
+                      ),
+              ),
+              if (info != null) ...[
+                const SizedBox(height: 16),
                 Text(
-                  description,
+                  '업데이트 내역',
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  releaseNotes.isEmpty ? '업데이트 내역이 제공되지 않았어요.' : releaseNotes,
                   style: TextStyle(
                     color: colorScheme.onSurfaceVariant,
                     height: 1.5,
                   ),
                 ),
-                if (checking) ...[
-                  const SizedBox(height: 12),
-                  const LinearProgressIndicator(semanticsLabel: '업데이트 확인 중'),
-                ],
-                const SizedBox(height: 20),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: latest == null
-                      ? current
-                      : stackedVersions
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            current,
-                            const SizedBox(height: 12),
-                            latest,
-                          ],
-                        )
-                      : Row(
-                          children: [
-                            Expanded(child: current),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                              ),
-                              child: Icon(
-                                Icons.arrow_forward_rounded,
-                                color: colorScheme.onSurfaceVariant,
-                                size: 18,
-                              ),
-                            ),
-                            Expanded(child: latest),
-                          ],
-                        ),
-                ),
-                if (info != null) ...[
-                  const SizedBox(height: 20),
-                  Text(
-                    '업데이트 내역',
-                    style: Theme.of(context).textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    releaseNotes.isEmpty ? '업데이트 내역이 제공되지 않았어요.' : releaseNotes,
-                    style: TextStyle(
-                      color: colorScheme.onSurfaceVariant,
-                      height: 1.5,
-                    ),
-                  ),
-                ],
               ],
-            ),
+            ],
           ),
-          actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(info != null ? '나중에' : '닫기'),
-            ),
-            if (result.status == UpdateCheckStatus.failed)
-              FilledButton(onPressed: onRetry, child: const Text('다시 확인')),
-            if (info != null)
-              FilledButton.icon(
-                onPressed: () => launchUpdateUrl(info.updateUrl),
-                icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                label: const Text('업데이트하기'),
-              ),
-          ],
+          secondaryAction:
+              info == null && result.status != UpdateCheckStatus.failed
+              ? null
+              : OutlinedButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(info != null ? '나중에' : '닫기'),
+                ),
+          action: info != null
+              ? FilledButton(
+                  onPressed: () => launchUpdateUrl(info.updateUrl),
+                  child: const Text('업데이트하기'),
+                )
+              : result.status == UpdateCheckStatus.failed
+              ? FilledButton(onPressed: onRetry, child: const Text('다시 확인'))
+              : FilledButton(
+                  style: tonalButtonStyle(context),
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('닫기'),
+                ),
         );
       },
     );

@@ -443,7 +443,7 @@ void main() {
       expect(tester.getSize(info).height, scale == 1 ? 32 : greaterThan(32));
       await tester.tap(info);
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(Dialog), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
@@ -491,12 +491,12 @@ void main() {
       await tester.pumpWidget(buildSubject(reducedMotion: true));
       await tester.tap(find.text('로그인 정보 처리 안내'));
       await tester.pump();
-      final route = ModalRoute.of(tester.element(find.byType(AlertDialog)))!;
+      final route = ModalRoute.of(tester.element(find.byType(Dialog)))!;
       expect(route.animation!.value, 1);
       route.navigator!.pop();
       await tester.pump();
       await tester.pump();
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(Dialog), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -513,13 +513,10 @@ void main() {
     await tester.tap(find.text('로그인 정보 처리 안내'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(Dialog), findsOneWidget);
     final dialogSurface = tester.getSize(
       find
-          .descendant(
-            of: find.byType(AlertDialog),
-            matching: find.byType(Material),
-          )
+          .descendant(of: find.byType(Dialog), matching: find.byType(Material))
           .first,
     );
     expect(dialogSurface.width, lessThanOrEqualTo(440));

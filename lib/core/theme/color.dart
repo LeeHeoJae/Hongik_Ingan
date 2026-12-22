@@ -40,6 +40,8 @@ final class AppColor {
   static const hkSeatSurface = Color(0xFFE0F1EC);
   static const hkMenuSurface = Color(0xFFFFEED8);
   static const hkAccentSurface = Color(0xFFEAF2FF);
+  static const hkTonalSurface = Color(0xFFDCE9FE);
+  static const hkOnTonal = Color(0xFF124AA6);
   static const hkCanvas = Color(0xFFF2F4F6);
 
   // Dark theme neutrals

@@ -32,45 +32,27 @@ class HomeAttendancePresentation {
       attendance.submissionResult == null &&
       (attendance.currentLecture == null || attendance.error != null);
 
-  bool get balanceSummary =>
-      isLoggedIn && showHistory && (history?.asData?.value.isNotEmpty ?? false);
-
   // Count only gaps rendered by HomeAttendancePanel in this presentation.
   double heightReduction(HomeAttendanceDensity density) {
-    var sectionGaps = recovering && !isLoggedIn ? 0 : 1;
+    var sectionGaps = 0;
     var contentGaps = 1; // Gap before the primary action.
     var itemGaps = 0;
     if (isLoggedIn) {
-      final hasDisplayLecture = attendance.hasDisplayLecture;
-      if (hasDisplayLecture) {
-        contentGaps++; // Lecture information to status.
-        itemGaps++; // Lecture name to time.
-      }
+      sectionGaps++; // Account divider to status.
+      if (attendance.hasDisplayLecture) itemGaps++; // Lecture name to time.
       if (showHistory) {
-        sectionGaps++;
-        contentGaps++; // Divider to recent requests.
-        itemGaps++; // Recent requests heading to body.
-        contentGaps +=
-            history?.when(
-              data: (value) => value.length > 1 ? 1 : 0,
-              loading: () => 0,
-              error: (_, _) => 0,
-            ) ??
-            0;
+        sectionGaps++; // Status to recent requests.
+        if ((history?.asData?.value.length ?? 0) > 1) contentGaps++;
       }
     } else if (!recovering) {
-      contentGaps += 2; // Status to form, password to login options.
+      contentGaps += 2; // Status to ID to password.
+      itemGaps++; // Password to login options.
     }
+    const regular = HomeAttendanceDensity.regular;
     return density.heightReduction +
-        (isLoggedIn
-            ? HomeAttendanceDensity.regular.sessionDividerGap -
-                  density.sessionDividerGap
-            : 0) +
-        sectionGaps *
-            (HomeAttendanceDensity.regular.sectionGap - density.sectionGap) +
-        contentGaps *
-            (HomeAttendanceDensity.regular.contentGap - density.contentGap) +
-        itemGaps * (HomeAttendanceDensity.regular.itemGap - density.itemGap);
+        sectionGaps * (regular.sectionGap - density.sectionGap) +
+        contentGaps * (regular.contentGap - density.contentGap) +
+        itemGaps * (regular.itemGap - density.itemGap);
   }
 }
 

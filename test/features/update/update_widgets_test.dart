@@ -61,11 +61,11 @@ void main() {
             ),
           );
           await tester.pump(const Duration(milliseconds: 300));
-          expect(find.byType(AlertDialog), findsOneWidget);
+          expect(find.byType(Dialog), findsOneWidget);
           final dialogSurface = tester.getSize(
             find
                 .descendant(
-                  of: find.byType(AlertDialog),
+                  of: find.byType(Dialog),
                   matching: find.byType(Material),
                 )
                 .first,

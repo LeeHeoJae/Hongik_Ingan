@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/attendance/domain/attendance_submission_result.dart';
 
 /// 출결 결과 다이얼로그
@@ -17,9 +18,16 @@ class AttendanceResultDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final resultColor = result.isError
+    final palette =
+        Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
+    final success = result.isConfirmedAttendance;
+    final resultColor = success
+        ? palette.success
+        : result.isError
         ? colorScheme.error
         : colorScheme.onSurfaceVariant;
+    // Says for certain that the attendance was or was not recorded.
+    final decided = result.outcome != AttendanceOutcome.unknown;
     const title = '출결 안내';
 
     final resultIcon = Container(
@@ -43,17 +51,32 @@ class AttendanceResultDialog extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 16),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: decided
+                ? CrossAxisAlignment.center
+                : CrossAxisAlignment.start,
             children: [
               Icon(
-                result.isError
+                success
+                    ? Icons.check_circle_rounded
+                    : result.isError
                     ? Icons.error_outline_rounded
                     : Icons.info_outline_rounded,
                 color: resultColor,
-                size: 24,
+                size: decided ? 32 : 24,
               ),
               const SizedBox(width: 12),
-              Expanded(child: Text(result.message)),
+              Expanded(
+                child: Text(
+                  result.message,
+                  style: TextStyle(
+                    color: success || result.isError
+                        ? resultColor
+                        : colorScheme.onSurface,
+                    fontSize: 17,
+                    fontWeight: decided ? FontWeight.w700 : FontWeight.w600,
+                  ),
+                ),
+              ),
             ],
           ),
         ),

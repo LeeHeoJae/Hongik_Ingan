@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
+import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
 
 import '../../seat/application/seat_assignment_provider.dart';
@@ -77,7 +78,6 @@ Future<void> showStudentCardModal(BuildContext context, String userId) async {
           : null,
       isScrollControlled: true,
       useSafeArea: true,
-      showDragHandle: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -89,7 +89,6 @@ Future<void> showStudentCardModal(BuildContext context, String userId) async {
       builder: (_) => AlertDialog(
         constraints: const BoxConstraints(maxWidth: 380),
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         contentPadding: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         content: SizedBox(width: 380, child: content),
@@ -318,23 +317,20 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
     });
 
     final theme = Theme.of(context);
-    final horizontalPadding = widget.sheetPresentation ? 20.0 : 24.0;
-    final bottomPadding = widget.sheetPresentation ? 20.0 : 20.0;
-    final topPadding = widget.sheetPresentation ? 4.0 : 20.0;
-
     return SingleChildScrollView(
+      // The sheet's buttons stay clear of the edge, within a thumb's reach.
       padding: EdgeInsets.fromLTRB(
-        horizontalPadding,
-        topPadding,
-        horizontalPadding,
-        bottomPadding,
+        16,
+        16,
+        16,
+        widget.sheetPresentation ? 40 : 16,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildHeader(theme),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           switch (_accepted) {
             null => const SizedBox(
               height: 220,
@@ -349,28 +345,15 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
   }
 
   Widget _buildHeader(ThemeData theme) {
-    final colorScheme = theme.colorScheme;
     return Row(
       children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: colorScheme.primaryContainer,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(
-            Icons.qr_code_2_rounded,
-            size: 20,
-            color: colorScheme.primary,
-          ),
-        ),
+        const AppDialogIcon(Icons.qr_code_2_rounded),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
             '학생증 QR',
             style: theme.textTheme.titleLarge?.copyWith(
-              fontSize: 20,
+              fontSize: 18,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -392,27 +375,15 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
       children: [
         const HeyoungNoticeRows(privacyDetail: '앱을 내리거나 닫으면 표시된 QR을 바로 지워요.'),
         const SizedBox(height: 20),
-        Wrap(
-          alignment: WrapAlignment.end,
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              style: TextButton.styleFrom(minimumSize: const Size(72, 44)),
-              child: const Text('닫기'),
-            ),
-            FilledButton(
-              onPressed: _acceptNotice,
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(128, 48),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: const Text('동의하고 보기'),
-            ),
-          ],
+        AppDialogActions(
+          secondary: OutlinedButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('닫기'),
+          ),
+          action: FilledButton(
+            onPressed: _acceptNotice,
+            child: const Text('동의하고 보기'),
+          ),
         ),
       ],
     );
@@ -423,13 +394,14 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
     final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
     final qr = _qr;
     final failure = _failure;
+    final canRetry = failure != null && failure.canRetry && !_loading;
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxSide = constraints.maxWidth.isFinite
             ? constraints.maxWidth
-            : 240.0;
-        final qrSize = math.min(240.0, math.max(160.0, maxSide));
+            : 272.0;
+        final qrSize = math.min(272.0, math.max(160.0, maxSide));
 
         return Column(
           mainAxisSize: MainAxisSize.min,
@@ -439,17 +411,22 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
               widget.userId.toUpperCase(),
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
             Container(
               width: qrSize,
               height: qrSize,
               decoration: BoxDecoration(
                 color: qr != null ? Colors.white : palette.cardSurfaceMuted,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              // Drawn over the code, whose white square covers the corners.
+              foregroundDecoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: palette.cardOutline),
               ),
               clipBehavior: Clip.antiAlias,
@@ -495,27 +472,49 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
                       ),
                     ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 8),
             if (qr != null) ...[
-              Text.rich(
-                TextSpan(
-                  children: [
-                    const TextSpan(text: '유효시간 '),
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                children: [
+                  Text.rich(
                     TextSpan(
-                      text: '$_remainingSeconds초',
-                      style: TextStyle(
-                        color: colorScheme.primary,
-                        fontWeight: FontWeight.w700,
+                      children: [
+                        const TextSpan(text: '유효시간 '),
+                        TextSpan(
+                          text: '$_remainingSeconds초',
+                          style: TextStyle(
+                            color: colorScheme.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  TextButton.icon(
+                    onPressed: _loading ? null : _loadQr,
+                    icon: const Icon(Icons.refresh_rounded, size: 16),
+                    label: const Text('새로고침'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: palette.textSecondary,
+                      minimumSize: const Size(32, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.standard,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      textStyle: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
-                  ],
-                ),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-                textAlign: TextAlign.center,
+                  ),
+                ],
               ),
-              const SizedBox(height: 4),
               Text(
                 '시간이 끝나면 새 QR로 바뀌어요.',
                 textAlign: TextAlign.center,
@@ -534,52 +533,27 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
                 ),
               ),
             ],
-            const SizedBox(height: 18),
-            SizedBox(
-              width: double.infinity,
-              child: failure != null && failure.canRetry && !_loading
-                  ? FilledButton.icon(
-                      onPressed: _loadQr,
-                      icon: const Icon(Icons.refresh_rounded, size: 18),
-                      label: const Text('다시 시도'),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                    )
-                  : failure != null && !failure.canRetry
-                  ? TextButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size.fromHeight(44),
-                      ),
-                      child: const Text('닫기'),
-                    )
-                  : OutlinedButton.icon(
-                      onPressed: _loading ? null : _loadQr,
-                      icon: const Icon(Icons.refresh_rounded, size: 18),
-                      label: const Text('새로고침'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(44),
-                        foregroundColor: palette.textSecondary,
-                        side: BorderSide(color: palette.controlOutline),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                    ),
-            ),
-            if (widget.sheetPresentation &&
-                (failure == null || failure.canRetry)) ...[
-              const SizedBox(height: 4),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size.fromHeight(44),
+            if (canRetry) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: _loadQr,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('다시 시도'),
                 ),
-                child: const Text('닫기'),
+              ),
+            ],
+            if (widget.sheetPresentation ||
+                (failure != null && !failure.canRetry)) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: tonalButtonStyle(context),
+                  child: const Text('닫기'),
+                ),
               ),
             ],
           ],

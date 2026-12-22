@@ -23,6 +23,7 @@ class HomeAttendancePanel extends StatefulWidget {
     required this.onContentSizeChanged,
     required this.sessionContentBuilder,
     required this.loginStatus,
+    this.studentCard,
   });
 
   final HomeAttendancePresentation presentation;
@@ -32,6 +33,9 @@ class HomeAttendancePanel extends StatefulWidget {
   final VoidCallback onContentSizeChanged;
   final Widget Function(bool isLoggedIn) sessionContentBuilder;
   final Widget loginStatus;
+
+  /// Shown under the action where the action has a column of its own.
+  final Widget? studentCard;
 
   @override
   State<HomeAttendancePanel> createState() => _HomeAttendancePanelState();
@@ -44,7 +48,6 @@ class _HomeAttendancePanelState extends State<HomeAttendancePanel> {
   @override
   Widget build(BuildContext context) {
     final density = HomeAttendanceDensityScope.of(context);
-    final extraSpace = HomeAttendanceDensityScope.extraSpaceOf(context);
     const loginSubtitle = '로그인하면 수업 정보를 자동으로 확인해요.';
     const attendanceSubtitle = '수업을 확인하고 출결 번호를 입력해요.';
     final presentation = widget.presentation;
@@ -58,7 +61,6 @@ class _HomeAttendancePanelState extends State<HomeAttendancePanel> {
             MediaQuery.sizeOf(context).width < 360
         ? 32.0
         : 104.0;
-    final historyAtSummary = showHistorySummary && userId != null;
     final mobile = MediaQuery.sizeOf(context).width < 600;
     final historySnapshot = presentation.history;
     final historyKey = historySnapshot?.when(
@@ -78,9 +80,7 @@ class _HomeAttendancePanelState extends State<HomeAttendancePanel> {
       loading: () => 'loading',
       error: (_, _) => 'error',
     );
-    final bodyDensity = MediaQuery.sizeOf(context).width < 600
-        ? density
-        : HomeAttendanceDensity.regular;
+    final padding = homePanelPadding(context, density);
     if (!widget.initializingSession && !hasAttendanceSession) {
       _loginFormWasPresented = !recovering;
     }
@@ -90,54 +90,41 @@ class _HomeAttendancePanelState extends State<HomeAttendancePanel> {
             recoveryPhase: presentation.recoveryPhase,
             sessionLoading: presentation.sessionLoading,
             onInteractionChanged: widget.onInteractionChanged,
-            informationExtraSpace: historyAtSummary ? 0 : extraSpace,
-            informationGap: bodyDensity.contentGap,
-            lectureGap: bodyDensity.itemGap,
-            presentationBuilder: (presentation) => HomeAttendanceActionLayout(
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AttendanceMotionPart(
-                    fade: false,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        widget.sessionContentBuilder(true),
-                        SizedBox(height: bodyDensity.sessionDividerGap),
-                        const Divider(height: 1),
-                        SizedBox(height: bodyDensity.sectionGap),
-                      ],
-                    ),
+            lectureGap: density.itemGap,
+            presentationBuilder: (presentation) => Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AttendanceMotionPart(
+                  fade: false,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      widget.sessionContentBuilder(true),
+                      const Divider(height: 1),
+                      SizedBox(height: density.sectionGap),
+                    ],
                   ),
-                  // Preserve the status state while its description changes.
-                  if (!mobile)
-                    AttendanceMotionPart(
-                      key: const ValueKey('attendance-motion-status-wide'),
-                      child: presentation.status,
-                    ),
-                  AttendanceMotionPart(
-                    key: const ValueKey('attendance-motion-lecture'),
-                    contentKey: presentation.lectureKey,
-                    child: presentation.lecture == null
-                        ? null
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (!mobile)
-                                SizedBox(height: bodyDensity.contentGap),
-                              presentation.lecture!,
-                              if (mobile)
-                                SizedBox(height: bodyDensity.contentGap),
-                            ],
-                          ),
+                ),
+                HomeAttendanceActionLayout(
+                  content: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Preserve the status state while its description changes.
+                      AttendanceMotionPart(
+                        key: const ValueKey('attendance-motion-status'),
+                        fade: false,
+                        child: presentation.status,
+                      ),
+                      AttendanceMotionPart(
+                        key: const ValueKey('attendance-motion-lecture'),
+                        contentKey: presentation.lectureKey,
+                        child: presentation.lecture,
+                      ),
+                    ],
                   ),
-                  if (mobile)
-                    AttendanceMotionPart(
-                      key: const ValueKey('attendance-motion-status-mobile'),
-                      child: presentation.status,
-                    ),
-                  AttendanceMotionPart(
+                  footer: AttendanceMotionPart(
                     key: const ValueKey('attendance-motion-history'),
                     contentKey: historyKey,
                     child: !showHistorySummary || userId == null
@@ -145,9 +132,8 @@ class _HomeAttendancePanelState extends State<HomeAttendancePanel> {
                         : Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              SizedBox(height: bodyDensity.sectionGap),
+                              SizedBox(height: density.sectionGap),
                               const Divider(height: 1),
-                              SizedBox(height: bodyDensity.contentGap),
                               AttendanceHistorySummary(
                                 userId: userId,
                                 historySnapshot: historySnapshot,
@@ -156,16 +142,28 @@ class _HomeAttendancePanelState extends State<HomeAttendancePanel> {
                                   userId,
                                   initialTab: AttendanceRecordsTab.requests,
                                 ),
-                                extraSpace: extraSpace,
-                                headingGap: bodyDensity.itemGap,
-                                recordGap: bodyDensity.contentGap,
+                                recordGap: density.contentGap,
                               ),
                             ],
                           ),
                   ),
-                ],
-              ),
-              action: presentation.action,
+                  action: AttendanceMotionPart(
+                    fade: false,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        presentation.action,
+                        if (widget.studentCard case final card? when !mobile)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: card,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           )
         : recovering
@@ -185,12 +183,7 @@ class _HomeAttendancePanelState extends State<HomeAttendancePanel> {
         AttendanceMotionPart(
           fade: false,
           child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              density.verticalPadding,
-              16,
-              density.headingGap / 2,
-            ),
+            padding: padding.copyWith(bottom: density.headingGap / 2),
             child: HomeContentSizeReporter(
               onSize: (size) {
                 if (!mounted || (_headingHeight - size.height).abs() < 0.5) {
@@ -219,18 +212,10 @@ class _HomeAttendancePanelState extends State<HomeAttendancePanel> {
         ),
         SizedBox(height: density.headingGap / 2),
         Padding(
-          padding: EdgeInsets.fromLTRB(16, 0, 16, density.verticalPadding),
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: ConstrainedBox(
-              key: const ValueKey('home-attendance-body'),
-              constraints: BoxConstraints(
-                maxWidth: MediaQuery.sizeOf(context).width >= 960
-                    ? double.infinity
-                    : 520,
-              ),
-              child: body,
-            ),
+          padding: padding.copyWith(top: 0),
+          child: KeyedSubtree(
+            key: const ValueKey('home-attendance-body'),
+            child: body,
           ),
         ),
       ],
@@ -241,8 +226,8 @@ class _HomeAttendancePanelState extends State<HomeAttendancePanel> {
       bottomAligned: mobile,
       child: content,
       frameBuilder: (context, body, incoming) => HomeAttendanceActionScope(
-        bodyTop: density.verticalPadding + _headingHeight + density.headingGap,
-        bottomPadding: density.verticalPadding,
+        bodyTop: padding.top + _headingHeight + density.headingGap,
+        bottomPadding: padding.bottom,
         child: AttendanceBodyMotion(
           enabled: widget.animateLayout,
           bottomAligned: mobile,

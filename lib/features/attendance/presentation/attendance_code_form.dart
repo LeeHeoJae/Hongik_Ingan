@@ -167,7 +167,8 @@ class _AttendanceCodeDialogState extends State<AttendanceCodeDialog>
                         _geometry
                           ..targetInset = MediaQuery.viewInsetsOf(context)
                               .bottom
-                          ..enabled = !media.disableAnimations;
+                          ..enabled = !media.disableAnimations
+                          ..nearThumb = media.size.width < 600;
                         _geometry.hold =
                             submittedMedia != null &&
                             media.viewInsets.bottom > 0;
@@ -185,9 +186,6 @@ class _AttendanceCodeDialogState extends State<AttendanceCodeDialog>
                               ? AppMotion.contentDuration
                               : Duration.zero,
                           insetAnimationCurve: Curves.easeInOutCubic,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
                           clipBehavior: Clip.antiAlias,
                           child: FadeTransition(
                             opacity: animation.drive(
@@ -441,20 +439,23 @@ class _AttendanceCodeFormState extends State<AttendanceCodeForm> {
             (_textHeight(
                       context,
                       actionLabel,
-                      theme.textTheme.labelLarge!,
+                      theme.textTheme.labelLarge!.copyWith(fontSize: 17),
                       (width - 32).clamp(1.0, double.infinity),
                     ) +
-                    24)
-                .clamp(48.0, double.infinity);
+                    16)
+                .clamp(52.0, double.infinity);
         final labelTopPadding = MediaQuery.textScalerOf(context).scale(8);
         final fieldHeight =
             _textHeight(
               context,
               '0000',
-              theme.textTheme.titleMedium!.copyWith(fontSize: 24),
+              theme.textTheme.titleMedium!.merge(
+                CodeEntryField.textStyle(context),
+              ),
               width,
             ) +
-            40;
+            CodeEntryField.verticalPadding * 2 +
+            16;
         // Use the same spacing in every stage, even as the body changes height.
         final compact = availableHeight < 320;
         final padding = EdgeInsets.fromLTRB(

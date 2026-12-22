@@ -25,7 +25,10 @@ class CafeteriaMenuContent extends ConsumerWidget {
         menu?.status == MenuDayStatus.loaded && cafeteria?.hasMenu == true;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final controlsWidth = constraints.maxWidth.clamp(0.0, 280.0);
+        final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        final sideBySide = constraints.maxWidth >= 448 * scale;
+        final dateWidth = sideBySide ? 232 * scale : constraints.maxWidth;
+        final cafeteriaWidth = sideBySide ? 208 * scale : constraints.maxWidth;
         final content = Column(
           key: const ValueKey('menu-detail-content'),
           mainAxisSize: MainAxisSize.min,
@@ -51,7 +54,7 @@ class CafeteriaMenuContent extends ConsumerWidget {
                 runSpacing: 6,
                 children: [
                   SizedBox(
-                    width: controlsWidth,
+                    width: dateWidth,
                     child: CafeteriaMenuDateSelector(
                       dates: state.dates,
                       selectedDate: state.selectedDate,
@@ -60,7 +63,7 @@ class CafeteriaMenuContent extends ConsumerWidget {
                   ),
                   if (_shouldShowCafeteriaSelector(menu))
                     SizedBox(
-                      width: controlsWidth,
+                      width: cafeteriaWidth,
                       child: CafeteriaSelector(
                         cafeterias: menu!.cafeterias,
                         selectedName: cafeteria?.name,

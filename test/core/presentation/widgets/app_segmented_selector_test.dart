@@ -51,8 +51,8 @@ void main() {
   for (final theme in [themeData, darkThemeData]) {
     final isDark = theme.brightness == Brightness.dark;
     final selectionColor = isDark
-        ? theme.colorScheme.primaryContainer
-        : theme.colorScheme.primary;
+        ? const Color(0xFF3D424C)
+        : theme.extension<HongikPalette>()!.cardSurface;
 
     for (final width in [320.0, 900.0]) {
       testWidgets('one opaque selection moves continuously through reversals: '
@@ -78,15 +78,9 @@ void main() {
           expect(color.r, closeTo(selectionColor.r, 0.00001));
           expect(color.g, closeTo(selectionColor.g, 0.00001));
           expect(color.b, closeTo(selectionColor.b, 0.00001));
-          if (isDark) {
-            expect(decoration.boxShadow, isNull);
-          } else {
-            final shadow = decoration.boxShadow!.single;
-            expect(shadow.color.a, closeTo(color.a * 0.20, 0.00001));
-            expect(shadow.blurRadius, 18);
-            expect(shadow.spreadRadius, 0.4);
-            expect(shadow.offset, const Offset(0, 5));
-          }
+          final shadow = decoration.boxShadow!.single;
+          expect(shadow.blurRadius, 3);
+          expect(shadow.offset, const Offset(0, 1));
         }
 
         expectTransition();
@@ -106,57 +100,53 @@ void main() {
       });
     }
 
-    for (final quiet in [false, true]) {
-      testWidgets('text stays readable throughout selection and reversal: '
-          '${theme.brightness}, quiet=$quiet', (tester) async {
-        await tester.pumpWidget(_subject(theme: theme, quiet: quiet));
-        final surface = theme.extension<HongikPalette>()!.cardSurfaceMuted;
-        for (final target in ['Second', 'First', 'Second']) {
-          await tester.tap(find.text(target));
-          await tester.pump();
-          for (var frame = 0; frame <= 30; frame++) {
-            for (var index = 0; index < 2; index++) {
-              final label = index == 0 ? 'First' : 'Second';
-              final baseStyle = tester.widget<Text>(find.text(label)).style!;
-              final selectedStyle =
-                  (tester
-                              .widget<RichText>(
-                                find.byKey(
-                                  ValueKey('segmented-selected-$index'),
-                                ),
-                              )
-                              .text
-                          as TextSpan)
-                      .style!;
-              for (final pair in [
-                (surface, baseStyle.color!),
-                (_decoration(tester).color!, selectedStyle.color!),
-              ]) {
-                final (background, foreground) = pair;
-                expect(
-                  tester.widget<Text>(find.text(label)).style!.fontWeight,
-                  FontWeight.w600,
-                );
-                final first = foreground.computeLuminance();
-                final second = background.computeLuminance();
-                final contrast = first > second
-                    ? (first + 0.05) / (second + 0.05)
-                    : (second + 0.05) / (first + 0.05);
-                expect(
-                  contrast,
-                  greaterThanOrEqualTo(4.5),
-                  reason: '$label at frame $frame',
-                );
-              }
+    testWidgets('text stays readable throughout selection and reversal: '
+        '${theme.brightness}', (tester) async {
+      await tester.pumpWidget(_subject(theme: theme));
+      final surface = theme.extension<HongikPalette>()!.cardSurfaceMuted;
+      for (final target in ['Second', 'First', 'Second']) {
+        await tester.tap(find.text(target));
+        await tester.pump();
+        for (var frame = 0; frame <= 30; frame++) {
+          for (var index = 0; index < 2; index++) {
+            final label = index == 0 ? 'First' : 'Second';
+            final baseStyle = tester.widget<Text>(find.text(label)).style!;
+            final selectedStyle =
+                (tester
+                            .widget<RichText>(
+                              find.byKey(ValueKey('segmented-selected-$index')),
+                            )
+                            .text
+                        as TextSpan)
+                    .style!;
+            for (final pair in [
+              (surface, baseStyle.color!),
+              (_decoration(tester).color!, selectedStyle.color!),
+            ]) {
+              final (background, foreground) = pair;
+              expect(
+                tester.widget<Text>(find.text(label)).style!.fontWeight,
+                FontWeight.w600,
+              );
+              final first = foreground.computeLuminance();
+              final second = background.computeLuminance();
+              final contrast = first > second
+                  ? (first + 0.05) / (second + 0.05)
+                  : (second + 0.05) / (first + 0.05);
+              expect(
+                contrast,
+                greaterThanOrEqualTo(4.5),
+                reason: '$label at frame $frame',
+              );
             }
-            await tester.pump(const Duration(milliseconds: 8));
           }
+          await tester.pump(const Duration(milliseconds: 8));
         }
-        await tester.pumpAndSettle();
-      });
-    }
+      }
+      await tester.pumpAndSettle();
+    });
 
-    testWidgets('selection finishes at 240ms: ${theme.brightness}', (
+    testWidgets('selection finishes at 220ms: ${theme.brightness}', (
       tester,
     ) async {
       await tester.pumpWidget(_subject(theme: theme));
@@ -170,7 +160,7 @@ void main() {
         _indicatorRect(tester).center.dx,
         inExclusiveRange(start.center.dx, targetX),
       );
-      await tester.pump(const Duration(milliseconds: 60));
+      await tester.pump(const Duration(milliseconds: 40));
       expect(_indicatorRect(tester).center.dx, closeTo(targetX, 0.01));
       expect(tester.takeException(), isNull);
     });
@@ -226,7 +216,6 @@ Widget _subject({
   required ThemeData theme,
   double width = 320,
   bool disableAnimations = false,
-  bool quiet = false,
 }) {
   return MaterialApp(
     theme: theme,
@@ -237,7 +226,7 @@ Widget _subject({
           child: SizedBox(
             width: width,
             height: 46,
-            child: StatefulBuilder(builder: _selectorBuilder(quiet: quiet)),
+            child: StatefulBuilder(builder: _selectorBuilder()),
           ),
         ),
       ),
@@ -245,13 +234,12 @@ Widget _subject({
   );
 }
 
-StatefulWidgetBuilder _selectorBuilder({bool quiet = false}) {
+StatefulWidgetBuilder _selectorBuilder() {
   var selected = 'First';
   return (context, setState) => AppSegmentedSelector<String>(
     items: const ['First', 'Second'],
     selectedItem: selected,
     labelOf: (item) => item,
     onSelected: (item) => setState(() => selected = item),
-    quiet: quiet,
   );
 }
