@@ -90,7 +90,10 @@ class AttendanceStatusMessage extends StatelessWidget {
           ),
         if (detail != null)
           Padding(
-            padding: EdgeInsets.only(left: iconSize + 8, top: 2),
+            padding: EdgeInsets.only(
+              left: iconSize + 8,
+              top: isProminent ? 8 : 2,
+            ),
             child: ExcludeSemantics(
               // The card moves to its new height; the text only fades in.
               child: TweenAnimationBuilder<double>(
@@ -106,8 +109,9 @@ class AttendanceStatusMessage extends StatelessWidget {
                     : ClassScheduleText(
                         schedule,
                         style: descriptionStyle,
+                        lineGap: 2,
                         nameStyle: TextStyle(
-                          fontSize: large ? 20 : 17,
+                          fontSize: large ? 18 : 16,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
