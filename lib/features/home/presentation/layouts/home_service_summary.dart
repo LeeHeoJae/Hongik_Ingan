@@ -262,7 +262,7 @@ class _SummaryContent extends StatelessWidget {
                     child: Column(
                       children: [
                         for (final fact in data.facts)
-                          _buildFact(context, fact, fontSize: 12.5),
+                          _buildFact(context, fact, fontSize: 12),
                       ],
                     ),
                   ),
