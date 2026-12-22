@@ -11,6 +11,7 @@ import 'package:hongik_ingan/features/attendance/application/attendance_location
 import 'package:hongik_ingan/features/attendance/domain/attendance_submission_result.dart';
 import 'package:hongik_ingan/features/attendance/domain/lecture.dart';
 import 'package:hongik_ingan/features/attendance/presentation/location_permission_dialog.dart';
+import 'package:hongik_ingan/features/attendance/presentation/location_status.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
 import 'package:hongik_ingan/features/home/domain/session_recovery_result.dart';
 
@@ -348,6 +349,7 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
                       ),
                     ],
                   ),
+                  const LocationStatusLine(),
                 ],
               )
             : null;

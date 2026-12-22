@@ -3,7 +3,6 @@ import 'dart:async';
 
 import 'package:hongik_ingan/features/update/domain/update_info.dart';
 import 'package:hongik_ingan/features/update/domain/update_check_result.dart';
-import 'package:hongik_ingan/features/update/presentation/version_info_button.dart';
 
 import 'dart:ui' as ui;
 
@@ -47,6 +46,7 @@ import 'package:hongik_ingan/features/home/presentation/widgets/home_campus_summ
 import 'package:hongik_ingan/features/attendance/presentation/attendance_code_form.dart';
 import 'package:hongik_ingan/features/attendance/presentation/attendance_records_view.dart';
 import 'package:hongik_ingan/features/attendance/presentation/location_status.dart';
+import 'package:hongik_ingan/features/update/presentation/update_dialog.dart';
 import 'package:hongik_ingan/features/seat/application/seat_controller.dart';
 import 'package:hongik_ingan/features/seat/domain/seat.dart';
 import 'package:hongik_ingan/features/seat/presentation/widgets/seat_location_selector.dart';
@@ -1747,7 +1747,7 @@ void main() {
         expect(position.maxScrollExtent, 0, reason: '$size $service');
         expect(position.pixels, 0, reason: '$size $service');
         final footer = tester.getRect(
-          find.byKey(const ValueKey('home-version-info')),
+          find.byKey(const ValueKey('student-card-button')),
         );
         expect(footer.bottom, lessThanOrEqualTo(size.height - 24));
       }
@@ -2816,7 +2816,7 @@ void main() {
       }
 
       final initialFooter = tester.getRect(
-        find.byKey(const ValueKey('home-version-info')),
+        find.byKey(const ValueKey('student-card-button')),
       );
       final initialSeat = tester.getRect(seat);
       double extra() =>
@@ -2959,7 +2959,7 @@ void main() {
           ),
         );
         expect(
-          tester.getRect(find.byKey(const ValueKey('home-version-info'))),
+          tester.getRect(find.byKey(const ValueKey('student-card-button'))),
           initialFooter,
         );
         expect(tester.getRect(panel).bottom, initialSeat.bottom);
@@ -3608,12 +3608,14 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final version = find.byKey(const ValueKey('home-version-info'));
+      await tester.tap(find.byTooltip('앱 정보 및 문제 해결'));
+      await tester.pumpAndSettle();
+      final version = find.byKey(const ValueKey('app-info-update'));
       await tester.ensureVisible(version);
+      await tester.pumpAndSettle();
       await tester.tap(version);
-      tester.widget<VersionInfoButton>(version).onPressed();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(UpdateDialog), findsOneWidget);
       expect(find.text('업데이트 확인 중'), findsOneWidget);
       expect(requests, 1);
       first.complete(const UpdateCheckResult.failed());
@@ -3628,9 +3630,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('최신 버전이에요'), findsOneWidget);
       expect(find.text('다시 확인'), findsNothing);
-      await tester.tap(find.text('닫기'));
+      await tester.tap(find.text('닫기').last);
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(UpdateDialog), findsNothing);
       await tester.tap(version);
       await tester.pumpAndSettle();
       expect(find.text('최신 버전이에요'), findsOneWidget);
@@ -3641,7 +3643,7 @@ void main() {
 
   for (final size in [const Size(390, 844), const Size(480, 998)]) {
     for (final hasUpdate in [false, true]) {
-      testWidgets('모바일 두 보조 행 아래의 버전 위젯을 바로 사용할 수 있다 $size $hasUpdate', (
+      testWidgets('모바일 두 보조 행 아래에서 학생증 QR을 누르고 앱 정보에서 업데이트를 연다 $size $hasUpdate', (
         tester,
       ) async {
         tester.view.physicalSize = size;
@@ -3656,6 +3658,8 @@ void main() {
         await tester.pumpWidget(
           _subject(
             homeState: HomeState(
+              isLoggedIn: true,
+              userId: 'B123456',
               updateCheck: hasUpdate
                   ? const UpdateCheckResult.available(
                       UpdateInfo(
@@ -3679,8 +3683,8 @@ void main() {
         final menu = tester.getRect(
           find.byKey(const ValueKey('home-service-menu')),
         );
-        final version = find.byKey(const ValueKey('home-version-info'));
-        final versionRect = tester.getRect(version);
+        final qr = find.byKey(const ValueKey('student-card-button'));
+        final qrRect = tester.getRect(qr);
         final header = tester.getRect(find.byTooltip('앱 정보 및 문제 해결'));
         expect(panel.top, greaterThanOrEqualTo(header.bottom + 16));
         expect(seat.top, panel.bottom + 12);
@@ -3688,10 +3692,10 @@ void main() {
         expect(seat.width, (panel.width - 12) / 2);
         expect(menu.width, seat.width);
         expect(menu.left, seat.right + 12);
-        final location = tester.getRect(find.byType(LocationStatus));
-        expect(location.top, menu.bottom);
-        expect(versionRect.top, location.bottom + 18);
-        expect(versionRect.height, 44);
+        expect(qrRect.top, menu.bottom + 18);
+        expect(qrRect.height, 44);
+        expect(qrRect.center.dx, size.width / 2);
+        expect(qr.hitTestable(), findsOneWidget);
         final debugTools = tester.getRect(
           find.byKey(const ValueKey('home-debug-tools')),
         );
@@ -3704,20 +3708,14 @@ void main() {
           ),
           findsNothing,
         );
-        expect(find.text('업데이트'), findsNothing);
         expect(
-          find.byIcon(Icons.update),
-          hasUpdate ? findsOneWidget : findsNothing,
+          tester
+              .widget<Badge>(
+                find.byKey(const ValueKey('app-info-update-badge')),
+              )
+              .isLabelVisible,
+          hasUpdate,
         );
-        final versionText = find.descendant(
-          of: version,
-          matching: find.text('v1.4.0'),
-        );
-        final chevron = find.descendant(
-          of: version,
-          matching: find.byIcon(Icons.chevron_right),
-        );
-        expect(tester.getCenter(versionText).dy, tester.getCenter(chevron).dy);
         for (final service in ['attendance', 'seat', 'menu']) {
           expect(
             tester
@@ -3726,13 +3724,15 @@ void main() {
             service == 'attendance' ? 1 : 0,
           );
         }
-        await tester.tap(version);
+        await tester.tap(find.byTooltip('앱 정보 및 문제 해결'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('app-info-update')));
         await tester.pumpAndSettle();
         if (hasUpdate) {
           expect(find.text('새로운 버전이 있어요'), findsOneWidget);
           expect(find.text('모바일 배치를 개선했어요.'), findsOneWidget);
         } else {
-          expect(find.byType(AlertDialog), findsOneWidget);
+          expect(find.byType(UpdateDialog), findsOneWidget);
           expect(find.text('최신 버전이에요'), findsOneWidget);
           expect(find.byType(SnackBar), findsNothing);
         }
@@ -3768,7 +3768,7 @@ void main() {
     (size: const Size(1440, 900), mode: ThemeMode.light, scale: 1.0),
     (size: const Size(320, 620), mode: ThemeMode.dark, scale: 2.0),
   ]) {
-    testWidgets('늦게 도착한 업데이트를 하단 위젯에서 열 수 있다 $scenario', (tester) async {
+    testWidgets('늦게 도착한 업데이트를 앱 정보에서 열 수 있다 $scenario', (tester) async {
       tester.view.physicalSize = scenario.size;
       tester.view.devicePixelRatio = 1;
       final previousVersion = AppInfo.version;
@@ -3818,22 +3818,20 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('업데이트 안내'), findsNothing);
-      await tester.tap(find.widgetWithText(TextButton, '닫기'));
-      await tester.pumpAndSettle();
-      final version = find.byKey(const ValueKey('home-version-info'));
+      final version = find.byKey(const ValueKey('app-info-update'));
       await tester.ensureVisible(version);
       await tester.pumpAndSettle();
       await tester.tap(version);
       await tester.pumpAndSettle();
 
-      expect(find.byType(AlertDialog), findsOneWidget);
-      expect(find.byType(AppInfoDialog), findsNothing);
+      expect(find.byType(UpdateDialog), findsOneWidget);
       expect(find.text('새로운 버전이 있어요'), findsOneWidget);
       expect(find.text('홈 화면과 전자출결 사용성을 개선했어요.'), findsOneWidget);
       expect(find.text('업데이트하기'), findsOneWidget);
       await tester.tap(find.text('나중에'));
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(UpdateDialog), findsNothing);
+      expect(find.byType(AppInfoDialog), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
@@ -5439,7 +5437,7 @@ void main() {
             initialLayout.headerGap;
         final header = find.byKey(const ValueKey('home-page-header'));
         final initialHeaderHeight = tester.getSize(header).height;
-        final location = find.byType(LocationStatus);
+        final location = find.byType(LocationTracker);
         final initialLocationHeight = tester.getSize(location).height;
         tester.view.physicalSize = Size(
           390,

@@ -19,7 +19,6 @@ void main() {
       _subject(attendance, home, LocationPermission.whileInUse),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(TextButton).hitTestable(), findsNothing);
     expect(attendance.requests, 1);
 
     home.signIn();
@@ -38,7 +37,7 @@ void main() {
 
     home.signOut();
     await tester.pumpAndSettle();
-    expect(find.byType(TextButton).hitTestable(), findsNothing);
+    expect(find.text('위치 확인'), findsOneWidget);
     expect(attendance.requests, 3);
 
     // 로그아웃할 때 버렸으므로 다시 로그인하면 새로 확인한다.
@@ -134,30 +133,6 @@ void main() {
     },
   );
 
-  testWidgets(
-    'still shows permission rationale on login when location status is hidden',
-    (tester) async {
-      _useScreenHeight(tester, 599, width: 390);
-      final attendance = _Attendance();
-      final home = _Home();
-      await tester.pumpWidget(
-        _subject(attendance, home, LocationPermission.denied),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byType(TextButton), findsNothing);
-
-      home.signIn();
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('location-permission-rationale')),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('계속'));
-      await tester.pumpAndSettle();
-      expect(attendance.requests, 1);
-    },
-  );
-
   testWidgets('waits for a tap after a refusal and can retry', (tester) async {
     _useScreenHeight(tester, 900);
     final attendance = _Attendance()..fails = true;
@@ -171,7 +146,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(attendance.requests, 0);
 
-    expect(find.byIcon(Icons.refresh_rounded), findsNothing);
     await tester.tap(find.text('위치 확인'));
     await tester.pumpAndSettle();
     expect(attendance.requests, 1);
@@ -253,32 +227,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(attendance.requests, 2);
   });
-
-  for (final (size, visible) in const [
-    (Size(390, 599), false),
-    (Size(390, 600), true),
-    (Size(844, 640), false),
-    (Size(844, 660), true),
-    (Size(976, 539), false),
-    (Size(976, 629), true),
-  ]) {
-    testWidgets('shows only where there is room but always checks: $size', (
-      tester,
-    ) async {
-      _useScreenHeight(tester, size.height, width: size.width);
-      final attendance = _Attendance();
-      await tester.pumpWidget(
-        _subject(
-          attendance,
-          _Home()..initial = true,
-          LocationPermission.whileInUse,
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(attendance.requests, 1);
-      expect(find.byType(TextButton), visible ? findsOneWidget : findsNothing);
-    });
-  }
 }
 
 void _useScreenHeight(
@@ -304,7 +252,9 @@ Widget _subject(
   ],
   child: MaterialApp(
     theme: themeData,
-    home: const Scaffold(body: LocationStatus()),
+    home: const Scaffold(
+      body: Column(children: [LocationTracker(), LocationStatusLine()]),
+    ),
   ),
 );
 

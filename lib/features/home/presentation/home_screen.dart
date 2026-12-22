@@ -17,9 +17,10 @@ import 'package:hongik_ingan/features/home/domain/login_result.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/application/cafeteria_menu_controller.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/domain/cafeteria_menu.dart';
 import 'package:hongik_ingan/features/seat/application/seat_controller.dart';
+import 'package:hongik_ingan/features/student_card/data/heyoung_student_card_client.dart';
+import 'package:hongik_ingan/features/student_card/presentation/student_card_sheet.dart';
 import 'package:hongik_ingan/features/update/domain/update_check_result.dart';
 import 'package:hongik_ingan/features/update/presentation/update_dialog.dart';
-import 'package:hongik_ingan/features/update/presentation/version_info_button.dart';
 
 import 'layouts/home_service_workspace.dart';
 import 'layouts/home_page_layout.dart';
@@ -326,6 +327,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       ),
       _loginError,
       history,
+      // 위치 문구가 바뀌면 출결 카드의 높이를 다시 잰다.
+      ref.watch(locationReadingProvider),
     );
 
     final presentation = _attendanceHold.resolve(
@@ -344,6 +347,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       ),
     );
     return HomeInstallHost(
+      onShowVersionInfo: _showVersionInfo,
       builder: (context, showAppInfo, installOverlay) => HomePageLayout(
         presentation: presentation,
         holdBackdrop: holdBackdrop,
@@ -353,7 +357,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         header: _buildHeader(Theme.of(context).colorScheme, showAppInfo),
         footer: Column(
           mainAxisSize: MainAxisSize.min,
-          children: [const LocationStatus(), _buildVersionFooter()],
+          children: [const LocationTracker(), _buildStudentCardFooter()],
         ),
         installOverlay: installOverlay,
         detailBuilder:
@@ -438,25 +442,77 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       tooltip: '앱 정보 및 문제 해결',
       onPressed: showAppInfo,
       constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-      icon: const Icon(Icons.info_outline_rounded),
+      // 새 버전이 있으면 앱 정보에서 확인하도록 점을 붙인다.
+      icon: Consumer(
+        builder: (context, ref, child) {
+          final hasUpdate =
+              !kIsWeb &&
+              ref.watch(
+                homeControllerProvider.select(
+                  (state) =>
+                      state.updateCheck.status == UpdateCheckStatus.available,
+                ),
+              );
+          return Badge(
+            key: const ValueKey('app-info-update-badge'),
+            isLabelVisible: hasUpdate,
+            smallSize: 8,
+            backgroundColor: Theme.of(context)
+                .extension<HongikPalette>()
+                ?.success,
+            child: Icon(
+              Icons.info_outline_rounded,
+              semanticLabel: hasUpdate ? '업데이트 가능' : null,
+            ),
+          );
+        },
+      ),
     ),
   );
 
-  Widget _buildVersionFooter() {
-    if (kIsWeb || AppInfo.version.isEmpty) return const SizedBox.shrink();
+  Widget _buildStudentCardFooter() {
+    if (!isStudentCardSupported) return const SizedBox.shrink();
     return Consumer(
       builder: (context, ref, child) {
-        final updateCheck = ref.watch(
-          homeControllerProvider.select((state) => state.updateCheck),
+        final (isLoggedIn, userId, isBusy) = ref.watch(
+          homeControllerProvider.select(
+            (state) => (state.isLoggedIn, state.userId, state.isLoading),
+          ),
         );
-        return Padding(
-          padding: const EdgeInsets.only(top: 18),
-          child: Center(
-            child: VersionInfoButton(
-              key: const ValueKey('home-version-info'),
-              version: AppInfo.version,
-              hasUpdate: updateCheck.status == UpdateCheckStatus.available,
-              onPressed: _showVersionInfo,
+        final colorScheme = Theme.of(context).colorScheme;
+        final palette =
+            Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
+        // 로그인할 때 화면이 밀리지 않도록 로그아웃 상태에서도 자리를 유지한다.
+        return Visibility(
+          visible: isLoggedIn,
+          maintainSize: true,
+          maintainAnimation: true,
+          maintainState: true,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 18),
+            child: Center(
+              child: TextButton.icon(
+                key: const ValueKey('student-card-button'),
+                onPressed: isBusy
+                    ? null
+                    : () => unawaited(
+                        showStudentCardModal(
+                          context,
+                          userId ?? _idController.text,
+                        ),
+                      ),
+                style: TextButton.styleFrom(
+                  foregroundColor: colorScheme.onSurface,
+                  backgroundColor: palette.cardSurfaceMuted,
+                  minimumSize: const Size(44, 44),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  visualDensity: VisualDensity.standard,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  shape: const StadiumBorder(),
+                ),
+                icon: const Icon(Icons.qr_code_2_rounded, size: 20),
+                label: const Text('학생증 QR'),
+              ),
             ),
           ),
         );
