@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
+import 'package:hongik_ingan/core/theme/theme.dart';
 
 enum ContentStateTone { neutral, error }
 
@@ -59,18 +60,13 @@ class ContentStateMessage extends StatelessWidget {
               ),
               if (actionLabel != null && onAction != null) ...[
                 const SizedBox(height: 18),
-                OutlinedButton.icon(
+                FilledButton.icon(
                   onPressed: onAction,
                   icon: Icon(actionIcon),
                   label: Text(actionLabel!),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(120, 48),
-                    foregroundColor: palette.textSecondary,
-                    side: BorderSide(color: palette.controlOutline),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
+                  style: tone == ContentStateTone.error
+                      ? null
+                      : tonalButtonStyle(context),
                 ),
               ],
             ],
@@ -156,12 +152,10 @@ class CompactContentStateMessage extends StatelessWidget {
           ),
           if (!isLoading && actionLabel != null) ...[
             const SizedBox(width: 12),
-            OutlinedButton(
+            FilledButton(
               onPressed: onAction,
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(96, 44),
-                foregroundColor: palette.textSecondary,
-                side: BorderSide(color: palette.controlOutline),
+              style: const ButtonStyle(
+                minimumSize: WidgetStatePropertyAll(Size(96, 44)),
               ),
               child: Text(actionLabel!),
             ),

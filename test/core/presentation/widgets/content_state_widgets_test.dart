@@ -22,7 +22,7 @@ void main() {
       ),
     );
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.byType(OutlinedButton), findsNothing);
+    expect(find.byType(FilledButton), findsNothing);
     final status = tester
         .widgetList<Semantics>(find.byType(Semantics))
         .singleWhere(
@@ -54,7 +54,7 @@ void main() {
       HongikPalette.light.brandRed,
     );
     expect(
-      tester.getSize(find.byType(OutlinedButton)).height,
+      tester.getSize(find.byType(FilledButton)).height,
       greaterThanOrEqualTo(44),
     );
     await tester.tap(find.text('Retry'));
@@ -78,7 +78,7 @@ void main() {
     );
 
     final icon = tester.widget<Icon>(find.byIcon(Icons.wifi_off_rounded));
-    final buttonSize = tester.getSize(find.byType(OutlinedButton));
+    final buttonSize = tester.getSize(find.byType(FilledButton));
     expect(icon.color, HongikPalette.light.brandRed);
     expect(buttonSize.height, greaterThanOrEqualTo(48));
     final semanticsLabels = tester
