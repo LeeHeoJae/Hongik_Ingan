@@ -17,7 +17,8 @@
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 
   <link rel="icon" type="image/png" sizes="48x48" href="favicon.png">
-  <link rel="manifest" href="manifest.json">
+  <!-- Preview 배포 보호를 통과하려면 manifest 요청에도 쿠키가 필요. -->
+  <link rel="manifest" href="manifest.json" crossorigin="use-credentials">
   <link rel="dns-prefetch" href="//www.gstatic.com">
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <!-- Flutter downloads its default Roboto font from here before the first frame. -->
