@@ -16,6 +16,7 @@ import 'package:hongik_ingan/features/home/application/home_controller.dart';
 import 'package:hongik_ingan/features/home/domain/login_result.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/application/cafeteria_menu_controller.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/domain/cafeteria_menu.dart';
+import 'package:hongik_ingan/features/seat/application/seat_assignment_provider.dart';
 import 'package:hongik_ingan/features/seat/application/seat_controller.dart';
 import 'package:hongik_ingan/features/student_card/data/heyoung_student_card_client.dart';
 import 'package:hongik_ingan/features/student_card/presentation/student_card_sheet.dart';
@@ -64,6 +65,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     super.initState();
     AppHaptics.instance.setActive(true);
     WidgetsBinding.instance.addObserver(this);
+    ref.read(seatReminderSchedulerProvider).setOpenMySeatHandler(() {
+      if (mounted) {
+        ref.read(openMySeatRequestProvider.notifier).request();
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       unawaited(_initializeApp());
@@ -77,8 +83,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       if (mounted) {
         setState(() => _initializingSession = false);
         _scheduleLoginPagePreparation();
+        unawaited(_checkPendingOpenMySeat());
       }
     }
+  }
+
+  Future<void> _checkPendingOpenMySeat() async {
+    final open = await ref
+        .read(seatReminderSchedulerProvider)
+        .consumePendingOpenMySeat();
+    if (!mounted || !open) return;
+    ref.read(openMySeatRequestProvider.notifier).request();
   }
 
   void _scheduleLoginPagePreparation() {
@@ -171,6 +186,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void dispose() {
     AppHaptics.instance.setActive(false);
     WidgetsBinding.instance.removeObserver(this);
+    ref.read(seatReminderSchedulerProvider).setOpenMySeatHandler(null);
     _campusServicesPrefetchTimer?.cancel();
     _idController.dispose();
     _pwController.dispose();

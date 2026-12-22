@@ -100,4 +100,31 @@ class SeatReminderScheduler {
       // Ignore in widget tests / non-Android runtimes.
     }
   }
+
+  Future<bool> consumePendingOpenMySeat() async {
+    if (!isSupported) return false;
+    try {
+      final result = await _channel.invokeMethod<bool>(
+        'consumePendingOpenMySeat',
+      );
+      return result ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  void setOpenMySeatHandler(VoidCallback? handler) {
+    if (!isSupported) return;
+    _channel.setMethodCallHandler(
+      handler == null
+          ? null
+          : (call) async {
+              if (call.method == 'openMySeat') {
+                handler();
+              }
+            },
+    );
+  }
 }

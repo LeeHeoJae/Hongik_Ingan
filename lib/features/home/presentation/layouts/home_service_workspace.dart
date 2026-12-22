@@ -7,6 +7,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hongik_ingan/core/presentation/app_motion.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
+import 'package:hongik_ingan/features/seat/application/seat_assignment_provider.dart';
 
 import 'home_service_effects.dart';
 
@@ -185,6 +186,11 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(openMySeatRequestProvider, (previous, next) {
+      if (previous != next && next > 0) {
+        _promote(HomeService.seat);
+      }
+    });
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
 

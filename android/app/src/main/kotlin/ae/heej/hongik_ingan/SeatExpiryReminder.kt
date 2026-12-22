@@ -33,6 +33,7 @@ private const val ALARM_REQUEST_CODE = 4101
 private const val CONTENT_REQUEST_CODE = 4103
 
 private const val EXTRA_ASSIGNMENT_KEY = "assignment_key"
+internal const val EXTRA_OPEN_MY_SEAT = "open_my_seat"
 private const val EXTRA_CHECK_OUT_TEXT = "check_out_text"
 private const val EXTRA_ROOM_NAME = "room_name"
 private const val EXTRA_SEAT_NUMBER = "seat_number"
@@ -182,14 +183,15 @@ class SeatExpiryReminderReceiver : BroadcastReceiver() {
                     return@Thread
                 }
 
-                val body = if (occupancy == NativeSeatOccupancy.OCCUPIED) {
+                val shortBody = "$roomName ${seatNumber}번 · ${checkOutText}까지"
+                val bigBody = if (occupancy == NativeSeatOccupancy.OCCUPIED) {
                     "$roomName ${seatNumber}번 · ${checkOutText}까지 이용할 수 있어요. 필요하면 연장해 주세요."
                 } else {
                     "$roomName ${seatNumber}번 · ${checkOutText}까지예요. 이미 반납하셨다면 무시해 주세요."
                 }
 
                 Log.d(LOG_TAG, "posting notification occupancy=$occupancy")
-                postNotification(appContext, body)
+                postNotification(appContext, shortBody, bigBody)
                 SeatExpiryReminderManager.clearActiveKeyIfMatches(appContext, assignmentKey)
             } finally {
                 pendingResult.finish()
@@ -197,7 +199,11 @@ class SeatExpiryReminderReceiver : BroadcastReceiver() {
         }.start()
     }
 
-    private fun postNotification(context: Context, body: String) {
+    private fun postNotification(
+        context: Context,
+        contentText: String,
+        bigText: String,
+    ) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(
                 context,
@@ -209,6 +215,7 @@ class SeatExpiryReminderReceiver : BroadcastReceiver() {
         SeatExpiryReminderManager.ensureChannel(context)
         val launchIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_OPEN_MY_SEAT, true)
         }
         val contentIntent = PendingIntent.getActivity(
             context,
@@ -220,9 +227,9 @@ class SeatExpiryReminderReceiver : BroadcastReceiver() {
         val notification = NotificationCompat.Builder(context, SeatExpiryReminderManager.channelId())
             .setSmallIcon(R.drawable.ic_notification_seat)
             .setColor(0xFF05014A.toInt())
-            .setContentTitle("열람실 좌석 만료 30분 전")
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentTitle("좌석 만료 30분 전")
+            .setContentText(contentText)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(bigText))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(contentIntent)

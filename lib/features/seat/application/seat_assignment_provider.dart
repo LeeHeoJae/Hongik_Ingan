@@ -63,6 +63,18 @@ final seatAssignmentProvider =
       SeatAssignmentNotifier.new,
     );
 
+final openMySeatRequestProvider =
+    NotifierProvider<OpenMySeatRequestNotifier, int>(
+      OpenMySeatRequestNotifier.new,
+    );
+
+class OpenMySeatRequestNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void request() => state++;
+}
+
 class SeatAssignmentNotifier extends Notifier<SeatAssignmentState> {
   static const autoCheckCooldown = Duration(minutes: 5);
 
@@ -124,6 +136,12 @@ class SeatAssignmentNotifier extends Notifier<SeatAssignmentState> {
     _lastAutoCheckAt = currentNow;
     await fetchAssignment();
   }
+
+  /// Checks seat assignment once right after the Student Card QR modal closes,
+  /// ignoring the periodic tab-entry cooldown so newly issued seats are caught
+  /// immediately when the user has already consented and enabled reminders.
+  Future<void> checkAfterQrClosed() =>
+      autoCheckIfEligible(cooldown: Duration.zero);
 
   Future<void> fetchAssignment() async {
     if (state.isLoading) return;

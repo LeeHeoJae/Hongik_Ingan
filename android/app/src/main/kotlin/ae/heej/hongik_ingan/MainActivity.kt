@@ -1,6 +1,7 @@
 package ae.heej.hongik_ingan
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.view.WindowManager
@@ -13,6 +14,8 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var highBrightness = false
     private var pendingNotificationPermissionResult: MethodChannel.Result? = null
+    private var seatReminderChannel: MethodChannel? = null
+    private var openMySeatPending = false
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -26,7 +29,11 @@ class MainActivity : FlutterActivity() {
                 result.success(null)
             }
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hongik_ingan/seat_reminder")
+        consumeOpenMySeatIntent(intent)
+        val reminderChannel =
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hongik_ingan/seat_reminder")
+        seatReminderChannel = reminderChannel
+        reminderChannel
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "hasNotificationPermission" -> {
@@ -89,6 +96,12 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
 
+                    "consumePendingOpenMySeat" -> {
+                        val pending = openMySeatPending
+                        openMySeatPending = false
+                        result.success(pending)
+                    }
+
                     else -> result.notImplemented()
                 }
             }
@@ -107,6 +120,26 @@ class MainActivity : FlutterActivity() {
             return
         }
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (consumeOpenMySeatIntent(intent)) {
+            seatReminderChannel?.let { channel ->
+                openMySeatPending = false
+                channel.invokeMethod("openMySeat", null)
+            }
+        }
+    }
+
+    private fun consumeOpenMySeatIntent(intent: Intent?): Boolean {
+        if (intent?.getBooleanExtra(EXTRA_OPEN_MY_SEAT, false) != true) {
+            return false
+        }
+        intent.removeExtra(EXTRA_OPEN_MY_SEAT)
+        openMySeatPending = true
+        return true
     }
 
     override fun onPause() {

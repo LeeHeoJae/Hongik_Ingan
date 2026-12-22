@@ -4,7 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:hongik_ingan/core/presentation/app_motion.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_animated_switcher.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_notice_transition.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
 import 'package:hongik_ingan/features/student_card/application/student_card_provider.dart';
@@ -26,12 +29,15 @@ class MySeatAssignmentCard extends ConsumerStatefulWidget {
 
 class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
     with WidgetsBindingObserver {
+  int _lastHandledOpenRequest = 0;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     if (widget.autoCheckEnabled) {
       _scheduleAutoCheck();
+      _maybeOpenFromNotification();
     }
   }
 
@@ -40,7 +46,21 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
     super.didUpdateWidget(oldWidget);
     if (!oldWidget.autoCheckEnabled && widget.autoCheckEnabled) {
       _scheduleAutoCheck();
+      _maybeOpenFromNotification();
     }
+  }
+
+  void _maybeOpenFromNotification() {
+    final requestId = ref.read(openMySeatRequestProvider);
+    if (requestId == 0 || requestId == _lastHandledOpenRequest) return;
+    final auth = ref.read(homeControllerProvider);
+    final userId = auth.userId;
+    if (!auth.isLoggedIn || userId == null || userId.isEmpty) return;
+    _lastHandledOpenRequest = requestId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !widget.autoCheckEnabled) return;
+      unawaited(_handleOpen(context, ref, userId));
+    });
   }
 
   @override
@@ -74,7 +94,49 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
     final accepted = await store.hasAcceptedNotice(userId);
     if (!context.mounted) return false;
     if (accepted) return true;
-    final agreed = await showAppDialog<bool>(
+    final agreed = await _showNoticeDialog(context);
+    if (agreed != true || !context.mounted) return false;
+    await store.acceptNotice(userId);
+    return context.mounted;
+  }
+
+  Future<void> _handleOpen(
+    BuildContext context,
+    WidgetRef ref,
+    String userId,
+  ) async {
+    final store = ref.read(studentCardDeviceStoreProvider);
+    final alreadyAccepted = await store.hasAcceptedNotice(userId);
+    if (!context.mounted) return;
+    if (!alreadyAccepted) {
+      final agreed = await _showNoticeDialog(context);
+      if (agreed != true || !context.mounted) return;
+      await store.acceptNotice(userId);
+      if (!context.mounted) return;
+      await ref.read(seatAssignmentProvider.notifier).setReminderEnabled(true);
+      if (!context.mounted) return;
+    }
+
+    final notifier = ref.read(seatAssignmentProvider.notifier);
+    final state = ref.read(seatAssignmentProvider);
+    if ((!alreadyAccepted || state.assignment == null) && !state.isLoading) {
+      unawaited(notifier.fetchAssignment());
+    }
+    await _showAssignmentModal(context, userId);
+  }
+
+  Future<void> _handleCheck(
+    BuildContext context,
+    WidgetRef ref,
+    String userId,
+  ) async {
+    final accepted = await _ensureNoticeAccepted(context, ref, userId);
+    if (!accepted || !context.mounted) return;
+    await ref.read(seatAssignmentProvider.notifier).fetchAssignment();
+  }
+
+  Future<bool?> _showNoticeDialog(BuildContext context) {
+    return showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         constraints: const BoxConstraints(maxWidth: 400),
@@ -119,19 +181,98 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
         ],
       ),
     );
-    if (agreed != true || !context.mounted) return false;
-    await store.acceptNotice(userId);
-    return context.mounted;
   }
 
-  Future<void> _handleCheck(
-    BuildContext context,
-    WidgetRef ref,
-    String userId,
-  ) async {
-    final accepted = await _ensureNoticeAccepted(context, ref, userId);
-    if (!accepted || !context.mounted) return;
-    await ref.read(seatAssignmentProvider.notifier).fetchAssignment();
+  Future<void> _showAssignmentModal(BuildContext context, String userId) async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final media = MediaQuery.of(context);
+    final isSheet = media.size.width < 600;
+    final body = UncontrolledProviderScope(
+      container: container,
+      child: Consumer(
+        builder: (modalContext, modalRef, _) {
+          final auth = modalRef.watch(
+            homeControllerProvider.select((state) => state.isLoading),
+          );
+          final state = modalRef.watch(seatAssignmentProvider);
+          final theme = Theme.of(modalContext);
+          final palette =
+              theme.extension<HongikPalette>() ?? HongikPalette.light;
+          final reduceMotion = MediaQuery.disableAnimationsOf(modalContext);
+          final bodyKey = _modalBodyKey(state);
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LayoutBuilder(
+                  builder: (context, constraints) => AnimatedSize(
+                    duration: reduceMotion
+                        ? Duration.zero
+                        : AppMotion.contentDuration,
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: AppAnimatedSwitcher(
+                      layoutBuilder: AppAnimatedSwitcher.layoutForCurrentChild(
+                        constraints.maxWidth,
+                      ),
+                      child: KeyedSubtree(
+                        key: ValueKey(bodyKey),
+                        child: _buildBody(
+                          context: modalContext,
+                          ref: modalRef,
+                          theme: theme,
+                          palette: palette,
+                          userId: userId,
+                          authBusy: auth,
+                          state: state,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (kDebugMode) ...[
+                  const SizedBox(height: 16),
+                  const Divider(height: 1),
+                  const SizedBox(height: 8),
+                  const SeatAssignmentDebugPanel(),
+                ],
+              ],
+            ),
+          );
+        },
+      ),
+    );
+
+    if (isSheet) {
+      await showModalBottomSheet<void>(
+        context: context,
+        sheetAnimationStyle: media.disableAnimations
+            ? AnimationStyle.noAnimation
+            : null,
+        isScrollControlled: true,
+        useSafeArea: true,
+        showDragHandle: true,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (_) => SafeArea(top: false, child: body),
+      );
+      return;
+    }
+
+    await showAppDialog<void>(
+      context: context,
+      builder: (_) => AlertDialog(
+        constraints: const BoxConstraints(maxWidth: 400),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        contentPadding: const EdgeInsets.only(top: 16),
+        clipBehavior: Clip.antiAlias,
+        content: SizedBox(width: 400, child: body),
+      ),
+    );
   }
 
   String _formatTime(DateTime time) {
@@ -143,6 +284,12 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
   @override
   Widget build(BuildContext context) {
     if (!isStudentCardSupported) return const SizedBox.shrink();
+
+    ref.listen<int>(openMySeatRequestProvider, (previous, next) {
+      if (widget.autoCheckEnabled && previous != next && next > 0) {
+        _maybeOpenFromNotification();
+      }
+    });
 
     ref.listen(homeControllerProvider, (previous, next) {
       if (!widget.autoCheckEnabled) return;
@@ -172,41 +319,76 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
     final state = ref.watch(seatAssignmentProvider);
     final theme = Theme.of(context);
     final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
-    final isDark = theme.brightness == Brightness.dark;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final assignedRecord = state.assignment?.current;
+    final label = assignedRecord != null
+        ? '내 좌석 · ${assignedRecord.seatNumber}번'
+        : '내 좌석';
+    final isActive = assignedRecord != null || state.reminderEnabled;
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Container(
+    return AnimatedSize(
+      duration: reduceMotion ? Duration.zero : AppMotion.contentDuration,
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.centerRight,
+      child: OutlinedButton.icon(
         key: const ValueKey('my-seat-assignment-card'),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: palette.cardSurfaceMuted,
-          borderRadius: BorderRadius.circular(12),
+        onPressed: auth.isBusy
+            ? null
+            : () => unawaited(_handleOpen(context, ref, userId)),
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 38),
+          maximumSize: const Size(double.infinity, 44),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          backgroundColor: assignedRecord != null
+              ? palette.cardSurfaceMuted
+              : null,
+          foregroundColor: isActive ? palette.brandBlue : palette.textSecondary,
+          side: BorderSide(
+            color: assignedRecord != null
+                ? palette.brandBlue.withValues(alpha: 0.45)
+                : palette.controlOutline,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+          textStyle: theme.textTheme.bodyMedium?.copyWith(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
         ),
-        foregroundDecoration: isDark
-            ? BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: palette.cardOutline),
-              )
-            : null,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildBody(
-              context: context,
-              ref: ref,
-              theme: theme,
-              palette: palette,
-              userId: userId,
-              authBusy: auth.isBusy,
-              state: state,
-            ),
-            if (kDebugMode) const SeatAssignmentDebugPanel(),
-          ],
+        icon: AppAnimatedSwitcher(
+          child: state.isLoading && assignedRecord == null
+              ? const SizedBox(
+                  key: ValueKey('my-seat-icon-loading'),
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Icon(
+                  key: ValueKey(
+                    assignedRecord != null
+                        ? 'my-seat-icon-assigned'
+                        : 'my-seat-icon-idle',
+                  ),
+                  assignedRecord != null
+                      ? Icons.event_seat_rounded
+                      : Icons.event_seat_outlined,
+                  size: 16,
+                ),
         ),
+        label: AppAnimatedSwitcher(child: Text(label, key: ValueKey(label))),
       ),
     );
+  }
+
+  String _modalBodyKey(SeatAssignmentState state) {
+    final assignment = state.assignment;
+    if (assignment == null && state.isLoading) return 'loading';
+    if (assignment == null && state.errorMessage != null) return 'error';
+    if (assignment == null) return 'empty';
+    return assignment.isAssigned ? 'assigned' : 'unassigned';
   }
 
   Widget _buildBody({
@@ -342,18 +524,17 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
 
     final header = Row(
       children: [
-        Icon(Icons.event_seat_rounded, size: 18, color: palette.brandBlue),
-        const SizedBox(width: 8),
+        Icon(Icons.event_seat_rounded, size: 22, color: palette.brandBlue),
+        const SizedBox(width: 10),
         Expanded(
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 2,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 assignment.isAssigned ? '내 배정 좌석' : '내 좌석 배정 정보',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               Text(
@@ -367,29 +548,42 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
           ),
         ),
         SelectionContainer.disabled(
-          child: SizedBox(
-            width: 36,
-            height: 36,
-            child: state.isLoading
-                ? const Center(
-                    child: SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  )
-                : IconButton(
-                    key: const ValueKey('refresh-my-seat-button'),
-                    tooltip: '내 좌석 새로고침',
-                    onPressed: onCheck,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: 36,
-                      minHeight: 36,
-                    ),
-                    color: palette.textSecondary,
-                    icon: const Icon(Icons.refresh_rounded, size: 18),
-                  ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 44,
+                height: 44,
+                child: state.isLoading
+                    ? const Center(
+                        child: SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    : IconButton(
+                        key: const ValueKey('refresh-my-seat-button'),
+                        tooltip: '내 좌석 새로고침',
+                        onPressed: onCheck,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 44,
+                          minHeight: 44,
+                        ),
+                        color: palette.textSecondary,
+                        icon: const Icon(Icons.refresh_rounded, size: 22),
+                      ),
+              ),
+              IconButton(
+                tooltip: '닫기',
+                onPressed: () => Navigator.of(context).pop(),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                color: palette.textSecondary,
+                icon: const Icon(Icons.close_rounded, size: 22),
+              ),
+            ],
           ),
         ),
       ],
@@ -404,31 +598,35 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         header,
-        const SizedBox(height: 6),
+        const SizedBox(height: 16),
         detail,
-        if (state.isStale) ...[
-          const SizedBox(height: 6),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                Icons.warning_amber_rounded,
-                size: 15,
-                color: palette.warning,
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  '새 정보를 불러오지 못해 이전 배정을 보여드려요.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: palette.warning,
-                    height: 1.4,
+        AppNoticeTransition(
+          child: !state.isStale
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.warning_amber_rounded,
+                        size: 16,
+                        color: palette.warning,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          '새 정보를 불러오지 못해 이전 배정을 보여드려요.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: palette.warning,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
-          ),
-        ],
+        ),
       ],
     );
   }
@@ -441,11 +639,7 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
     SeatAssignmentState state,
   ) {
     final record = assignment.current!;
-    final timeStyle = theme.textTheme.bodySmall?.copyWith(
-      color: palette.textSecondary,
-      fontFeatures: const [FontFeature.tabularFigures()],
-      height: 1.4,
-    );
+    final isDark = theme.brightness == Brightness.dark;
     final expiryText = _formatRecordTime(
       record.checkOutAt,
       reference: assignment.fetchedAt,
@@ -454,76 +648,107 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
       record.checkOutAt,
       now: assignment.fetchedAt,
     );
+    final nowKst = DateTime.utc(
+      assignment.fetchedAt.year,
+      assignment.fetchedAt.month,
+      assignment.fetchedAt.day,
+      assignment.fetchedAt.hour,
+      assignment.fetchedAt.minute,
+      assignment.fetchedAt.second,
+    );
+    final isExpiringSoon =
+        record.checkOutAt.difference(nowKst) < const Duration(minutes: 30);
     final helperText = state.reminderScheduledAt != null
         ? '${_formatRecordTime(state.reminderScheduledAt!, reference: assignment.fetchedAt)}에 좌석 확인 후 알림'
         : state.reminderNotice;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          '${record.roomName} · ${record.seatNumber}번',
-          style: theme.textTheme.bodyLarge?.copyWith(
-            fontWeight: FontWeight.w700,
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: palette.cardSurfaceMuted,
+            borderRadius: BorderRadius.circular(14),
           ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          '$expiryText까지 ($remainingText)',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          '입실 ${_formatRecordTime(record.checkInAt, reference: assignment.fetchedAt)} · 퇴실 $expiryText',
-          style: timeStyle,
-        ),
-        const SizedBox(height: 8),
-        SelectionContainer.disabled(
-          child: Wrap(
-            spacing: 12,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          foregroundDecoration: isDark
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: palette.cardOutline),
+                )
+              : null,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildReminderSwitch(ref, theme, state),
-              OutlinedButton(
-                key: const ValueKey('mark-seat-returned-button'),
-                onPressed: state.isLoading
-                    ? null
-                    : () => unawaited(
-                        ref
-                            .read(seatAssignmentProvider.notifier)
-                            .markReturned(),
-                      ),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(76, 36),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  foregroundColor: palette.textSecondary,
-                  side: BorderSide(color: palette.controlOutline),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  textStyle: theme.textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+              Text(
+                record.roomName,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: palette.textSecondary,
+                  fontWeight: FontWeight.w500,
                 ),
-                child: const Text('반납했어요'),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${record.seatNumber}번',
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                '$expiryText까지 ($remainingText)',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: isExpiringSoon ? palette.warning : palette.brandBlue,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '입실 ${_formatRecordTime(record.checkInAt, reference: assignment.fetchedAt)} · 퇴실 $expiryText',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: palette.textSecondary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
             ],
           ),
         ),
-        if (helperText != null && helperText.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            helperText,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: palette.textSecondary,
-              fontFeatures: const [FontFeature.tabularFigures()],
-              height: 1.4,
-            ),
+        const SizedBox(height: 16),
+        SelectionContainer.disabled(
+          child: _buildReminderSwitch(
+            ref,
+            theme,
+            palette,
+            state,
+            helperText: helperText,
           ),
-        ],
+        ),
+        const SizedBox(height: 16),
+        SelectionContainer.disabled(
+          child: OutlinedButton(
+            key: const ValueKey('mark-seat-returned-button'),
+            onPressed: state.isLoading
+                ? null
+                : () => unawaited(
+                    ref.read(seatAssignmentProvider.notifier).markReturned(),
+                  ),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(double.infinity, 48),
+              foregroundColor: palette.textSecondary,
+              side: BorderSide(color: palette.controlOutline),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              textStyle: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            child: const Text('반납했어요'),
+          ),
+        ),
       ],
     );
   }
@@ -536,6 +761,7 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
     SeatAssignmentState state,
   ) {
     final last = assignment.lastRecord;
+    final isDark = theme.brightness == Brightness.dark;
     final message = switch (assignment.unassignedReason) {
       SeatUnassignedReason.returnedDetected => '이미 반납된 좌석으로 보여요.',
       SeatUnassignedReason.dismissedByUser => '반납 처리했어요.',
@@ -546,39 +772,48 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
         (state.reminderEnabled ? '배정 중일 때 만료 30분 전에 알려드려요.' : null);
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           message,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: palette.textSecondary,
+          style: theme.textTheme.bodyLarge?.copyWith(
+            fontWeight: FontWeight.w600,
           ),
         ),
         if (last != null) ...[
-          const SizedBox(height: 4),
-          Text(
-            '최근 기록 · ${last.roomName} ${last.seatNumber}번 (${_formatRecordRange(last)})',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: palette.textSecondary,
-              fontFeatures: const [FontFeature.tabularFigures()],
-              height: 1.4,
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: palette.cardSurfaceMuted,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            foregroundDecoration: isDark
+                ? BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: palette.cardOutline),
+                  )
+                : null,
+            child: Text(
+              '최근 기록 · ${last.roomName} ${last.seatNumber}번 (${_formatRecordRange(last)})',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: palette.textSecondary,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                height: 1.45,
+              ),
             ),
           ),
         ],
-        const SizedBox(height: 6),
+        const SizedBox(height: 16),
         SelectionContainer.disabled(
-          child: _buildReminderSwitch(ref, theme, state),
-        ),
-        if (helperText != null && helperText.isNotEmpty) ...[
-          const SizedBox(height: 2),
-          Text(
-            helperText,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: palette.textSecondary,
-              height: 1.4,
-            ),
+          child: _buildReminderSwitch(
+            ref,
+            theme,
+            palette,
+            state,
+            helperText: helperText,
           ),
-        ],
+        ),
       ],
     );
   }
@@ -586,33 +821,61 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
   Widget _buildReminderSwitch(
     WidgetRef ref,
     ThemeData theme,
-    SeatAssignmentState state,
-  ) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Flexible(
-          child: Text(
-            '만료 30분 전 알림',
-            style: theme.textTheme.bodySmall?.copyWith(
-              fontWeight: FontWeight.w600,
+    HongikPalette palette,
+    SeatAssignmentState state, {
+    String? helperText,
+  }) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '만료 30분 전 알림',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                AppNoticeTransition(
+                  child: helperText == null || helperText.isEmpty
+                      ? null
+                      : Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            helperText,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: palette.textSecondary,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                ),
+              ],
             ),
           ),
-        ),
-        const SizedBox(width: 6),
-        Switch(
-          key: const ValueKey('seat-reminder-switch'),
-          value: state.reminderEnabled,
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          onChanged: state.isLoading
-              ? null
-              : (enabled) => unawaited(
-                  ref
-                      .read(seatAssignmentProvider.notifier)
-                      .setReminderEnabled(enabled),
-                ),
-        ),
-      ],
+          const SizedBox(width: 12),
+          Switch(
+            key: const ValueKey('seat-reminder-switch'),
+            value: state.reminderEnabled,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            onChanged: state.isLoading
+                ? null
+                : (enabled) => unawaited(
+                    ref
+                        .read(seatAssignmentProvider.notifier)
+                        .setReminderEnabled(enabled),
+                  ),
+          ),
+        ],
+      ),
     );
   }
 

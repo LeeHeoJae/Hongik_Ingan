@@ -9,6 +9,7 @@ import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
 
+import '../../seat/application/seat_assignment_provider.dart';
 import '../application/student_card_provider.dart';
 import '../data/heyoung_student_card_client.dart';
 import '../data/student_card_device_store.dart';
@@ -50,20 +51,27 @@ Future<void> showStudentCardModal(BuildContext context, String userId) async {
       ),
       builder: (_) => SafeArea(top: false, child: content),
     );
-    return;
+  } else {
+    await showAppDialog<void>(
+      context: context,
+      builder: (_) => AlertDialog(
+        constraints: const BoxConstraints(maxWidth: 380),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        contentPadding: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        content: SizedBox(width: 380, child: content),
+      ),
+    );
   }
 
-  await showAppDialog<void>(
-    context: context,
-    builder: (_) => AlertDialog(
-      constraints: const BoxConstraints(maxWidth: 380),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      contentPadding: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      content: SizedBox(width: 380, child: content),
-    ),
-  );
+  final homeState = container.read(homeControllerProvider);
+  if (homeState.isLoggedIn &&
+      homeState.userId?.toUpperCase() == userId.toUpperCase()) {
+    unawaited(
+      container.read(seatAssignmentProvider.notifier).checkAfterQrClosed(),
+    );
+  }
 }
 
 class StudentCardModalView extends ConsumerStatefulWidget {
