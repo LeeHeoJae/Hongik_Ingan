@@ -10,6 +10,7 @@ import 'package:hongik_ingan/features/seat/presentation/seat_status_content.dart
 
 import '../layouts/home_service_workspace.dart';
 import 'home_attendance_density.dart';
+import 'home_held_height.dart';
 import 'home_panel_heading.dart';
 
 class HomeSeatPanel extends ConsumerStatefulWidget {
@@ -83,10 +84,13 @@ class _HomeSeatPanelState extends ConsumerState<HomeSeatPanel> {
             SeatAutoRefresh(
               enabled: widget.isPrimary,
               onRefresh: controller.fetchSelectedStatus,
-              child: SeatStatusContent(
-                naturalHeight: true,
-                showMySeatAssignment: true,
-                autoCheckMySeatAssignment: widget.isPrimary,
+              child: HomeHeldHeight(
+                hold: state.isSelectedLocationLoading && !state.hasStatus,
+                child: SeatStatusContent(
+                  naturalHeight: true,
+                  showMySeatAssignment: true,
+                  autoCheckMySeatAssignment: widget.isPrimary,
+                ),
               ),
             ),
           ],

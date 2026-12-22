@@ -1024,6 +1024,57 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final width in [390.0, 800.0]) {
+    testWidgets('상세 내용이 바뀌면 주 카드의 아래쪽 끝만 움직인다: $width', (tester) async {
+      tester.view.physicalSize = Size(width, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final content = ValueNotifier(200.0);
+      addTearDown(content.dispose);
+      await tester.pumpWidget(
+        ValueListenableBuilder<double>(
+          valueListenable: content,
+          builder: (context, height, _) =>
+              subject(contentHeight: height, availableHeight: 900),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('열람실'));
+      await tester.pumpAndSettle();
+      Rect rect(String key) => tester.getRect(find.byKey(ValueKey(key)));
+      final lowTop = rect('home-service-seat').top;
+
+      // The page makes room once, for the tallest building so far.
+      content.value = 460;
+      await tester.pumpAndSettle();
+      final header = rect('home-page-header');
+      final seat = rect('home-service-seat');
+      final menu = rect('home-service-menu');
+      final attendance = rect('home-service-attendance');
+      expect(seat.height, 460);
+
+      content.value = 200;
+      await tester.pump();
+      for (var frame = 0; frame < 30; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(rect('home-page-header'), header);
+        expect(rect('home-service-seat').topLeft, seat.topLeft);
+        expect(rect('home-service-menu'), menu);
+        expect(rect('home-service-attendance'), attendance);
+      }
+      await tester.pumpAndSettle();
+      expect(rect('home-service-seat').height, 200);
+
+      // Opening the card again places it for what it shows now.
+      await tester.tap(find.text('로그인·출결'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('열람실'));
+      await tester.pumpAndSettle();
+      expect(rect('home-service-seat').top, lowTop);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   test('식단은 음식 사이에서 줄을 바꾸고 남은 음식은 개수로 알린다', () {
     // Ten characters per line.
     int lineCount(String text) => text

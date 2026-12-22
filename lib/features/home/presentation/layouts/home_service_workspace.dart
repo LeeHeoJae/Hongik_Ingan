@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show listEquals;
@@ -82,8 +81,9 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
     HomeService.menu,
   ];
 
-  // Runs while cards trade places, when height changes join the longer move.
-  Timer? _promotion;
+  /// Tallest menu or seat list since its card was opened. The page is laid out
+  /// for it, so another day or building only moves the card's lower edge.
+  double? _tallestDetail;
 
   // Keep the incoming primary surface above cards crossing its path.
   Iterable<HomeService> get _paintOrder sync* {
@@ -108,7 +108,6 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
 
   @override
   void dispose() {
-    _promotion?.cancel();
     for (final node in _detailFocusNodes.values) {
       node.dispose();
     }
@@ -119,11 +118,10 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
     final selectedSlot = _slots.indexOf(service);
     if (selectedSlot == 1) return;
     FocusManager.instance.primaryFocus?.unfocus();
-    _promotion?.cancel();
-    _promotion = Timer(AppMotion.layoutDuration, () => _promotion = null);
     setState(() {
       _slots[selectedSlot] = _slots[1];
       _slots[1] = service;
+      _tallestDetail = null;
     });
     widget.onPrimaryChanged?.call(service);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -163,8 +161,12 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
   ) {
     final textScale = scaler.scale(14) / 14;
     final primary = _slots[1];
-    final mainHeight = _contentHeights[primary] ?? 280.0;
     final attendanceIsPrimary = primary == HomeService.attendance;
+    final measured = _contentHeights[primary];
+    var mainHeight = measured ?? 280.0;
+    if (!attendanceIsPrimary && measured != null) {
+      mainHeight = _tallestDetail = math.max(_tallestDetail ?? 0, measured);
+    }
     if (widget.mobile) {
       final auxWidth = (width - 12) / 2;
       final hasWarning = [
@@ -177,7 +179,7 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
         mini: mini,
         hasWarning: hasWarning,
       );
-      return HomeWorkspaceGeometry.mobile(
+      final geometry = HomeWorkspaceGeometry.mobile(
         width: width,
         viewportHeight: widget.viewportHeight,
         mainHeight: mainHeight,
@@ -191,8 +193,11 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
         compactHeader: widget.compactHeader,
         attendanceHeightReduction: widget.attendanceHeightReduction,
       );
+      return attendanceIsPrimary
+          ? geometry
+          : geometry.withMainHeight(measured ?? mainHeight);
     }
-    return HomeWorkspaceGeometry.large(
+    final geometry = HomeWorkspaceGeometry.large(
       width: width,
       viewportHeight: widget.viewportHeight,
       mainHeight: mainHeight,
@@ -202,6 +207,9 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
       secondSummaryHeight: _summaryHeights[_slots[2]] ?? 200,
       compactHeader: widget.compactHeader,
     );
+    return attendanceIsPrimary
+        ? geometry
+        : geometry.withMainHeight(measured ?? mainHeight);
   }
 
   @override
@@ -237,6 +245,7 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
     if ((!widget.holdLayout && !_awaitingAttendanceMeasurement) ||
         _geometry == null ||
         _geometryViewport != viewport) {
+      if (_geometryViewport != viewport) _tallestDetail = null;
       _geometryViewport = viewport;
       _geometry = _resolveGeometry(ref, width, scaler);
     }
@@ -244,9 +253,6 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
     final duration =
         !widget.animateLayout || MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
-        // Another day, cafeteria or building only changes the card's height.
-        : _promotion == null && _slots[1] != HomeService.attendance
-        ? AppMotion.contentDuration
         : AppMotion.layoutDuration;
     final studentCard = widget.studentCard;
     final studentCardRect = geometry.studentCard;
