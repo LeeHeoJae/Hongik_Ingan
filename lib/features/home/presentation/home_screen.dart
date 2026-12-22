@@ -59,13 +59,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   HomeService _primaryService = HomeService.attendance;
   final _attendanceHold = HomeAttendancePresentationHold();
   Timer? _campusServicesPrefetchTimer;
+  late final _seatReminderScheduler = ref.read(seatReminderSchedulerProvider);
 
   @override
   void initState() {
     super.initState();
     AppHaptics.instance.setActive(true);
     WidgetsBinding.instance.addObserver(this);
-    ref.read(seatReminderSchedulerProvider).setOpenMySeatHandler(() {
+    _seatReminderScheduler.setOpenMySeatHandler(() {
       if (mounted) {
         ref.read(openMySeatRequestProvider.notifier).request();
       }
@@ -186,7 +187,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void dispose() {
     AppHaptics.instance.setActive(false);
     WidgetsBinding.instance.removeObserver(this);
-    ref.read(seatReminderSchedulerProvider).setOpenMySeatHandler(null);
+    _seatReminderScheduler.setOpenMySeatHandler(null);
     _campusServicesPrefetchTimer?.cancel();
     _idController.dispose();
     _pwController.dispose();
