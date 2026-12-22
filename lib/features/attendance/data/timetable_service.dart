@@ -32,7 +32,8 @@ class TimetableService {
 
   // 한 행의 첫 칸에 교시와 시작 시각이 함께 있다. 예: `1교시 09:00`
   static final _periodLabel = RegExp(r'(\d+)\s*교시\D*(\d{1,2}):(\d{2})');
-  static final _roomPattern = RegExp(r'^\((.+)\)$');
+  // `(*)` 같은 과목 표시는 강의실이 아니다.
+  static final _roomPattern = RegExp(r'^\(([^*].*)\)$');
 
   /// 시간표 표가 없으면(로그인 안내 페이지 등) [FormatException]을 던진다.
   static List<ClassPeriod> parse(String body) {

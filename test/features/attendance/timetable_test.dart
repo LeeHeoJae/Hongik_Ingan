@@ -31,6 +31,16 @@ void main() {
     );
   });
 
+  test('강의실 없이 과목 표시만 있는 칸은 강의실로 읽지 않는다', () {
+    final parsed = TimetableService.parse(
+      '<table><tr><th>교시</th><th>월요일</th></tr>'
+      '<tr><td>7교시<br>(15:00)</td>'
+      '<td>채플<span class="red bold">(*)</span></td></tr></table>',
+    );
+    expect(parsed.single.name, '채플');
+    expect(parsed.single.room, isNull);
+  });
+
   test('로그인 안내 페이지는 시간표로 읽지 않는다', () {
     expect(
       () => TimetableService.parse("<script>alert('통합로그인 후');</script>"),
