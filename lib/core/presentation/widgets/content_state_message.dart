@@ -154,9 +154,13 @@ class CompactContentStateMessage extends StatelessWidget {
             const SizedBox(width: 12),
             FilledButton(
               onPressed: onAction,
-              style: const ButtonStyle(
-                minimumSize: WidgetStatePropertyAll(Size(96, 44)),
-              ),
+              style:
+                  (tone == ContentStateTone.error
+                          ? const ButtonStyle()
+                          : tonalButtonStyle(context))
+                      .copyWith(
+                        minimumSize: const WidgetStatePropertyAll(Size(96, 44)),
+                      ),
               child: Text(actionLabel!),
             ),
           ],
