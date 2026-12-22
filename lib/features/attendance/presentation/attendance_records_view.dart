@@ -121,9 +121,6 @@ Future<void> showAttendanceRecords(
         return Dialog(
           constraints: const BoxConstraints(maxWidth: 640),
           insetPadding: const EdgeInsets.all(24),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
           child: SizedBox(
             width: 640,
             height: (height * 0.85).clamp(0, 700).toDouble(),
@@ -185,7 +182,6 @@ class _AttendanceRecordsViewState extends ConsumerState<AttendanceRecordsView> {
     }
     final detailOpen =
         _tab == AttendanceRecordsTab.school && _selectedCourse != null;
-    final colorScheme = Theme.of(context).colorScheme;
     final isSheet = widget.sheetPresentation;
     final topInset = isSheet
         ? (MediaQuery.sizeOf(context).height >= 600 ? 0.0 : 8.0)
@@ -209,20 +205,8 @@ class _AttendanceRecordsViewState extends ConsumerState<AttendanceRecordsView> {
           children: [
             Row(
               children: [
-                ExcludeSemantics(
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      Icons.history_rounded,
-                      size: 22,
-                      color: colorScheme.onPrimaryContainer,
-                    ),
-                  ),
+                const ExcludeSemantics(
+                  child: AppDialogIcon(Icons.history_rounded),
                 ),
                 const SizedBox(width: 12),
                 Expanded(

@@ -98,21 +98,11 @@ class SeatAssignmentModalBody extends ConsumerWidget {
             ),
           ],
           if (canRetry) ...[
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: SelectionContainer.disabled(
-                child: OutlinedButton(
-                  onPressed: checkCallback,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(76, 36),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    foregroundColor: palette.textSecondary,
-                    side: BorderSide(color: palette.controlOutline),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                  ),
-                  child: const Text('다시 시도'),
-                ),
+            const SizedBox(height: 16),
+            SelectionContainer.disabled(
+              child: FilledButton(
+                onPressed: checkCallback,
+                child: const Text('다시 시도'),
               ),
             ),
           ],
@@ -367,17 +357,6 @@ class SeatAssignmentModalBody extends ConsumerWidget {
                 : () => unawaited(
                     ref.read(seatAssignmentProvider.notifier).markReturned(),
                   ),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(double.infinity, 48),
-              foregroundColor: palette.textSecondary,
-              side: BorderSide(color: palette.controlOutline),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-              textStyle: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
             child: const Text('반납했어요'),
           ),
         ),

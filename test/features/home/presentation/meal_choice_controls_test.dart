@@ -820,7 +820,7 @@ void main() {
       expect(find.textContaining('날짜가 끝나는 자정에 마감'), findsOneWidget);
       expect(find.text('투표 기록'), findsOneWidget);
       final dialogSurface = find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(Dialog),
         matching: find.byType(Material),
       );
       expect(tester.getSize(dialogSurface.first).width, lessThanOrEqualTo(400));

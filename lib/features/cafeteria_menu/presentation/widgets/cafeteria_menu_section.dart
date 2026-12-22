@@ -327,38 +327,29 @@ class _MealSection extends StatelessWidget {
   Future<void> _showVoteInfo(BuildContext context) {
     return showAppDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        constraints: const BoxConstraints(maxWidth: 400),
+      builder: (context) => AppDialog(
         title: const Text('학식 투표 안내'),
-        content: const SizedBox(
-          width: 352,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppDialogInfoRow(
-                  icon: Icons.how_to_vote_outlined,
-                  title: '투표 방법',
-                  description: '로그인 없이 투표할 수 있어요. 메뉴를 누르면 선택되고, 다시 누르면 취소돼요. 투표는 해당 식단 날짜가 끝나는 자정에 마감돼요.',
-                ),
-                SizedBox(height: 18),
-                AppDialogInfoRow(
-                  icon: Icons.key_outlined,
-                  title: '투표 기록',
-                  description: '학번과 비밀번호는 투표 서버에 보내지 않아요. 기기나 브라우저를 바꾸거나 저장 정보가 삭제되면 이전 선택을 불러올 수 없어요. 다시 투표하면 기존 표와 별도로 집계돼요.',
-                ),
-              ],
+        content: const Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AppDialogInfoRow(
+              icon: Icons.how_to_vote_outlined,
+              title: '투표 방법',
+              description: '로그인 없이 투표할 수 있어요. 메뉴를 누르면 선택되고, 다시 누르면 취소돼요. 투표는 해당 식단 날짜가 끝나는 자정에 마감돼요.',
             ),
-          ),
+            SizedBox(height: 18),
+            AppDialogInfoRow(
+              icon: Icons.key_outlined,
+              title: '투표 기록',
+              description: '학번과 비밀번호는 투표 서버에 보내지 않아요. 기기나 브라우저를 바꾸거나 저장 정보가 삭제되면 이전 선택을 불러올 수 없어요. 다시 투표하면 기존 표와 별도로 집계돼요.',
+            ),
+          ],
         ),
-        actionsAlignment: MainAxisAlignment.center,
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('확인'),
-          ),
-        ],
+        action: FilledButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('확인'),
+        ),
       ),
     );
   }

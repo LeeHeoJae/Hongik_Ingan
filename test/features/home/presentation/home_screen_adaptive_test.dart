@@ -101,7 +101,7 @@ void main() {
     final home = container.read(
       homeControllerProvider.notifier,
     ) as _PreviewHomeController;
-    final dialog = find.byType(AlertDialog);
+    final dialog = find.byType(Dialog);
     final code = find.widgetWithText(TextField, '보안코드 6자리');
     expect(find.descendant(of: dialog, matching: code), findsOneWidget);
     expect(tester.getRect(code).bottom, lessThanOrEqualTo(667 - 280));
@@ -2820,7 +2820,7 @@ void main() {
       expectCardGroup(panel);
       await tester.tap(find.byTooltip('앱 정보 및 문제 해결'));
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(Dialog), findsOneWidget);
       await tester.tap(find.text('닫기'));
       await tester.pumpAndSettle();
       final natural = tester.getRect(panel);
@@ -3761,10 +3761,7 @@ void main() {
       await tester.tap(find.byTooltip('앱 정보 및 문제 해결'));
       await tester.pumpAndSettle();
       expect(
-        find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.text('v1.3.1'),
-        ),
+        find.descendant(of: find.byType(Dialog), matching: find.text('v1.3.1')),
         findsOneWidget,
       );
       expect(find.text('업데이트 안내'), findsNothing);

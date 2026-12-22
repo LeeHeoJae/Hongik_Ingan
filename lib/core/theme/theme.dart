@@ -67,9 +67,9 @@ var themeData = ThemeData(
     shape: RoundedRectangleBorder(borderRadius: .circular(20)),
     titleTextStyle: const TextStyle(
       fontFamily: 'Pretendard',
-      fontSize: 20,
+      fontSize: 18,
       fontWeight: .bold,
-      color: AppColor.hkMidnightBlue,
+      color: AppColor.hkStoneGray,
     ),
     contentTextStyle: const TextStyle(
       fontFamily: 'Pretendard',
@@ -163,7 +163,7 @@ var darkThemeData = ThemeData(
     shape: RoundedRectangleBorder(borderRadius: .circular(20)),
     titleTextStyle: const TextStyle(
       fontFamily: 'Pretendard',
-      fontSize: 20,
+      fontSize: 18,
       fontWeight: .bold,
       color: AppColor.darkTextPrimary,
     ),

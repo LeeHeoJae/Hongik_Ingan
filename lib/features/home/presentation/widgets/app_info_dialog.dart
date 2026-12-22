@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_segmented_selector.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
+import 'package:hongik_ingan/core/theme/theme.dart';
 
 class AppInfoDialog extends StatelessWidget {
   const AppInfoDialog({
@@ -34,122 +37,107 @@ class AppInfoDialog extends StatelessWidget {
     final theme = Theme.of(context);
     final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
 
-    return AlertDialog(
-      constraints: const BoxConstraints(maxWidth: 440),
-      insetPadding: EdgeInsets.symmetric(
-        horizontal: MediaQuery.sizeOf(context).width < 360 ? 16 : 40,
-        vertical: 24,
+    return AppDialog(
+      leading: Container(
+        width: 40,
+        height: 40,
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: AppColor.hkMidnightBlue,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Image.asset(
+          'assets/images/icon_foreground.png',
+          excludeFromSemantics: true,
+        ),
       ),
-      scrollable: true,
-      titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-      title: Row(
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: AppColor.hkMidnightBlue,
-              borderRadius: BorderRadius.circular(12),
+          const Text('홍익인간'),
+          if (version.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              'v$version',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: palette.textSecondary,
+              ),
             ),
-            child: Image.asset(
-              'assets/images/icon_foreground.png',
-              excludeFromSemantics: true,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('홍익인간'),
-                if (version.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    'v$version',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: palette.textSecondary,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
+          ],
         ],
       ),
-      contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-      content: SizedBox(
-        width: 392,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              '개인이 개발한 홍익대학교 비공식 오픈소스 앱이에요.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: palette.textSecondary,
-                height: 1.5,
-              ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '개인이 개발한 홍익대학교 비공식 오픈소스 앱이에요.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: palette.textSecondary,
+              height: 1.5,
             ),
-            if (themeMode != null && onThemeModeChanged != null) ...[
-              const SizedBox(height: 16),
-              Text(
-                '화면 테마',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: palette.textSecondary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 8),
-              _ThemeModeSelector(
-                key: const ValueKey('app-info-theme-selector'),
-                selectedMode: themeMode!,
-                onSelected: onThemeModeChanged!,
-              ),
-            ],
+          ),
+          if (themeMode != null && onThemeModeChanged != null) ...[
             const SizedBox(height: 16),
-            Divider(height: 1, color: palette.cardOutline),
-            const SizedBox(height: 8),
-            if (onCheckUpdate != null)
-              _AppInfoAction(
-                key: const ValueKey('app-info-update'),
-                icon: Icons.system_update_rounded,
-                label: '업데이트 확인',
-                description: hasUpdate ? '새 버전이 있어요.' : null,
-                onTap: onCheckUpdate!,
+            Text(
+              '화면 테마',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: palette.textSecondary,
+                fontWeight: FontWeight.w600,
               ),
-            if (onInstall != null)
-              _AppInfoAction(
-                icon: Icons.install_mobile_rounded,
-                label: installLabel,
-                description: installDescription,
-                onTap: onInstall!,
-              ),
-            _AppInfoAction(
-              icon: Icons.code_rounded,
-              label: '소스 코드',
-              trailingIcon: Icons.open_in_new_rounded,
-              onTap: onOpenSource,
             ),
-            if (onShareLogs != null)
-              _AppInfoAction(
-                icon: Icons.upload_file_outlined,
-                label: '진단 로그 공유',
-                description: '개인정보를 가린 로그를 공유해요.',
-                trailingIcon: Icons.ios_share_rounded,
-                onTap: onShareLogs!,
-              ),
+            const SizedBox(height: 8),
+            AppSegmentedSelector<ThemeMode>(
+              key: const ValueKey('app-info-theme-selector'),
+              items: ThemeMode.values,
+              selectedItem: themeMode!,
+              labelOf: (mode) => switch (mode) {
+                ThemeMode.system => '시스템',
+                ThemeMode.light => '라이트',
+                ThemeMode.dark => '다크',
+              },
+              onSelected: onThemeModeChanged!,
+            ),
           ],
-        ),
+          const SizedBox(height: 16),
+          Divider(height: 1, color: palette.cardOutline),
+          const SizedBox(height: 8),
+          if (onCheckUpdate != null)
+            _AppInfoAction(
+              key: const ValueKey('app-info-update'),
+              icon: Icons.system_update_rounded,
+              label: '업데이트 확인',
+              description: hasUpdate ? '새 버전이 있어요.' : null,
+              onTap: onCheckUpdate!,
+            ),
+          if (onInstall != null)
+            _AppInfoAction(
+              icon: Icons.install_mobile_rounded,
+              label: installLabel,
+              description: installDescription,
+              onTap: onInstall!,
+            ),
+          _AppInfoAction(
+            icon: Icons.code_rounded,
+            label: '소스 코드',
+            trailingIcon: Icons.open_in_new_rounded,
+            onTap: onOpenSource,
+          ),
+          if (onShareLogs != null)
+            _AppInfoAction(
+              icon: Icons.upload_file_outlined,
+              label: '진단 로그 공유',
+              description: '개인정보를 가린 로그를 공유해요.',
+              trailingIcon: Icons.ios_share_rounded,
+              onTap: onShareLogs!,
+            ),
+        ],
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      actions: [
-        TextButton(
-          style: TextButton.styleFrom(minimumSize: const Size(64, 44)),
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('닫기'),
-        ),
-      ],
+      action: FilledButton(
+        style: tonalButtonStyle(context),
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('닫기'),
+      ),
     );
   }
 }
@@ -183,7 +171,7 @@ class _AppInfoAction extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
             child: Row(
               children: [
                 Icon(icon, color: palette.textSecondary, size: 20),
@@ -214,99 +202,6 @@ class _AppInfoAction extends StatelessWidget {
                 const SizedBox(width: 12),
                 Icon(trailingIcon, color: palette.textSecondary, size: 18),
               ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ThemeModeSelector extends StatelessWidget {
-  const _ThemeModeSelector({
-    super.key,
-    required this.selectedMode,
-    required this.onSelected,
-  });
-
-  final ThemeMode selectedMode;
-  final ValueChanged<ThemeMode> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = colorScheme.brightness == Brightness.dark;
-    final palette =
-        Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
-    final selectedBg = isDark
-        ? colorScheme.primaryContainer
-        : colorScheme.primary;
-    final selectedFg = isDark
-        ? colorScheme.onPrimaryContainer
-        : colorScheme.onPrimary;
-
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: palette.cardSurfaceMuted,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: palette.cardOutline),
-      ),
-      child: Row(
-        children: [
-          for (final mode in const [
-            ThemeMode.system,
-            ThemeMode.light,
-            ThemeMode.dark,
-          ])
-            Expanded(
-              child: _option(
-                mode: mode,
-                selected: mode == selectedMode,
-                selectedBg: selectedBg,
-                selectedFg: selectedFg,
-                unselectedFg: palette.textSecondary,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _option({
-    required ThemeMode mode,
-    required bool selected,
-    required Color selectedBg,
-    required Color selectedFg,
-    required Color unselectedFg,
-  }) {
-    final label = switch (mode) {
-      ThemeMode.system => '시스템',
-      ThemeMode.light => '라이트',
-      ThemeMode.dark => '다크',
-    };
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      child: Material(
-        color: selected ? selectedBg : Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
-        child: InkWell(
-          onTap: () => onSelected(mode),
-          borderRadius: BorderRadius.circular(8),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 40),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: selected ? selectedFg : unselectedFg,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
             ),
           ),
         ),

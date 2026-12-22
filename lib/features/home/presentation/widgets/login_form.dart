@@ -176,53 +176,50 @@ class _LoginFormState extends State<LoginForm> {
 
     return showAppDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: const Text('로그인 정보 처리 안내'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppDialogInfoRow(
-                icon: Icons.shield_outlined,
-                title: '인증 정보 처리',
-                description: platformMessage,
-              ),
-              const SizedBox(height: 16),
-              const AppDialogInfoRow(
-                icon: Icons.location_on_outlined,
-                title: '위치 정보',
-                description: kIsWeb
-                    ? '로그인하면 위치 권한을 요청해요. 허용하면 위치를 자동으로 확인해 학교까지의 거리를 보여줘요. 위치는 출석을 요청할 때만 프록시를 거쳐 학교 서버로 보내며, 앱에 저장하지 않아요.'
-                    : '로그인하면 위치 권한을 요청해요. 허용하면 위치를 자동으로 확인해 학교까지의 거리를 보여줘요. 위치는 출석을 요청할 때만 학교 서버로 보내며, 앱에 저장하지 않아요.',
-              ),
-              const SizedBox(height: 16),
-              const AppDialogInfoRow(
-                icon: Icons.phonelink_lock_outlined,
-                title: '자동 로그인 주의',
-                description: '저장된 정보로 로그인을 시도하므로 공용 기기에서는 사용하지 마세요.',
-              ),
-              const SizedBox(height: 16),
-              const AppDialogInfoRow(
-                icon: Icons.code_rounded,
-                title: '비공식 오픈소스 앱',
-                description: '홍익대학교 공식 앱이 아니며, 개인이 개발한 오픈소스 프로젝트예요.',
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => launchUrl(
-              Uri.parse(_repositoryUri),
-              mode: LaunchMode.externalApplication,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppDialogInfoRow(
+              icon: Icons.shield_outlined,
+              title: '인증 정보 처리',
+              description: platformMessage,
             ),
-            child: const Text('소스 코드 보기'),
+            const SizedBox(height: 16),
+            const AppDialogInfoRow(
+              icon: Icons.location_on_outlined,
+              title: '위치 정보',
+              description: kIsWeb
+                  ? '로그인하면 위치 권한을 요청해요. 허용하면 위치를 자동으로 확인해 학교까지의 거리를 보여줘요. 위치는 출석을 요청할 때만 프록시를 거쳐 학교 서버로 보내며, 앱에 저장하지 않아요.'
+                  : '로그인하면 위치 권한을 요청해요. 허용하면 위치를 자동으로 확인해 학교까지의 거리를 보여줘요. 위치는 출석을 요청할 때만 학교 서버로 보내며, 앱에 저장하지 않아요.',
+            ),
+            const SizedBox(height: 16),
+            const AppDialogInfoRow(
+              icon: Icons.phonelink_lock_outlined,
+              title: '자동 로그인 주의',
+              description: '저장된 정보로 로그인을 시도하므로 공용 기기에서는 사용하지 마세요.',
+            ),
+            const SizedBox(height: 16),
+            const AppDialogInfoRow(
+              icon: Icons.code_rounded,
+              title: '비공식 오픈소스 앱',
+              description: '홍익대학교 공식 앱이 아니며, 개인이 개발한 오픈소스 프로젝트예요.',
+            ),
+          ],
+        ),
+        equalActions: true,
+        secondaryAction: OutlinedButton(
+          onPressed: () => launchUrl(
+            Uri.parse(_repositoryUri),
+            mode: LaunchMode.externalApplication,
           ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('확인'),
-          ),
-        ],
+          child: const Text('소스 코드 보기'),
+        ),
+        action: FilledButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('확인'),
+        ),
       ),
     );
   }

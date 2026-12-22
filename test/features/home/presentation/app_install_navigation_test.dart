@@ -69,12 +69,12 @@ void main() {
               : find.byTooltip('앱 정보 및 문제 해결'),
         );
         await tester.pumpAndSettle();
-        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.byType(Dialog), findsOneWidget);
         await (router.routeInformationProvider!
                 as ModalRouteInformationProvider)
             .didPushRouteInformation(home);
         await tester.pumpAndSettle();
-        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.byType(Dialog), findsNothing);
         expect(find.byType(TextField), findsNWidgets(2));
         expect(tester.takeException(), isNull);
       },
@@ -90,7 +90,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('설치 안내 닫기'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(Dialog), findsNothing);
     expect(find.text('iPhone 및 iPad'), findsNothing);
   });
 
@@ -116,7 +116,7 @@ void main() {
     await openInstallGuide(tester);
 
     expect(tester.view.viewInsets.bottom, 180);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(Dialog), findsNothing);
     await tester.tap(find.bySemanticsLabel('설치 안내 닫기'));
     await tester.pumpAndSettle();
     expect(find.text('iPhone 및 iPad'), findsNothing);
@@ -199,7 +199,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Firefox에서 설치'), findsOneWidget);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(Dialog), findsNothing);
     expect(bridge.promptCalls, 0);
   });
 
@@ -221,7 +221,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Android에서 설치'), findsOneWidget);
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(Dialog), findsNothing);
       expect(find.text('이전'), findsNothing);
       expect(bridge.promptCalls, 1);
       await tester.tap(find.bySemanticsLabel('설치 안내 닫기'));

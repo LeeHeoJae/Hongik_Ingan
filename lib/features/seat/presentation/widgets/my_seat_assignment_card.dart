@@ -138,28 +138,17 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
   Future<bool?> _showNoticeDialog(BuildContext context) {
     return showAppDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        constraints: const BoxConstraints(maxWidth: 400),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      builder: (dialogContext) => AppDialog(
         title: const Text('내 좌석 배정 정보'),
-        content: const SingleChildScrollView(
-          child: HeyoungNoticeRows(privacyDetail: '학생증 QR과 같은 동의를 공유해요.'),
+        content: const HeyoungNoticeRows(privacyDetail: '학생증 QR과 같은 동의를 공유해요.'),
+        secondaryAction: OutlinedButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('닫기'),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('닫기'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: FilledButton.styleFrom(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-            child: const Text('동의하고 확인'),
-          ),
-        ],
+        action: FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: const Text('동의하고 확인'),
+        ),
       ),
     );
   }
@@ -179,7 +168,7 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
           final reduceMotion = MediaQuery.disableAnimationsOf(modalContext);
           final bodyKey = seatAssignmentModalBodyKey(state);
           return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -243,7 +232,6 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
       builder: (_) => AlertDialog(
         constraints: const BoxConstraints(maxWidth: 400),
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         contentPadding: const EdgeInsets.only(top: 16),
         clipBehavior: Clip.antiAlias,
         content: SizedBox(width: 400, child: body),
