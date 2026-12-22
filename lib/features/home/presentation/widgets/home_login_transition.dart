@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:hongik_ingan/core/presentation/app_motion.dart';
@@ -47,7 +49,7 @@ class HomeLoginBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final density = HomeAttendanceDensityScope.bodyOf(context);
+      final density = HomeAttendanceDensityScope.of(context);
       final body = HomeAttendanceActionLayout(
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -56,20 +58,22 @@ class HomeLoginBody extends StatelessWidget {
             status,
             SizedBox(height: density.contentGap),
             fields[0],
-            SizedBox(height: density.sectionGap),
-            fields[1],
             SizedBox(height: density.contentGap),
+            fields[1],
+            SizedBox(height: density.itemGap),
             fields[2],
           ],
         ),
         action: action,
       );
       final cardHeight = HomeAttendanceCardScope.heightOf(context);
-      final wide =
-          MediaQuery.sizeOf(context).width >= 960 &&
-          constraints.maxWidth >= 480 &&
-          MediaQuery.textScalerOf(context).scale(14) <= 19;
-      if (wide || cardHeight == null) return body;
+      if (cardHeight == null ||
+          HomeAttendanceActionLayout.usesSideAction(
+            context,
+            constraints.maxWidth,
+          )) {
+        return body;
+      }
       return _LoginBodyViewport(
         availableHeight:
             (cardHeight -
@@ -124,7 +128,8 @@ class _RenderLoginBodyViewport extends RenderProxyBox {
     availableHeight,
   );
 
-  Offset get translation => Offset(0, viewport.bottom - size.height);
+  Offset get translation =>
+      Offset(0, math.min(0, viewport.bottom - size.height));
 
   @override
   void paint(PaintingContext context, Offset offset) {

@@ -99,9 +99,12 @@ void main() {
                   home: Scaffold(
                     body: SingleChildScrollView(
                       child: HomeServiceWorkspace(
-                        availableHeight: 900,
+                        headerBuilder: (metrics) => SizedBox(
+                          key: const ValueKey('home-page-header'),
+                          height: metrics.height,
+                        ),
                         viewportHeight: 900,
-                        adaptiveMobileLayout: width < 600,
+                        mobile: width < 600,
                         detailBuilder: (_, _) => const SizedBox(height: 180),
                         summaryBuilder: (service, ref) =>
                             service == HomeService.attendance

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -24,10 +26,12 @@ void main() {
                 body: ValueListenableBuilder<int?>(
                   valueListenable: leading,
                   builder: (context, leadingIndex, _) => HomeServiceWorkspace(
-                    availableHeight: 900,
+                    headerBuilder: (metrics) => SizedBox(
+                      key: const ValueKey('home-page-header'),
+                      height: metrics.height,
+                    ),
                     viewportHeight: 900,
-                    adaptiveMobileLayout: width < 600,
-                    wideHeader: const SizedBox(height: 48),
+                    mobile: width < 600,
                     detailBuilder: (_, _) => const SizedBox(height: 180),
                     summaryBuilder: (service, _) => service == HomeService.menu
                         ? HomeServiceSummaryData(
@@ -125,10 +129,12 @@ void main() {
                   child: ValueListenableBuilder<bool>(
                     valueListenable: refreshing,
                     builder: (_, loading, _) => HomeServiceWorkspace(
-                      availableHeight: 900,
+                      headerBuilder: (metrics) => SizedBox(
+                        key: const ValueKey('home-page-header'),
+                        height: metrics.height,
+                      ),
                       viewportHeight: 900,
-                      adaptiveMobileLayout: width < 600,
-                      wideHeader: const SizedBox(height: 48),
+                      mobile: width < 600,
                       detailBuilder: (_, _) => const SizedBox(height: 180),
                       summaryBuilder: (service, _) =>
                           service == HomeService.seat
@@ -186,13 +192,13 @@ void main() {
                 home: Scaffold(
                   body: SingleChildScrollView(
                     child: HomeServiceWorkspace(
-                      availableHeight: size.height,
+                      headerBuilder: (metrics) => SizedBox(
+                        key: const ValueKey('home-page-header'),
+                        height: metrics.height,
+                      ),
                       viewportHeight: size.height,
-                      adaptiveMobileLayout: size.width < 600,
+                      mobile: size.width < 600,
                       attendanceHeightReduction: (_) => 0,
-                      wideHeader: const Text('Header'),
-                      wideHeaderHeight: 96,
-                      reserveWideHeaderSpace: size.width >= 1200,
                       detailBuilder: (item, _) =>
                           ValueListenableBuilder<double>(
                             valueListenable: height,
@@ -225,49 +231,37 @@ void main() {
           final control = find.text('select-${service.name}');
           final panelBefore = tester.getRect(panel);
           final controlBefore = tester.getRect(control);
-          final mobile = size.width < 600;
-          if (mobile) {
+          expect(panelBefore.height, closeTo(180, 0.5));
+          if (size.width < 600) {
             final auxiliary = find.byKey(
               const ValueKey('home-service-attendance'),
             );
             expect(
               tester.getRect(auxiliary).top - panelBefore.bottom,
-              closeTo(12, 0.5),
+              closeTo(10, 0.5),
             );
-            expect(panelBefore.top, closeTo(0, 0.5));
-          } else {
-            expect(panelBefore.height, closeTo(180, 0.5));
           }
-          for (final nextHeight in [1100.0, 100.0, 700.0]) {
+          for (final nextHeight in [1100.0, 100.0, 700.0, 1100.0]) {
             height.value = nextHeight;
             await tester.pumpAndSettle();
             final rect = tester.getRect(panel);
-            if (mobile) {
-              expect(rect, panelBefore);
-              expect(tester.getRect(control), controlBefore);
+            // As tall as its content, until the screen runs out.
+            if (nextHeight == 100) {
+              expect(rect.height, closeTo(100, 0.5));
             } else {
-              expect(rect.height, greaterThanOrEqualTo(180));
-              expect(rect.height, lessThanOrEqualTo(size.height));
-              if (nextHeight == 100) {
-                expect(rect.height, closeTo(180, 0.5));
-              } else {
-                expect(rect.height, greaterThan(panelBefore.height));
-                if (nextHeight == 700 && size.height >= 900) {
-                  expect(rect.height, closeTo(700, 0.5));
-                }
-              }
-              expect(rect.bottom, lessThanOrEqualTo(size.height));
-              expect(
-                tester.getRect(control).top - rect.top,
-                closeTo(controlBefore.top - panelBefore.top, 0.5),
-              );
+              expect(rect.height, greaterThanOrEqualTo(179.5));
+              expect(rect.height, lessThanOrEqualTo(nextHeight + 0.5));
             }
-          }
-          height.value = 1100;
-          await tester.pumpAndSettle();
-          if (mobile) {
-            expect(tester.getRect(panel), panelBefore);
-            expect(tester.getRect(control), controlBefore);
+            if (size.height >= 600) {
+              expect(rect.bottom, lessThanOrEqualTo(size.height));
+              if (nextHeight >= 700) {
+                expect(rect.height, greaterThan(panelBefore.height));
+              }
+            }
+            expect(
+              tester.getRect(control).top - rect.top,
+              closeTo(controlBefore.top - panelBefore.top, 0.5),
+            );
           }
           final scrollable = find.descendant(
             of: find.byKey(PageStorageKey('home-detail-${service.name}')),
@@ -309,9 +303,12 @@ void main() {
               body: Padding(
                 padding: const EdgeInsets.all(16),
                 child: HomeServiceWorkspace(
-                  availableHeight: 844,
-                  viewportHeight: 812,
-                  adaptiveMobileLayout: true,
+                  headerBuilder: (metrics) => SizedBox(
+                    key: const ValueKey('home-page-header'),
+                    height: metrics.height,
+                  ),
+                  viewportHeight: 844,
+                  mobile: true,
                   detailBuilder: (_, _) => const SizedBox(height: 180),
                   summaryBuilder: (service, _) => service == HomeService.seat
                       ? const HomeServiceSummaryData(
@@ -356,69 +353,62 @@ void main() {
     });
   }
 
-  testWidgets('Wide header moves smoothly when an auxiliary card is selected', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1200, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    const headerKey = ValueKey('test-wide-header');
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: HomeServiceWorkspace(
-                availableHeight: 900,
-                viewportHeight: 850,
-                wideHeader: const SizedBox(key: headerKey, height: 48),
-                detailBuilder: (service, _) =>
-                    SizedBox(height: service == HomeService.seat ? 640 : 260),
-                summaryBuilder: (_, _) =>
-                    const HomeServiceSummaryData(status: 'Ready'),
+  testWidgets(
+    'Wide header and side column stay put when an auxiliary card is selected',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: HomeServiceWorkspace(
+                  headerBuilder: (metrics) => SizedBox(
+                    key: const ValueKey('home-page-header'),
+                    height: metrics.height,
+                  ),
+                  viewportHeight: 900,
+                  detailBuilder: (service, _) =>
+                      SizedBox(height: service == HomeService.seat ? 640 : 260),
+                  summaryBuilder: (_, _) =>
+                      const HomeServiceSummaryData(status: 'Ready'),
+                ),
               ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final header = find.byKey(headerKey);
-    for (final label in ['열람실', '학식 메뉴', '로그인·출결']) {
-      final before = tester.getRect(header);
-      await tester.tap(find.text(label));
-      await tester.pump();
-      expect(tester.getRect(header).top, closeTo(before.top, 0.5));
-      await tester.pump(const Duration(milliseconds: 100));
-      final intermediate = tester.getRect(header);
-      await tester.pumpAndSettle();
-      final after = tester.getRect(header);
-      if ((after.top - before.top).abs() <= 1) {
-        // Text styles can change a summary's measured height by a pixel.
-        expect(after.top, closeTo(before.top, 1));
-        expect(intermediate.top, closeTo(before.top, 1));
-      } else {
-        expect(
-          intermediate.top,
-          inExclusiveRange(
-            before.top < after.top ? before.top : after.top,
-            before.top > after.top ? before.top : after.top,
-          ),
-        );
-      }
-      final topAuxiliary = label == '열람실'
-          ? 'attendance'
-          : label == '학식 메뉴'
-          ? 'attendance'
-          : 'menu';
-      final card = tester.getRect(
-        find.byKey(ValueKey('home-service-$topAuxiliary')),
       );
-      expect(after.bottom + 12, closeTo(card.top, 0.5));
-    }
-    expect(tester.takeException(), isNull);
-  });
+      await tester.pumpAndSettle();
+      final header = find.byKey(const ValueKey('home-page-header'));
+      final before = tester.getRect(header);
+      double sideTop() =>
+          [
+                for (final service in HomeService.values)
+                  tester.getRect(
+                    find.byKey(ValueKey('home-service-${service.name}')),
+                  ),
+              ]
+              .where((card) => card.left > 600)
+              .map((card) => card.top)
+              .reduce(math.min);
+      final sideBefore = sideTop();
+      expect(sideBefore, greaterThan(before.bottom));
+      for (final label in ['열람실', '학식 메뉴', '로그인·출결']) {
+        await tester.tap(find.text(label));
+        await tester.pump();
+        expect(tester.getRect(header), before);
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(tester.getRect(header), before);
+        await tester.pumpAndSettle();
+        expect(tester.getRect(header), before);
+        expect(sideTop(), closeTo(sideBefore, 0.5));
+      }
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   for (final scenario in [
     (width: 1200.0, scale: 1.0, dark: false),
@@ -451,9 +441,11 @@ void main() {
                 child: ValueListenableBuilder<String>(
                   valueListenable: menu,
                   builder: (_, status, _) => HomeServiceWorkspace(
-                    availableHeight: 900,
-                    viewportHeight: 850,
-                    wideHeader: const SizedBox(height: 48),
+                    headerBuilder: (metrics) => SizedBox(
+                      key: const ValueKey('home-page-header'),
+                      height: metrics.height,
+                    ),
+                    viewportHeight: 900,
                     detailBuilder: (_, _) => const SizedBox(height: 260),
                     summaryBuilder: (service, _) => HomeServiceSummaryData(
                       status: service == HomeService.menu ? status : 'Ready',
@@ -468,7 +460,7 @@ void main() {
       await tester.pumpAndSettle();
       final services = [
         for (final service in HomeService.values) find.byKey(ValueKey(service)),
-        find.byKey(const ValueKey('home-wide-header')),
+        find.byKey(const ValueKey('home-header-position')),
       ];
 
       for (final updateWhilePrimary in [false, true]) {
@@ -532,10 +524,12 @@ void main() {
                 child: ValueListenableBuilder<HomeServiceSummaryData>(
                   valueListenable: summary,
                   builder: (context, data, child) => HomeServiceWorkspace(
-                    availableHeight: 900,
-                    viewportHeight: 850,
-                    adaptiveMobileLayout:
-                        MediaQuery.sizeOf(context).width < 600,
+                    headerBuilder: (metrics) => SizedBox(
+                      key: const ValueKey('home-page-header'),
+                      height: metrics.height,
+                    ),
+                    viewportHeight: 900,
+                    mobile: MediaQuery.sizeOf(context).width < 600,
                     detailBuilder: (service, _) => const SizedBox(height: 220),
                     summaryBuilder: (service, _) => data,
                   ),
@@ -562,7 +556,7 @@ void main() {
           tester
               .getSize(find.byKey(const ValueKey('home-service-attendance')))
               .height,
-          220,
+          closeTo(220, 0.001),
         );
         if (width > 1000) {
           final seatRect = tester.getRect(seat);
@@ -571,16 +565,14 @@ void main() {
           );
           expect(menuRect.top, closeTo(seatRect.bottom + 12, 0.5));
           for (final service in ['seat', 'menu']) {
-            final scrollable = find.descendant(
-              of: find.byKey(ValueKey('home-service-$service')),
-              matching: find.byType(Scrollable),
+            final card = find.byKey(ValueKey('home-service-$service'));
+            final fact = find.descendant(
+              of: card,
+              matching: find.text('Building T'),
             );
             expect(
-              tester
-                  .state<ScrollableState>(scrollable)
-                  .position
-                  .maxScrollExtent,
-              lessThan(1),
+              tester.getRect(card).bottom - tester.getRect(fact).bottom,
+              inInclusiveRange(10, 20),
             );
           }
         }
@@ -606,9 +598,12 @@ void main() {
             home: Scaffold(
               body: SingleChildScrollView(
                 child: HomeServiceWorkspace(
-                  availableHeight: 714,
+                  headerBuilder: (metrics) => SizedBox(
+                    key: const ValueKey('home-page-header'),
+                    height: metrics.height,
+                  ),
                   viewportHeight: 714,
-                  adaptiveMobileLayout: width < 600,
+                  mobile: width < 600,
                   attendanceHeightReduction: (_) => 0,
                   detailBuilder: (service, _) => ValueListenableBuilder<double>(
                     valueListenable: height,
@@ -638,7 +633,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       final panel = find.byKey(const ValueKey('home-service-attendance'));
-      expect(tester.getSize(panel).height, 220);
+      expect(tester.getSize(panel).height, closeTo(220, 0.001));
       final seatBefore = tester.getRect(
         find.byKey(const ValueKey('home-service-seat')),
       );
@@ -712,7 +707,7 @@ void main() {
       }
       height.value = 220;
       await tester.pumpAndSettle();
-      expect(tester.getSize(panel).height, 220);
+      expect(tester.getSize(panel).height, closeTo(220, 0.001));
       if (width > 1000) {
         final seat = tester.getRect(
           find.byKey(const ValueKey('home-service-seat')),
@@ -749,9 +744,12 @@ void main() {
               padding: const EdgeInsets.all(16),
               child: Builder(
                 builder: (context) => HomeServiceWorkspace(
-                  availableHeight: availableHeight,
-                  viewportHeight: availableHeight - 32,
-                  adaptiveMobileLayout: MediaQuery.sizeOf(context).width < 600,
+                  headerBuilder: (metrics) => SizedBox(
+                    key: const ValueKey('home-page-header'),
+                    height: metrics.height,
+                  ),
+                  viewportHeight: availableHeight,
+                  mobile: MediaQuery.sizeOf(context).width < 600,
                   attendanceHeightReduction: (_) => 0,
                   detailBuilder: (service, isPrimary) => Builder(
                     builder: (context) => SizedBox(
@@ -889,20 +887,16 @@ void main() {
       await tester.pumpAndSettle();
       final seat = find.byKey(const ValueKey('home-service-seat'));
       final before = tester.getRect(seat);
-      expect(before.height, width == 390 ? 748 : 220);
+      expect(before.height, closeTo(220, 0.001));
 
       contentHeight.value = 560;
       await tester.pumpAndSettle();
-      if (width == 390) {
-        expect(tester.getRect(seat), before);
-      } else {
-        expect(tester.getRect(seat).height, 560);
-      }
+      expect(tester.getRect(seat).height, closeTo(560, 0.001));
       await tester.tap(find.text('학식 메뉴'));
       await tester.pumpAndSettle();
       expect(
         tester.getSize(find.byKey(const ValueKey('home-service-menu'))).height,
-        width == 390 ? before.height : 560,
+        closeTo(560, 0.001),
       );
       expect(tester.takeException(), isNull);
     });
@@ -926,7 +920,7 @@ void main() {
     final menu = tester.getRect(
       find.byKey(const ValueKey('home-service-menu')),
     );
-    expect(seat.bottom, lessThan(attendance.top));
+    expect(seat.top, greaterThan(attendance.bottom));
     expect(menu.top, seat.top);
     expect(seat.right, lessThan(menu.left));
     expect(tester.takeException(), isNull);
@@ -947,7 +941,7 @@ void main() {
       find.byKey(const ValueKey('home-service-attendance')),
     );
     final seat = find.byKey(const ValueKey('home-service-seat'));
-    expect(attendance.height, 220);
+    expect(attendance.height, closeTo(220, 0.001));
     expect(tester.getRect(seat).height, lessThan(attendance.height));
     expect(tester.getRect(seat).left, greaterThan(attendance.right));
 
@@ -1100,9 +1094,12 @@ void main() {
           child: MaterialApp(
             home: Scaffold(
               body: HomeServiceWorkspace(
-                availableHeight: 844,
+                headerBuilder: (metrics) => SizedBox(
+                  key: const ValueKey('home-page-header'),
+                  height: metrics.height,
+                ),
                 viewportHeight: 844,
-                adaptiveMobileLayout: width < 600,
+                mobile: width < 600,
                 detailBuilder: (service, _) => SizedBox(
                   height: 180,
                   child: Center(

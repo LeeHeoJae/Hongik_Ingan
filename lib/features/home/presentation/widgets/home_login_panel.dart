@@ -99,11 +99,6 @@ class HomeLoginStatus extends ConsumerWidget {
         status == LoginStatus.verificationFailed;
     return AttendanceStatusMessage(
       key: const ValueKey('login-status-message'),
-      descriptionViewportLines: MediaQuery.sizeOf(context).width < 600
-          ? null
-          : 2,
-      reserveDescriptionSpace: MediaQuery.sizeOf(context).width >= 600,
-      centerStatus: true,
       title: title,
       description: description,
       isError: isError,

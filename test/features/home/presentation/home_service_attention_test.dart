@@ -208,9 +208,12 @@ class _Harness {
             body: ValueListenableBuilder(
               valueListenable: data,
               builder: (context, value, child) => HomeServiceWorkspace(
-                availableHeight: 900,
+                headerBuilder: (metrics) => SizedBox(
+                  key: const ValueKey('home-page-header'),
+                  height: metrics.height,
+                ),
                 viewportHeight: 900,
-                adaptiveMobileLayout: MediaQuery.sizeOf(context).width < 600,
+                mobile: MediaQuery.sizeOf(context).width < 600,
                 attentionScope: value.scope,
                 detailBuilder: (_, _) => const SizedBox(height: 180),
                 summaryBuilder: (service, _) => HomeServiceSummaryData(

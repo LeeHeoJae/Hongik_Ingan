@@ -416,20 +416,11 @@ class _LoginFormState extends State<LoginForm> {
             ];
             final action = _loginFocusOrder(
               3,
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 44),
+              SizedBox(
+                width: double.infinity,
                 child: ElevatedButton(
                   onPressed: widget.isLoading ? null : _submitLogin,
-                  style: ElevatedButton.styleFrom(
-                    enableFeedback: false,
-                    backgroundColor: colorScheme.primary,
-                    foregroundColor: colorScheme.onPrimary,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
+                  style: ElevatedButton.styleFrom(enableFeedback: false),
                   child: AnimatedSwitcher(
                     duration: reduceMotion
                         ? Duration.zero
@@ -462,22 +453,12 @@ class _LoginFormState extends State<LoginForm> {
                               const Flexible(
                                 child: Text(
                                   '로그인 중',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                  ),
                                   textAlign: TextAlign.center,
                                 ),
                               ),
                             ],
                           )
-                        : const Text(
-                            '통합 로그인',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                        : const Text('통합 로그인'),
                   ),
                 ),
               ),
@@ -485,7 +466,7 @@ class _LoginFormState extends State<LoginForm> {
             if (widget.presentationBuilder != null) {
               return widget.presentationBuilder!(fields, action);
             }
-            final density = HomeAttendanceDensityScope.bodyOf(context);
+            final density = HomeAttendanceDensityScope.of(context);
             final content = Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,

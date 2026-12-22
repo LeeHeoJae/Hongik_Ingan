@@ -36,6 +36,27 @@ extension HomeServiceLabel on HomeService {
   }
 }
 
+/// Tinted tile that marks a service in its panel and in its summary.
+class HomeServiceIcon extends StatelessWidget {
+  const HomeServiceIcon({super.key, required this.service});
+
+  final HomeService service;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        color: service.iconBackgroundColor(theme),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Icon(service.icon, color: service.iconColor(theme), size: 20),
+    );
+  }
+}
+
 typedef HomeServiceDetailBuilder = Widget Function(
   HomeService service,
   bool isPrimary,

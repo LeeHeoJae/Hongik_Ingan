@@ -41,20 +41,17 @@ void main() {
       final before = presentation(attendance: attendance);
       final after = presentation(attendance: attendance, history: records);
       expect(after.showHistory, isFalse);
-      expect(after.balanceSummary, isFalse);
       for (final density in HomeAttendanceDensity.values) {
         expect(after.heightReduction(density), before.heightReduction(density));
       }
     },
   );
 
-  test('only a visible populated history summary receives balance space', () {
+  test('a populated history summary has more gaps to give up', () {
     final empty = presentation();
     final populated = presentation(history: records);
     expect(empty.showHistory, isTrue);
-    expect(empty.balanceSummary, isFalse);
     expect(populated.showHistory, isTrue);
-    expect(populated.balanceSummary, isTrue);
     expect(
       populated.heightReduction(HomeAttendanceDensity.tight),
       greaterThan(empty.heightReduction(HomeAttendanceDensity.tight)),

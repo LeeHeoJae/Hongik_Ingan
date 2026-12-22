@@ -12,16 +12,12 @@ class AttendanceHistorySummary extends ConsumerStatefulWidget {
     super.key,
     required this.userId,
     this.onRecordPressed,
-    this.extraSpace = 0,
-    this.headingGap = 8,
-    this.recordGap = 12,
+    this.recordGap = 8,
     this.historySnapshot,
   });
 
   final String userId;
   final VoidCallback? onRecordPressed;
-  final double extraSpace;
-  final double headingGap;
   final double recordGap;
   final AsyncValue<List<AttendanceRequestRecord>>? historySnapshot;
 
@@ -87,7 +83,7 @@ class _AttendanceHistorySummaryState
       }
     }
     if (history.asData?.value.isEmpty == true &&
-        MediaQuery.sizeOf(context).width >= 960 &&
+        MediaQuery.sizeOf(context).width >= 600 &&
         MediaQuery.textScalerOf(context).scale(14) <= 19) {
       return Row(
         key: const ValueKey('attendance-history-summary'),
@@ -111,10 +107,8 @@ class _AttendanceHistorySummaryState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(children: [Flexible(child: historyAction())]),
-        SizedBox(height: widget.headingGap),
-        Padding(
+        KeyedSubtree(
           key: const ValueKey('attendance-history-summary-body'),
-          padding: EdgeInsets.symmetric(vertical: widget.extraSpace / 2),
           child: history.when(
             loading: () => Text('요청 기록 확인 중', style: secondary),
             error: (_, _) => Text('요청 기록을 불러오지 못했어요.', style: secondary),
@@ -141,6 +135,14 @@ class _AttendanceHistorySummaryState
                         final timestamp =
                             '${time.year}.${two(time.month)}.${two(time.day)} '
                             '${two(time.hour)}:${two(time.minute)}';
+                        final name = Text(
+                          record.lectureName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        );
                         final recordContent = InkWell(
                           onTap: widget.onRecordPressed,
                           child: Column(
@@ -149,15 +151,18 @@ class _AttendanceHistorySummaryState
                             ),
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Text(
-                                record.lectureName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
+                              if (MediaQuery.textScalerOf(context).scale(14) >
+                                  19) ...[
+                                name,
+                                Text(timestamp, style: secondary),
+                              ] else
+                                Row(
+                                  children: [
+                                    Expanded(child: name),
+                                    const SizedBox(width: 8),
+                                    Text(timestamp, style: secondary),
+                                  ],
                                 ),
-                              ),
-                              Text(timestamp, style: secondary),
                               if (!record.hasKnownResult)
                                 Text(
                                   '서버 결과 확인 불가',

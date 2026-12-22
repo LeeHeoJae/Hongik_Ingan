@@ -139,11 +139,6 @@ class HomeServiceContentLayerState extends State<HomeServiceContentLayer>
                             height: cardHeight == null || scale == 0
                                 ? size.height
                                 : cardHeight / scale,
-                            availableHeight:
-                                HomeAttendanceCardScope.availableHeightOf(
-                                  context,
-                                ) ??
-                                size.height,
                             child: widget.child,
                           ),
                         ),
@@ -255,7 +250,6 @@ class HomeServiceAttentionSurfaceState
     final palette =
         Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
     final theme = Theme.of(context);
-    final light = theme.brightness == Brightness.light;
     final surface = palette.cardSurface;
     return AnimatedBuilder(
       animation: _pulse,
@@ -274,12 +268,7 @@ class HomeServiceAttentionSurfaceState
           borderRadius: BorderRadius.circular(20),
           side: _emphasized
               ? BorderSide(color: theme.colorScheme.primary, width: 2)
-              // BorderSide.none is black, which flashes while the theme fades.
-              : BorderSide(
-                  color: light
-                      ? palette.cardOutline.withValues(alpha: 0)
-                      : palette.cardOutline,
-                ),
+              : BorderSide(color: palette.cardOutline),
         ),
         clipBehavior: Clip.antiAlias,
         shadowColor: palette.cardShadow,

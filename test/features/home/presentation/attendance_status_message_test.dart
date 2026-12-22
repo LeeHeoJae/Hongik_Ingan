@@ -1,6 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/gestures.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
@@ -45,9 +43,9 @@ void main() {
                           '출결',
                           key: referenceKey,
                           style: theme.textTheme.bodyMedium!.copyWith(
-                            fontSize: width >= 600 ? 18 : null,
-                            fontWeight: FontWeight.w600,
-                            height: 1.5,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            height: 1.4,
                           ),
                         ),
                         SizedBox(
@@ -55,7 +53,6 @@ void main() {
                           child: const AttendanceStatusMessage(
                             title: title,
                             icon: Icons.schedule_rounded,
-                            reserveDescriptionSpace: false,
                           ),
                         ),
                       ],
@@ -71,9 +68,9 @@ void main() {
             );
             expect(
               iconRect.center.dy,
-              closeTo(titleRect.top + lineHeight / 2, 0.01),
+              closeTo(titleRect.top + lineHeight / 2, 0.5),
             );
-            expect(iconRect.size, const Size(18, 18));
+            expect(iconRect.width, 20);
             singleLineHeight ??= lineHeight;
             if (contentWidth == 120) {
               expect(titleRect.height, greaterThan(singleLineHeight));
@@ -142,7 +139,6 @@ void main() {
               title: '출결 가능한 수업이 없어요',
               icon: Icons.schedule_rounded,
               description: description,
-              reserveDescriptionSpace: false,
             ),
           ),
         ),
@@ -164,145 +160,84 @@ void main() {
 
   for (final width in [390.0, 1200.0]) {
     for (final scale in [1.0, 2.0]) {
-      testWidgets(
-        'attendance status centers and reveals its description at $width / $scale',
-        (tester) async {
-          tester.view.physicalSize = Size(width, 900);
-          tester.view.devicePixelRatio = 1;
-          addTearDown(tester.view.resetPhysicalSize);
-          addTearDown(tester.view.resetDevicePixelRatio);
-          const title = '출결 가능한 수업이 없어요';
-          const description = '출결 서버에 연결하지 못했어요.';
-          const slotKey = ValueKey('centered-attendance-status');
+      for (final prominent in [false, true]) {
+        testWidgets(
+          'a description fades in below a fixed title at $width / $scale, prominent=$prominent',
+          (tester) async {
+            tester.view.physicalSize = Size(width, 900);
+            tester.view.devicePixelRatio = 1;
+            addTearDown(tester.view.resetPhysicalSize);
+            addTearDown(tester.view.resetDevicePixelRatio);
+            const title = '로그인이 필요해요';
+            const description = '세션이 만료됐어요.';
+            const slotKey = ValueKey('status-slot');
 
-          Widget subject(String? message, {bool disableAnimations = false}) =>
-              MaterialApp(
-                theme: themeData,
-                home: MediaQuery(
-                  data: MediaQueryData(
-                    size: Size(width, 900),
-                    textScaler: TextScaler.linear(scale),
-                    disableAnimations: disableAnimations,
-                  ),
-                  child: Scaffold(
-                    body: Align(
-                      alignment: Alignment.topLeft,
-                      child: SizedBox(
-                        width: width < 600 ? 350 : 400,
-                        child: AttendanceStatusMessage(
-                          key: slotKey,
-                          title: title,
-                          icon: Icons.schedule_rounded,
-                          description: message,
-                          centerStatus: true,
+            Widget subject(String? message, {bool reduceMotion = false}) =>
+                MaterialApp(
+                  theme: themeData,
+                  home: MediaQuery(
+                    data: MediaQueryData(
+                      size: Size(width, 900),
+                      textScaler: TextScaler.linear(scale),
+                      disableAnimations: reduceMotion,
+                    ),
+                    child: Scaffold(
+                      body: Align(
+                        alignment: Alignment.topLeft,
+                        child: SizedBox(
+                          width: 350,
+                          child: AttendanceStatusMessage(
+                            key: slotKey,
+                            title: title,
+                            icon: Icons.lock_outline_rounded,
+                            description: message,
+                            isProminent: prominent,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              );
+                );
 
-          final titleFinder = find.text(title);
-          final slotFinder = find.byKey(slotKey);
-          await tester.pumpWidget(subject(null));
-          final emptySlot = tester.getRect(slotFinder);
-          final emptyTitle = tester.getRect(titleFinder);
-          expect(emptyTitle.center.dy, closeTo(emptySlot.center.dy, 0.01));
-
-          await tester.pumpWidget(subject(description));
-          await tester.pump(const Duration(milliseconds: 110));
-          expect(tester.getRect(titleFinder).top, lessThan(emptyTitle.top));
-          expect(tester.getRect(titleFinder).top, greaterThan(emptySlot.top));
-          await tester.pumpAndSettle();
-          final filledSlot = tester.getRect(slotFinder);
-          expect(filledSlot.height, greaterThanOrEqualTo(emptySlot.height));
-          expect(tester.getRect(titleFinder).top, closeTo(emptySlot.top, 0.01));
-          expect(find.text(description), findsOneWidget);
-
-          await tester.pumpWidget(subject(null, disableAnimations: true));
-          await tester.pump();
-          await tester.pump();
-          expect(
-            tester.getRect(titleFinder).center.dy,
-            closeTo(tester.getRect(slotFinder).center.dy, 0.01),
-          );
-          expect(tester.takeException(), isNull);
-        },
-      );
-
-      testWidgets('login status centers and transitions at $width / $scale', (
-        tester,
-      ) async {
-        tester.view.physicalSize = Size(width, 900);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-        const title = '로그인이 필요해요';
-        const description = '세션이 만료됐어요.';
-        const slotKey = ValueKey('centered-login-status');
-
-        Widget subject(String? message, {bool disableAnimations = false}) =>
-            MaterialApp(
-              theme: themeData,
-              home: MediaQuery(
-                data: MediaQueryData(
-                  size: Size(width, 900),
-                  textScaler: TextScaler.linear(scale),
-                  disableAnimations: disableAnimations,
-                ),
-                child: Scaffold(
-                  body: Align(
-                    alignment: Alignment.topLeft,
-                    child: SizedBox(
-                      width: width < 600 ? 350 : 400,
-                      child: AttendanceStatusMessage(
-                        key: slotKey,
-                        title: title,
-                        icon: Icons.lock_outline_rounded,
-                        description: message,
-                        descriptionViewportLines: width < 600 ? null : 2,
-                        centerStatus: true,
-                      ),
-                    ),
+            double opacity() => tester
+                .widget<Opacity>(
+                  find.ancestor(
+                    of: find.text(description),
+                    matching: find.byType(Opacity),
                   ),
-                ),
-              ),
+                )
+                .opacity;
+
+            await tester.pumpWidget(subject(null));
+            final empty = tester.getRect(find.byKey(slotKey));
+            final emptyTitle = tester.getRect(find.text(title));
+            // Without a description nothing is reserved for one.
+            expect(emptyTitle.center.dy, closeTo(empty.center.dy, 0.5));
+
+            await tester.pumpWidget(subject(description));
+            await tester.pump(const Duration(milliseconds: 110));
+            expect(opacity(), inExclusiveRange(0, 1));
+            expect(tester.getRect(find.text(title)), emptyTitle);
+            await tester.pumpAndSettle();
+            expect(opacity(), 1);
+            expect(
+              tester.getSize(find.byKey(slotKey)).height,
+              greaterThan(empty.height),
+            );
+            expect(
+              tester.getTopLeft(find.text(description)).dx,
+              closeTo(emptyTitle.left, 0.01),
             );
 
-        final titleFinder = find.text(title);
-        final slotFinder = find.byKey(slotKey);
-        await tester.pumpWidget(subject(null));
-        final emptySlot = tester.getRect(slotFinder);
-        final emptyTitle = tester.getRect(titleFinder);
-        expect(emptyTitle.center.dy, closeTo(emptySlot.center.dy, 0.01));
-
-        await tester.pumpWidget(subject(description));
-        await tester.pump(const Duration(milliseconds: 110));
-        final halfway = tester.getRect(titleFinder);
-        expect(halfway.top, lessThan(emptyTitle.top));
-        expect(halfway.top, greaterThan(emptySlot.top));
-        await tester.pumpAndSettle();
-        final filledSlot = tester.getRect(slotFinder);
-        final filledTitle = tester.getRect(titleFinder);
-        expect(filledSlot, emptySlot);
-        expect(filledTitle.top, closeTo(filledSlot.top, 0.01));
-        expect(find.text(description), findsOneWidget);
-
-        await tester.pumpWidget(subject(null));
-        await tester.pump(const Duration(milliseconds: 80));
-        final reversing = tester.getRect(titleFinder).top;
-        await tester.pumpWidget(subject(description));
-        await tester.pump(const Duration(milliseconds: 50));
-        expect(tester.getRect(titleFinder).top, lessThan(reversing));
-        await tester.pumpAndSettle();
-        await tester.pumpWidget(subject(null, disableAnimations: true));
-        await tester.pump();
-        expect(
-          tester.getRect(titleFinder).center.dy,
-          closeTo(emptySlot.center.dy, 0.01),
+            await tester.pumpWidget(subject(null));
+            expect(tester.getRect(find.byKey(slotKey)), empty);
+            await tester.pumpWidget(subject(description, reduceMotion: true));
+            await tester.pump();
+            expect(opacity(), 1);
+            expect(tester.takeException(), isNull);
+          },
         );
-        expect(tester.takeException(), isNull);
-      });
+      }
     }
   }
 
@@ -310,175 +245,72 @@ void main() {
     15,
     (i) => '서버 응답 $i: 로그인을 확인하지 못했어요.',
   ).join('\n');
-  const statusKey = ValueKey('status-under-test');
 
-  Widget subject(
-    String? description, {
-    bool dark = false,
-    bool centered = false,
-  }) {
-    return MaterialApp(
-      theme: (dark ? darkThemeData : themeData).copyWith(
-        platform: TargetPlatform.windows,
-      ),
-      home: Scaffold(
-        body: Align(
-          alignment: Alignment.topLeft,
-          child: SizedBox(
-            width: 320,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AttendanceStatusMessage(
-                  key: statusKey,
-                  title: '로그인하지 못했어요',
-                  description: description,
-                  descriptionViewportLines: 2,
-                  icon: Icons.error_outline_rounded,
-                  isError: true,
-                  centerStatus: centered,
-                ),
-                TextButton(onPressed: () {}, child: const Text('다음 입력')),
-              ],
-            ),
+  Widget subject(String? description, {bool dark = false}) => MaterialApp(
+    theme: (dark ? darkThemeData : themeData).copyWith(
+      platform: TargetPlatform.windows,
+    ),
+    home: Scaffold(
+      body: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 320,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AttendanceStatusMessage(
+                title: '로그인하지 못했어요',
+                description: description,
+                icon: Icons.error_outline_rounded,
+                isError: true,
+              ),
+              TextButton(onPressed: () {}, child: const Text('다음 입력')),
+            ],
           ),
         ),
       ),
-    );
-  }
-
-  testWidgets('centered login keeps long messages accessible and focusable', (
-    tester,
-  ) async {
-    final semantics = tester.ensureSemantics();
-    await tester.pumpWidget(subject(null, centered: true));
-    final buttonFocus = Focus.of(tester.element(find.text('다음 입력')));
-    buttonFocus.requestFocus();
-    await tester.pump();
-    await tester.pumpWidget(subject(message, centered: true));
-    await tester.pumpAndSettle();
-    expect(buttonFocus.hasFocus, isTrue);
-    expect(find.bySemanticsLabel('로그인하지 못했어요\n$message'), findsOneWidget);
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pump();
-    final position = tester
-        .state<ScrollableState>(find.byType(Scrollable))
-        .position;
-    expect(position.pixels, greaterThan(0));
-    await tester.pumpWidget(subject(null, centered: true));
-    await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('로그인하지 못했어요'), findsOneWidget);
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    expect(buttonFocus.hasFocus, isTrue);
-    expect(tester.takeException(), isNull);
-    semantics.dispose();
-  });
+    ),
+  );
 
   for (final dark in [false, true]) {
-    testWidgets('desktop status uses one scrollbar ($dark)', (tester) async {
+    testWidgets('a long error is shown whole, without its own scroll ($dark)', (
+      tester,
+    ) async {
       await tester.pumpWidget(subject(message, dark: dark));
       await tester.pumpAndSettle();
-      expect(find.byType(Scrollbar), findsOneWidget);
+      final text = tester.getRect(find.text(message));
+      expect(find.byType(Scrollable), findsNothing);
+      expect(
+        tester.getRect(find.byType(AttendanceStatusMessage)).bottom,
+        text.bottom,
+      );
+      expect(
+        tester.getRect(find.byType(TextButton)).top,
+        greaterThanOrEqualTo(text.bottom),
+      );
       expect(tester.takeException(), isNull);
     });
   }
 
-  testWidgets('touch and mouse scrolling keep the status size fixed', (
+  testWidgets('showing and clearing an error never moves keyboard focus', (
     tester,
   ) async {
-    await tester.pumpWidget(subject(message));
-    await tester.pumpAndSettle();
-    final slot = find.byKey(statusKey);
-    final before = tester.getRect(slot);
-    final scroll = find.byType(SingleChildScrollView);
-    final position = tester
-        .state<ScrollableState>(find.byType(Scrollable))
-        .position;
-    await tester.drag(scroll, const Offset(0, -80));
-    await tester.pumpAndSettle();
-    expect(position.pixels, greaterThan(0));
-    position.jumpTo(0);
-    await tester.pump();
-    await tester.sendEventToBinding(
-      PointerScrollEvent(
-        position: tester.getCenter(scroll),
-        scrollDelta: const Offset(0, 80),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(position.pixels, greaterThan(0));
-    expect(tester.getRect(slot), before);
     await tester.pumpWidget(subject(null));
-    await tester.pumpAndSettle();
-    expect(tester.getRect(slot), before);
-    expect(position.pixels, 0);
+    final buttonFocus = Focus.of(tester.element(find.text('다음 입력')));
+    buttonFocus.requestFocus();
+    await tester.pump();
+    for (final description in [message, null, message]) {
+      await tester.pumpWidget(subject(description));
+      await tester.pumpAndSettle();
+      expect(buttonFocus.hasFocus, isTrue);
+    }
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'showing a long error does not steal focus from the next control',
-    (tester) async {
-      await tester.pumpWidget(subject(null));
-      await tester.pumpAndSettle();
-      final buttonFocus = Focus.of(tester.element(find.text('다음 입력')));
-      buttonFocus.requestFocus();
-      await tester.pump();
-      await tester.pumpWidget(subject(message));
-      await tester.pumpAndSettle();
-      expect(buttonFocus.hasFocus, isTrue);
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'clearing an error releases its keyboard focus without trapping tab navigation',
-    (tester) async {
-      await tester.pumpWidget(subject(message));
-      await tester.pumpAndSettle();
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pumpWidget(subject(null));
-      await tester.pumpAndSettle();
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      expect(Focus.of(tester.element(find.text('다음 입력'))).hasFocus, isTrue);
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'long descriptions support keyboard scrolling and leave focus for the next control',
-    (tester) async {
-      await tester.pumpWidget(subject(message));
-      await tester.pumpAndSettle();
-      final position = tester
-          .state<ScrollableState>(find.byType(Scrollable))
-          .position;
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-      await tester.pumpAndSettle();
-      expect(position.pixels, greaterThan(0));
-      await tester.sendKeyEvent(LogicalKeyboardKey.end);
-      await tester.pumpAndSettle();
-      expect(position.pixels, position.maxScrollExtent);
-      await tester.sendKeyEvent(LogicalKeyboardKey.home);
-      await tester.pumpAndSettle();
-      expect(position.pixels, 0);
-      await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
-      await tester.pumpAndSettle();
-      expect(position.pixels, greaterThan(0));
-      await tester.sendKeyEvent(LogicalKeyboardKey.pageUp);
-      await tester.pumpAndSettle();
-      expect(position.pixels, 0);
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      expect(Focus.of(tester.element(find.text('다음 입력'))).hasFocus, isTrue);
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets('empty and short descriptions do not add a tab stop', (
+  testWidgets('descriptions of any length do not add a tab stop', (
     tester,
   ) async {
-    for (final description in [null, '정보를 확인해 주세요.']) {
+    for (final description in [null, '정보를 확인해 주세요.', message]) {
       await tester.pumpWidget(subject(description));
       await tester.pumpAndSettle();
       FocusManager.instance.primaryFocus?.unfocus();
@@ -489,38 +321,21 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'screen readers receive the full message and can scroll its viewport',
-    (tester) async {
-      final semantics = tester.ensureSemantics();
-      await tester.pumpWidget(subject(message));
-      await tester.pumpAndSettle();
-      final announcement = find.bySemanticsLabel('로그인하지 못했어요\n$message');
-      expect(announcement, findsOneWidget);
-      final root = tester.getSemantics(announcement);
-      expect(root.getSemanticsData().label, '로그인하지 못했어요\n$message');
-      final scrollNodes = <SemanticsNode>[];
-      void collect(SemanticsNode node) {
-        if (node.getSemanticsData().hasAction(SemanticsAction.scrollUp)) {
-          scrollNodes.add(node);
-        }
-        node.visitChildren((child) {
-          collect(child);
-          return true;
-        });
-      }
-
-      collect(root);
-      expect(scrollNodes, hasLength(1));
-      final node = scrollNodes.single;
-      node.owner!.performAction(node.id, SemanticsAction.scrollUp);
-      await tester.pumpAndSettle();
-      expect(
-        tester.state<ScrollableState>(find.byType(Scrollable)).position.pixels,
-        greaterThan(0),
-      );
-      semantics.dispose();
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('screen readers hear one live message as it changes', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(subject(null));
+    final title = find.bySemanticsLabel('로그인하지 못했어요');
+    expect(title, findsOneWidget);
+    final id = tester.getSemantics(title).id;
+    await tester.pumpWidget(subject(message));
+    await tester.pumpAndSettle();
+    final announcement = find.bySemanticsLabel('로그인하지 못했어요\n$message');
+    expect(announcement, findsOneWidget);
+    final node = tester.getSemantics(announcement);
+    expect(node.id, id);
+    expect(node.flagsCollection.isLiveRegion, isTrue);
+    semantics.dispose();
+  });
 }

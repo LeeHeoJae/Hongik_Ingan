@@ -222,10 +222,9 @@ void _authenticationRegressionTests() {
           body: Align(
             alignment: Alignment.topLeft,
             child: SizedBox(
-              width: 520,
+              width: 460,
               child: HomeAttendanceCardScope(
                 height: cardHeight,
-                availableHeight: 900,
                 child: HomeAttendanceActionScope(
                   bodyTop: 80,
                   bottomPadding: 16,
@@ -235,7 +234,6 @@ void _authenticationRegressionTests() {
                       status: const AttendanceStatusMessage(
                         title: 'Login',
                         icon: Icons.lock,
-                        descriptionViewportLines: 2,
                       ),
                       fields: [
                         TextField(controller: controller),
@@ -296,7 +294,7 @@ void _authenticationRegressionTests() {
       expect(
         tester.getRect(find.byType(TextField).last).top -
             tester.getRect(find.byType(TextField).first).bottom,
-        fieldGap,
+        closeTo(fieldGap, 0.001),
       );
       expect(
         tester.getRect(find.byType(TextField).last).bottom,

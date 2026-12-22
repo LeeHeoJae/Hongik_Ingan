@@ -21,17 +21,13 @@ class HomeMenuPanel extends ConsumerWidget {
             (isLoading: state.isLoading, selectedDate: state.selectedDate),
       ),
     );
-    final density = HomeAttendanceDensityScope.of(context);
     final controller = ref.read(cafeteriaMenuControllerProvider.notifier);
     final menuSubtitle = state.isLoading
         ? '선택한 날짜의 메뉴를 확인하고 있어요.'
         : '${MenuDateRange.monthDayLabel(state.selectedDate)} (${MenuDateRange.weekdayLabel(state.selectedDate)}요일)';
     return SelectionArea(
       child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: density.verticalPadding,
-        ),
+        padding: homePanelPadding(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -54,7 +50,7 @@ class HomeMenuPanel extends ConsumerWidget {
                     },
               isRefreshing: state.isLoading,
             ),
-            SizedBox(height: density.detailHeadingGap),
+            const SizedBox(height: 8),
             const CafeteriaMenuContent(naturalHeight: true),
           ],
         ),

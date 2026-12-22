@@ -111,6 +111,7 @@ final homeServiceSummaryProvider = Provider.autoDispose
               ..sort();
             return HomeServiceSummaryData(
               eyebrow: refreshing ? '수업 확인 중' : '출결 가능',
+              brief: refreshing ? null : '출결 가능 · ${lecture.name}',
               attentionKey: refreshing
                   ? null
                   : jsonEncode([
@@ -130,6 +131,7 @@ final homeServiceSummaryProvider = Provider.autoDispose
           );
           return HomeServiceSummaryData(
             status: attendance.hasCheckedLecture ? '출결 가능한 수업 없음' : '수업 확인 전',
+            brief: attendance.hasCheckedLecture ? scheduleLabel : null,
             secondary: attendance.hasCheckedLecture
                 ? scheduleLabel ?? '새로고침으로 다시 확인할 수 있어요.'
                 : '조회된 수업 정보가 아직 없어요.',

@@ -45,9 +45,7 @@ class AttendanceSection extends ConsumerStatefulWidget {
     super.key,
     this.layoutBuilder,
     this.presentationBuilder,
-    this.informationExtraSpace = 0,
-    this.informationGap = 12,
-    this.lectureGap = 8,
+    this.lectureGap = 4,
     this.onInteractionChanged,
     this.presentationState,
     this.recoveryPhase = SessionRecoveryPhase.idle,
@@ -57,8 +55,6 @@ class AttendanceSection extends ConsumerStatefulWidget {
   final Widget Function(Widget content, Widget action)? layoutBuilder;
   final Widget Function(AttendancePresentation presentation)?
   presentationBuilder;
-  final double informationExtraSpace;
-  final double informationGap;
   final double lectureGap;
   final ValueChanged<bool>? onInteractionChanged;
   final AttendanceState? presentationState;
@@ -290,8 +286,10 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
               ? '출결 진행 실패'
               : recoveryMessage ?? _statusTitle(attendance),
           description: description,
-          reserveDescriptionSpace: MediaQuery.sizeOf(context).width >= 600,
-          centerStatus: true,
+          isProminent: !hasDisplayLecture,
+          trailing: mobile && hasDisplayLecture
+              ? const LocationStatusLine()
+              : null,
           isError:
               displayError != null ||
               recoveryFailed ||
@@ -324,65 +322,64 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
                     lecture.name,
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                       color: colorScheme.onSurface,
-                      fontWeight: FontWeight.w700,
-                      height: 1.3,
+                      fontSize: !mobile
+                          ? 36
+                          : MediaQuery.sizeOf(context).width < 360
+                          ? 30
+                          : 32,
+                      fontWeight: FontWeight.w800,
+                      height: 1.25,
                     ),
                   ),
                   SizedBox(height: widget.lectureGap),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        lecture.time,
-                        style: Theme.of(context).textTheme.bodyMedium
-                            ?.copyWith(color: palette.textSecondary),
-                      ),
-                      TextButton.icon(
-                        onPressed: attendance.isBusy ? null : _refreshLecture,
-                        style: TextButton.styleFrom(
-                          foregroundColor: palette.textSecondary,
-                          minimumSize: const Size(44, 44),
-                          tapTargetSize: mobile
-                              ? MaterialTapTargetSize.shrinkWrap
-                              : null,
-                          visualDensity: mobile ? VisualDensity.standard : null,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          textStyle: Theme.of(context).textTheme.bodySmall,
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: mobile
+                          ? WrapAlignment.spaceBetween
+                          : WrapAlignment.start,
+                      spacing: 12,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          lecture.time,
+                          style: Theme.of(context).textTheme.bodyLarge
+                              ?.copyWith(
+                                color: colorScheme.onSurface,
+                                fontWeight: FontWeight.w500,
+                              ),
                         ),
-                        icon: const Icon(Icons.refresh_rounded, size: 16),
-                        label: const Text('수업 정보 새로고침'),
-                      ),
-                    ],
+                        TextButton.icon(
+                          onPressed: attendance.isBusy ? null : _refreshLecture,
+                          style: TextButton.styleFrom(
+                            foregroundColor: palette.textSecondary,
+                            minimumSize: const Size(32, 32),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            visualDensity: VisualDensity.standard,
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            textStyle: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  fontSize: 13,
+                                  height: 1.3,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                          ),
+                          icon: const Icon(Icons.refresh_rounded, size: 16),
+                          label: const Text('수업 정보 새로고침'),
+                        ),
+                        if (!mobile) const LocationStatusLine(),
+                      ],
+                    ),
                   ),
-                  const LocationStatusLine(),
                 ],
               )
             : null;
         final lectureInformation = lectureContent == null
             ? null
-            : Padding(
+            : KeyedSubtree(
                 key: const ValueKey('attendance-lecture-information'),
-                padding: EdgeInsets.symmetric(
-                  vertical: mobile ? widget.informationExtraSpace / 2 : 0,
-                ),
                 child: lectureContent,
               );
-        final statusContent = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (!mobile || lectureContent == null) statusMessage,
-            if (lectureContent != null) ...[
-              if (!mobile) SizedBox(height: widget.informationGap),
-              lectureInformation!,
-              if (mobile) ...[
-                SizedBox(height: widget.informationGap),
-                statusMessage,
-              ],
-            ],
-          ],
-        );
         final actionTitle = widget.sessionLoading
             ? '연결 확인 중'
             : switch (attendance.phase) {
@@ -405,45 +402,33 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
                       : '출결 번호 입력',
               };
         final reduceMotion = MediaQuery.disableAnimationsOf(context);
-        final actionIcon = SizedBox(
-          width: canEnterCode ? 24 : 0,
-          child: AnimatedOpacity(
-            opacity: canEnterCode ? 1 : 0,
-            duration: reduceMotion
-                ? Duration.zero
-                : const Duration(milliseconds: 120),
-            child: const Icon(Icons.edit_note_rounded, size: 18),
-          ),
-        );
+        // Checking again is only a fallback while there is nothing to submit.
+        final isFallback =
+            !hasDisplayLecture &&
+            submissionResult == null &&
+            displayError == null &&
+            !recoveryFailed;
+        final icon = canEnterCode
+            ? Icons.edit_note_rounded
+            : isFallback
+            ? Icons.refresh_rounded
+            : null;
+        final actionIcon = icon == null
+            ? const SizedBox.shrink()
+            : Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Icon(icon, size: 22),
+              );
         final action = ElevatedButton(
           onPressed: attendance.isBusy || widget.sessionLoading
               ? null
               : !hasConfirmedLecture
               ? _refreshLecture
               : () => _handleAttendance(context),
-          style: ElevatedButton.styleFrom(
-            enableFeedback: false,
-            minimumSize: const Size(0, 44),
-            tapTargetSize: mobile ? MaterialTapTargetSize.shrinkWrap : null,
-            visualDensity: mobile ? VisualDensity.standard : null,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            side: canEnterCode
-                ? BorderSide(
-                    color: colorScheme.onPrimary.withValues(alpha: 0.24),
-                    width: 1.5,
-                  )
-                : BorderSide.none,
-            backgroundColor: canEnterCode
-                ? Theme.of(context).brightness == Brightness.light
-                      ? palette.brandNavy
-                      : palette.brandBlue
-                : colorScheme.primary,
-            foregroundColor: colorScheme.onPrimary,
-          ),
+          style:
+              (isFallback ? Theme.of(context).outlinedButtonTheme.style : null)
+                  ?.copyWith(enableFeedback: false) ??
+              ElevatedButton.styleFrom(enableFeedback: false),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
@@ -455,7 +440,7 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
                   duration: const Duration(milliseconds: 120),
                   child: actionIcon,
                 ),
-              Expanded(
+              Flexible(
                 child: AppAnimatedSwitcher(
                   duration: const Duration(milliseconds: 120),
                   layoutBuilder: (current, previous) => Stack(
@@ -469,10 +454,6 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
                   child: Text(
                     actionTitle,
                     key: ValueKey(actionTitle),
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -492,6 +473,10 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
             ),
           );
         }
+        final statusContent = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [statusMessage, ?lectureInformation],
+        );
         final layout =
             widget.layoutBuilder?.call(statusContent, action) ??
             Column(

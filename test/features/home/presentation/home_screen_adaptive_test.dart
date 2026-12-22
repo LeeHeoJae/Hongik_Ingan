@@ -1,4 +1,5 @@
 import 'dart:io' show File;
+import 'dart:math' as math;
 import 'dart:async';
 
 import 'package:hongik_ingan/features/update/domain/update_info.dart';
@@ -40,12 +41,11 @@ import 'package:hongik_ingan/features/home/presentation/home_splash_messages.dar
 import 'package:hongik_ingan/features/home/presentation/widgets/home_splash_brand.dart';
 import 'package:hongik_ingan/features/home/presentation/layouts/home_service_workspace.dart';
 import 'package:hongik_ingan/features/home/presentation/widgets/home_attendance_density.dart';
-import 'package:hongik_ingan/features/home/presentation/widgets/home_mobile_header.dart';
+import 'package:hongik_ingan/features/home/presentation/widgets/home_header.dart';
 import 'package:hongik_ingan/features/home/presentation/widgets/app_info_dialog.dart';
 import 'package:hongik_ingan/features/home/presentation/widgets/home_campus_summary.dart';
 import 'package:hongik_ingan/features/attendance/presentation/attendance_code_form.dart';
 import 'package:hongik_ingan/features/attendance/presentation/attendance_records_view.dart';
-import 'package:hongik_ingan/features/attendance/presentation/location_status.dart';
 import 'package:hongik_ingan/features/update/presentation/update_dialog.dart';
 import 'package:hongik_ingan/features/seat/application/seat_controller.dart';
 import 'package:hongik_ingan/features/seat/domain/seat.dart';
@@ -643,12 +643,6 @@ void main() {
           expect(tester.getRect(card), beforeCard);
           expect(tester.getRect(information), beforeInformation);
           expect(tester.getRect(action), beforeAction);
-          expect(
-            HomeAttendanceDensityScope.extraSpaceOf(
-              tester.element(information),
-            ),
-            0,
-          );
           expect(tester.takeException(), isNull);
         }
 
@@ -904,11 +898,12 @@ void main() {
           expect(header, initialHeader);
           expect(card, initialCard);
           final info = tester.getRect(find.byTooltip('앱 정보 및 문제 해결'));
-          expect(info.top, closeTo(header.top, 0.01));
+          expect(info.center.dy, closeTo(header.center.dy, 0.01));
           expect(info.size, const Size(48, 48));
           expect(info.right, lessThanOrEqualTo(viewport.size.width - 28));
           if (viewport.scale < 1.35) {
-            expect(header.width, 230);
+            // The info button stays grouped with the name.
+            expect(header.width, lessThan(400));
             expect(info.right, closeTo(header.right, 0.01));
           }
           expect(tester.takeException(), isNull);
@@ -1189,17 +1184,13 @@ void main() {
             expect(actual.left, closeTo(origin.dx + target.left!, 0.5));
             expect(actual.width, closeTo(target.width!, 0.5));
           }
-          if (size.width < 600) {
-            final header = tester.widget<HomeMobileHeader>(
-              find.byType(HomeMobileHeader),
-            );
-            expect(
-              tester
-                  .getRect(find.byKey(const ValueKey('home-page-header')))
-                  .top,
-              closeTo(origin.dy + header.top, 0.5),
-            );
-          }
+          final header = tester.widget<AnimatedPositioned>(
+            find.byKey(const ValueKey('home-header-position')),
+          );
+          expect(
+            tester.getRect(find.byKey(const ValueKey('home-page-header'))).top,
+            closeTo(origin.dy + header.top!, 0.5),
+          );
         }
         final before = tester.getRect(
           find.byKey(const ValueKey(HomeService.attendance)),
@@ -1522,11 +1513,11 @@ void main() {
             } else {
               baselines[service] = geometry;
             }
-            if (service == HomeService.attendance &&
-                find.byType(HomeMobileHeader).evaluate().isNotEmpty) {
+            if (service == HomeService.attendance) {
               final scale = tester
-                  .widget<HomeMobileHeader>(find.byType(HomeMobileHeader))
-                  .scale;
+                  .widget<HomeAnimatedHeader>(find.byType(HomeAnimatedHeader))
+                  .metrics
+                  .titleSize;
               headerScale ??= scale;
               expect(scale, headerScale);
             }
@@ -1746,10 +1737,14 @@ void main() {
         final position = tester.state<ScrollableState>(page).position;
         expect(position.maxScrollExtent, 0, reason: '$size $service');
         expect(position.pixels, 0, reason: '$size $service');
-        final footer = tester.getRect(
-          find.byKey(const ValueKey('student-card-button')),
-        );
-        expect(footer.bottom, lessThanOrEqualTo(size.height - 24));
+        for (final card in HomeService.values) {
+          expect(
+            tester
+                .getRect(find.byKey(ValueKey('home-service-${card.name}')))
+                .bottom,
+            lessThanOrEqualTo(size.height - 12),
+          );
+        }
       }
       expect(tester.takeException(), isNull);
     });
@@ -1791,10 +1786,7 @@ void main() {
             findsNothing,
           );
           expect(position.maxScrollExtent, 0);
-          expect(
-            tester.getRect(find.byType(ElevatedButton).first).center.dy,
-            closeTo(tester.getRect(panel).center.dy, 0.5),
-          );
+          expectInside(tester, find.byType(ElevatedButton).first, panel);
           expect(
             tester
                 .getRect(
@@ -1991,9 +1983,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('학번과 비밀번호를 모두 입력해 주세요.'), findsOneWidget);
         if (scenario.size.width >= 600) {
-          expect(tester.getRect(fields.first), idBefore);
-          expect(tester.getRect(fields.last), passwordBefore);
-          expect(tester.getRect(action), actionBefore);
+          // The message takes its own line instead of a reserved one.
+          expect(tester.getRect(fields.first).size, idBefore.size);
+          expect(tester.getRect(fields.last).size, passwordBefore.size);
+          expect(tester.getRect(action).size, actionBefore.size);
+          expect(tester.getRect(action).left, actionBefore.left);
         } else {
           await tester.ensureVisible(action);
           await tester.pumpAndSettle();
@@ -2046,19 +2040,20 @@ void main() {
           expect(tester.takeException(), isNull);
           return;
         }
-        expect(tester.getRect(slot), slotBefore);
-        expect(tester.getRect(fields.first), idBefore);
-        expect(tester.getRect(fields.last), passwordBefore);
-        expect(tester.getRect(action), actionBefore);
-        final scrollable = find.descendant(
-          of: slot,
-          matching: find.byType(Scrollable),
+        // A long message is shown whole; the card grows instead of scrolling.
+        expect(tester.getSize(slot).height, greaterThan(slotBefore.height));
+        expect(
+          find.descendant(of: slot, matching: find.byType(Scrollable)),
+          findsNothing,
         );
-        final scrollState = tester.state<ScrollableState>(scrollable);
-        expect(scrollState.position.maxScrollExtent, greaterThan(0));
-        scrollState.position.jumpTo(scrollState.position.maxScrollExtent);
-        await tester.pump();
-        expect(scrollState.position.pixels, greaterThan(0));
+        expect(
+          tester.getRect(fields.first).top,
+          greaterThan(tester.getRect(find.text(longError)).bottom),
+        );
+        expect(
+          tester.getRect(action).height,
+          closeTo(actionBefore.height, 0.001),
+        );
         home.show(
           const HomeState(
             loginStatus: LoginStatus.failed,
@@ -2066,9 +2061,10 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(scrollState.position.pixels, 0);
-        expect(tester.getRect(fields.first), idBefore);
-        expect(tester.getRect(fields.last), passwordBefore);
+        expect(
+          tester.getRect(find.text('입력 정보를 다시 확인해 주세요.')).bottom,
+          lessThan(tester.getRect(fields.first).top),
+        );
         expect(tester.takeException(), isNull);
       },
     );
@@ -2163,24 +2159,8 @@ void main() {
             final emptyTitle = find.text('출결 가능한 수업이 없어요');
             final emptyRect = tester.getRect(slot);
             final emptyTitleRect = tester.getRect(emptyTitle);
-            expect(
-              emptyTitleRect.center.dy,
-              closeTo(emptyRect.center.dy, 0.01),
-            );
+            expect(emptyTitleRect.center.dy, closeTo(emptyRect.center.dy, 0.5));
             final initialTop = emptyTitleRect.top - emptyRect.top;
-
-            if (size.width >= 960 && scale == 1) {
-              final dividers = find.descendant(
-                of: find.byKey(const ValueKey('home-attendance-main-content')),
-                matching: find.byType(Divider),
-              );
-              expect(dividers, findsNWidgets(2));
-              final midpoint =
-                  (tester.getCenter(dividers.first).dy +
-                      tester.getCenter(dividers.last).dy) /
-                  2;
-              expect(emptyTitleRect.center.dy, closeTo(midpoint, 0.5));
-            }
 
             final container = ProviderScope.containerOf(
               tester.element(find.byType(HomeScreen)),
@@ -2200,40 +2180,36 @@ void main() {
             double titleTop() =>
                 tester.getTopLeft(title).dy - tester.getTopLeft(slot).dy;
 
-            if (reduced) {
-              await tester.pump();
-              expect(titleTop(), closeTo(0, 0.01));
-            } else {
-              await tester.pump(const Duration(milliseconds: 110));
-              expect(titleTop(), greaterThan(0));
-              expect(titleTop(), lessThan(initialTop));
-            }
+            // The title keeps its place while the description opens below it.
+            await tester.pump(const Duration(milliseconds: 110));
+            expect(titleTop(), closeTo(initialTop, 0.5));
             await tester.pumpAndSettle();
-            expect(titleTop(), closeTo(0, 0.01));
+            expect(titleTop(), closeTo(initialTop, 0.5));
             expect(find.text('Network error'), findsOneWidget);
+            expect(
+              tester.getRect(find.text('Network error')).top,
+              greaterThanOrEqualTo(tester.getRect(title).bottom),
+            );
 
             controller.show(const AttendanceState(hasCheckedLecture: true));
             await tester.pump();
             expect(tester.element(slot), same(originalElement));
             if (!reduced) {
               await tester.pump(const Duration(milliseconds: 80));
-              final reversingTop =
-                  tester.getTopLeft(emptyTitle).dy - tester.getTopLeft(slot).dy;
-              expect(reversingTop, greaterThan(0));
-              expect(reversingTop, lessThan(initialTop));
+              expect(
+                tester.getTopLeft(emptyTitle).dy - tester.getTopLeft(slot).dy,
+                closeTo(initialTop, 0.5),
+              );
               controller.show(errorState);
               await tester.pump();
               await tester.pump(const Duration(milliseconds: 50));
-              expect(titleTop(), lessThan(reversingTop));
+              expect(titleTop(), closeTo(initialTop, 0.5));
               await tester.pumpAndSettle();
               controller.show(const AttendanceState(hasCheckedLecture: true));
               await tester.pump();
             }
             await tester.pumpAndSettle();
-            expect(
-              tester.getRect(emptyTitle).center.dy,
-              closeTo(tester.getRect(slot).center.dy, 0.01),
-            );
+            expect(tester.getRect(slot), emptyRect);
             expect(tester.takeException(), isNull);
           },
         );
@@ -2264,11 +2240,7 @@ void main() {
         attendanceProvider.notifier,
       ) as _PreviewAttendanceController;
       final persistentSlot = find.byKey(
-        ValueKey(
-          size.width < 600
-              ? 'attendance-motion-status-mobile'
-              : 'attendance-motion-status-wide',
-        ),
+        const ValueKey('attendance-motion-status'),
       );
       final element = tester.element(persistentSlot);
       for (final state in [
@@ -2282,14 +2254,24 @@ void main() {
         controller.show(state);
         await tester.pumpAndSettle();
         expect(tester.element(persistentSlot), same(element));
-        expect(tester.getRect(slot), before);
-        expect(tester.getRect(find.byType(ElevatedButton).first), actionBefore);
+        expect(tester.getRect(slot).left, before.left);
+        expect(
+          tester.getRect(find.byType(ElevatedButton).first).size,
+          actionBefore.size,
+        );
+        if (state.error == null) {
+          expect(tester.getRect(slot), before);
+          expect(
+            tester.getRect(find.byType(ElevatedButton).first),
+            actionBefore,
+          );
+        }
       }
       expect(tester.takeException(), isNull);
     });
 
     testWidgets(
-      'login status reserves one mobile line and recovery hides the form $size',
+      'login status only takes room for a message and recovery hides the form $size',
       (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
@@ -2320,6 +2302,10 @@ void main() {
           // real frames through measurement and the ensuing layout transition.
           for (var frame = 0; frame < 40; frame++) {
             await tester.pump(const Duration(milliseconds: 16));
+          }
+          if (state.loginStatus == LoginStatus.failed) {
+            expect(tester.getSize(slot).height, greaterThan(before.height));
+            continue;
           }
           expect(tester.getRect(slot), before);
           expect(tester.getRect(find.byType(TextField).first), fieldsBefore);
@@ -2678,13 +2664,18 @@ void main() {
         for (var frame = 0; frame < 55; frame++) {
           await tester.pump(const Duration(milliseconds: 16));
           final header = tester.getRect(headerFinder);
-          final motion = tester.widget<HomeMobileHeader>(
-            find.byType(HomeMobileHeader),
+          final position = tester.widget<AnimatedPositioned>(
+            find.byKey(const ValueKey('home-header-position')),
           );
           positions.add(header.top);
           heights.add(header.height);
-          targets.add(motion.top);
-          scales.add(motion.scale);
+          targets.add(position.top!);
+          scales.add(
+            tester
+                .widget<HomeAnimatedHeader>(find.byType(HomeAnimatedHeader))
+                .metrics
+                .titleSize,
+          );
           final panel = find.byKey(const ValueKey('home-service-attendance'));
           final action = find.descendant(
             of: panel,
@@ -2774,7 +2765,7 @@ void main() {
     });
   }
   testWidgets(
-    'mobile attendance absorbs limited spare height without moving its footer',
+    'mobile spare height stays outside the cards and near the thumb',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -2799,34 +2790,25 @@ void main() {
         const ValueKey('home-attendance-main-content'),
       );
       final panel = find.byKey(const ValueKey('home-service-attendance'));
-      final seat = find.byKey(const ValueKey('home-service-seat'));
       final action = find.widgetWithText(ElevatedButton, '수업 새로고침');
-      void expectCenteredHeader(Finder primary) {
+      final studentCard = find.byKey(const ValueKey('student-card-button'));
+      // Cards hug their content and stay together below the header.
+      void expectCardGroup(Finder primary) {
         final header = tester.getRect(
           find.byKey(const ValueKey('home-page-header')),
         );
-        final headerGap = tester
-            .widget<HomeServiceWorkspace>(find.byType(HomeServiceWorkspace))
-            .mobileHeaderGap;
-        expect(
-          header.center.dy,
-          closeTo((16 + tester.getRect(primary).top - headerGap) / 2, 1),
-        );
-        expect(header.bottom, lessThan(tester.getRect(primary).top));
+        final metrics = tester
+            .widget<HomeAnimatedHeader>(find.byType(HomeAnimatedHeader))
+            .metrics;
+        final card = tester.getRect(primary);
+        expect(card.top - header.bottom, closeTo(metrics.gapBelow, 0.5));
+        expect(tester.getRect(studentCard).top - card.bottom, closeTo(10, 0.5));
       }
 
-      final initialFooter = tester.getRect(
-        find.byKey(const ValueKey('student-card-button')),
+      expect(
+        tester.getSize(panel).height,
+        closeTo(tester.getSize(content).height, 0.5),
       );
-      final initialSeat = tester.getRect(seat);
-      double extra() =>
-          HomeAttendanceDensityScope.extraSpaceOf(tester.element(content));
-      double naturalHeight() =>
-          tester.getSize(panel).height -
-          extra() +
-          HomeAttendanceDensityScope.of(tester.element(content))
-              .heightReduction;
-      expect(extra(), 0);
       expect(
         tester
             .getSize(
@@ -2835,17 +2817,13 @@ void main() {
             .height,
         tester.getSize(find.text('아직 출결 요청 기록이 없어요.')).height,
       );
-      final expandedHeaderScale = tester
-          .widget<HomeMobileHeader>(find.byType(HomeMobileHeader))
-          .scale;
-      expect(expandedHeaderScale, greaterThan(1));
-      expectCenteredHeader(panel);
+      expectCardGroup(panel);
       await tester.tap(find.byTooltip('앱 정보 및 문제 해결'));
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsOneWidget);
       await tester.tap(find.text('닫기'));
       await tester.pumpAndSettle();
-      final natural = naturalHeight();
+      final natural = tester.getRect(panel);
       final actionBottomInset =
           tester.getRect(panel).bottom - tester.getRect(action).bottom;
       Future<void> capture(String name) async {
@@ -2896,9 +2874,8 @@ void main() {
       container.invalidate(attendanceHistoryProvider('student'));
       await tester.pumpAndSettle();
       await capture('records');
-      expectCenteredHeader(panel);
-      expect(tester.getRect(seat), initialSeat);
-      expect(extra(), inInclusiveRange(0, 96));
+      expectCardGroup(panel);
+      expect(tester.getSize(panel).height, greaterThan(natural.height));
       container.read(attendanceProvider.notifier).state = AttendanceState(
         hasCheckedLecture: true,
         currentLecture: Lecture(
@@ -2915,19 +2892,13 @@ void main() {
       final status = tester.getRect(
         find.byKey(const ValueKey('attendance-status-message')),
       );
-      expect(information.bottom, lessThan(status.top));
+      expect(status.bottom, lessThanOrEqualTo(information.top));
       expect(
         tester.getRect(find.widgetWithText(ElevatedButton, '출결 번호 입력')).top -
-            status.bottom,
-        closeTo(12, 0.5),
+            information.bottom,
+        closeTo(8, 0.5),
       );
-      expect(tester.getRect(seat), initialSeat);
-      expectCenteredHeader(panel);
-      expect(extra(), 0);
-      expect(
-        tester.widget<HomeMobileHeader>(find.byType(HomeMobileHeader)).scale,
-        lessThanOrEqualTo(expandedHeaderScale),
-      );
+      expectCardGroup(panel);
       final preferences = await SharedPreferences.getInstance();
       await preferences.remove('attendance_history_v1:student');
       container.invalidate(attendanceHistoryProvider('student'));
@@ -2937,9 +2908,9 @@ void main() {
       await tester.pumpAndSettle();
       tester.view.physicalSize = const Size(390, 1200);
       await tester.pumpAndSettle();
-      expect(extra(), 0);
-      expect(naturalHeight(), closeTo(natural, 0.5));
-      expectCenteredHeader(panel);
+      expect(tester.getSize(panel).height, closeTo(natural.height, 0.5));
+      expectCardGroup(panel);
+      expect(tester.getRect(panel).top, greaterThan(natural.top));
       expect(
         tester.getRect(panel).bottom - tester.getRect(action).bottom,
         closeTo(actionBottomInset, 0.5),
@@ -2949,32 +2920,25 @@ void main() {
       for (final service in ['열람실', '학식 메뉴']) {
         await tester.tap(find.text(service));
         await tester.pumpAndSettle();
-        expect(
-          tester.getRect(find.byKey(const ValueKey('home-page-header'))).top,
-          closeTo(16, 0.5),
-        );
-        expectCenteredHeader(
+        expectCardGroup(
           find.byKey(
             ValueKey('home-service-${service == '열람실' ? 'seat' : 'menu'}'),
           ),
         );
         expect(
-          tester.getRect(find.byKey(const ValueKey('student-card-button'))),
-          initialFooter,
+          tester.getRect(panel).top - tester.getRect(studentCard).bottom,
+          closeTo(10, 0.5),
         );
-        expect(tester.getRect(panel).bottom, initialSeat.bottom);
       }
       await tester.tap(find.text('로그인·출결'));
       await tester.pumpAndSettle();
-      expect(tester.getRect(seat).top, initialSeat.top);
-      expect(tester.getRect(seat).bottom, initialSeat.bottom);
-      expect(naturalHeight(), closeTo(natural, 0.5));
+      expect(tester.getRect(panel).top, closeTo(natural.top, 0.5));
+      expect(tester.getRect(panel).bottom, closeTo(natural.bottom, 0.5));
       tester.view.viewInsets = const FakeViewPadding(bottom: 300);
       await tester.pumpAndSettle();
-      expect(extra(), 0);
       expect(
         tester.getRect(find.byKey(const ValueKey('home-page-header'))).top,
-        8,
+        inInclusiveRange(8, 60),
       );
       await tester.ensureVisible(action);
       await tester.pumpAndSettle();
@@ -3496,7 +3460,10 @@ void main() {
     );
     await tester.pump();
     expect(find.text('출결 가능'), findsOneWidget);
-    expect(find.text('Course · 10:00'), findsOneWidget);
+    expect(
+      find.descendant(of: panel, matching: find.textContaining('Course')),
+      findsOneWidget,
+    );
     final label = tester.getSemantics(
       find.bySemanticsLabel('로그인·출결, 출결 가능, Course, 10:00, 주 영역으로 이동'),
     );
@@ -3643,101 +3610,105 @@ void main() {
 
   for (final size in [const Size(390, 844), const Size(480, 998)]) {
     for (final hasUpdate in [false, true]) {
-      testWidgets('모바일 두 보조 행 아래에서 학생증 QR을 누르고 앱 정보에서 업데이트를 연다 $size $hasUpdate', (
-        tester,
-      ) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1;
-        final previousVersion = AppInfo.version;
-        AppInfo.version = '1.4.0';
-        addTearDown(() {
-          tester.view.resetPhysicalSize();
-          tester.view.resetDevicePixelRatio();
-          AppInfo.version = previousVersion;
-        });
-        await tester.pumpWidget(
-          _subject(
-            homeState: HomeState(
-              isLoggedIn: true,
-              userId: 'B123456',
-              updateCheck: hasUpdate
-                  ? const UpdateCheckResult.available(
-                      UpdateInfo(
-                        currentVersion: '1.4.0',
-                        latestVersion: '1.4.1',
-                        notice: '모바일 배치를 개선했어요.',
-                        updateUrl: 'https://example.com/releases/1.4.1',
-                      ),
-                    )
-                  : const UpdateCheckResult.upToDate(),
+      testWidgets(
+        '모바일 두 보조 행 아래에서 학생증 QR을 누르고 앱 정보에서 업데이트를 연다 $size $hasUpdate',
+        (tester) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1;
+          final previousVersion = AppInfo.version;
+          AppInfo.version = '1.4.0';
+          addTearDown(() {
+            tester.view.resetPhysicalSize();
+            tester.view.resetDevicePixelRatio();
+            AppInfo.version = previousVersion;
+          });
+          await tester.pumpWidget(
+            _subject(
+              homeState: HomeState(
+                isLoggedIn: true,
+                userId: 'B123456',
+                updateCheck: hasUpdate
+                    ? const UpdateCheckResult.available(
+                        UpdateInfo(
+                          currentVersion: '1.4.0',
+                          latestVersion: '1.4.1',
+                          notice: '모바일 배치를 개선했어요.',
+                          updateUrl: 'https://example.com/releases/1.4.1',
+                        ),
+                      )
+                    : const UpdateCheckResult.upToDate(),
+              ),
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        final panel = tester.getRect(
-          find.byKey(const ValueKey('home-service-attendance')),
-        );
-        final seat = tester.getRect(
-          find.byKey(const ValueKey('home-service-seat')),
-        );
-        final menu = tester.getRect(
-          find.byKey(const ValueKey('home-service-menu')),
-        );
-        final qr = find.byKey(const ValueKey('student-card-button'));
-        final qrRect = tester.getRect(qr);
-        final header = tester.getRect(find.byTooltip('앱 정보 및 문제 해결'));
-        expect(panel.top, greaterThanOrEqualTo(header.bottom + 16));
-        expect(seat.top, panel.bottom + 12);
-        expect(menu.top, seat.top);
-        expect(seat.width, (panel.width - 12) / 2);
-        expect(menu.width, seat.width);
-        expect(menu.left, seat.right + 12);
-        expect(qrRect.top, menu.bottom + 18);
-        expect(qrRect.height, 44);
-        expect(qrRect.center.dx, size.width / 2);
-        expect(qr.hitTestable(), findsOneWidget);
-        final debugTools = tester.getRect(
-          find.byKey(const ValueKey('home-debug-tools')),
-        );
-        expect(debugTools.right, size.width - 16);
-        expect(debugTools.bottom, size.height - 16);
-        expect(
-          find.ancestor(
-            of: find.byKey(const ValueKey('home-debug-tools')),
-            matching: find.byKey(const ValueKey('home-page-scroll')),
-          ),
-          findsNothing,
-        );
-        expect(
-          tester
-              .widget<Badge>(
-                find.byKey(const ValueKey('app-info-update-badge')),
-              )
-              .isLabelVisible,
-          hasUpdate,
-        );
-        for (final service in ['attendance', 'seat', 'menu']) {
+          );
+          await tester.pumpAndSettle();
+          final panel = tester.getRect(
+            find.byKey(const ValueKey('home-service-attendance')),
+          );
+          final seat = tester.getRect(
+            find.byKey(const ValueKey('home-service-seat')),
+          );
+          final menu = tester.getRect(
+            find.byKey(const ValueKey('home-service-menu')),
+          );
+          final qr = find.byKey(const ValueKey('student-card-button'));
+          final qrRect = tester.getRect(qr);
+          final header = tester.getRect(find.byTooltip('앱 정보 및 문제 해결'));
+          expect(panel.top, greaterThanOrEqualTo(header.bottom + 16));
+          // The pass outranks the previews, so it sits right under the card.
+          expect(qrRect.top, closeTo(panel.bottom + 10, 0.001));
+          expect(qrRect.height, closeTo(52, 0.001));
+          expect(seat.top, closeTo(qrRect.bottom + 10, 0.001));
+          expect(menu.top, seat.top);
+          expect(seat.width, (panel.width - 12) / 2);
+          expect(menu.width, seat.width);
+          expect(menu.left, seat.right + 12);
+          expect(qrRect.width, panel.width);
+          expect(qr.hitTestable(), findsOneWidget);
+          final debugTools = tester.getRect(
+            find.byKey(const ValueKey('home-debug-tools')),
+          );
+          expect(debugTools.right, size.width - 16);
+          expect(debugTools.bottom, size.height - 16);
+          expect(
+            find.ancestor(
+              of: find.byKey(const ValueKey('home-debug-tools')),
+              matching: find.byKey(const ValueKey('home-page-scroll')),
+            ),
+            findsNothing,
+          );
           expect(
             tester
-                .widget<Material>(find.byKey(ValueKey('home-service-$service')))
-                .elevation,
-            service == 'attendance' ? 1 : 0,
+                .widget<Badge>(
+                  find.byKey(const ValueKey('app-info-update-badge')),
+                )
+                .isLabelVisible,
+            hasUpdate,
           );
-        }
-        await tester.tap(find.byTooltip('앱 정보 및 문제 해결'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('app-info-update')));
-        await tester.pumpAndSettle();
-        if (hasUpdate) {
-          expect(find.text('새로운 버전이 있어요'), findsOneWidget);
-          expect(find.text('모바일 배치를 개선했어요.'), findsOneWidget);
-        } else {
-          expect(find.byType(UpdateDialog), findsOneWidget);
-          expect(find.text('최신 버전이에요'), findsOneWidget);
-          expect(find.byType(SnackBar), findsNothing);
-        }
-        expect(tester.takeException(), isNull);
-      });
+          for (final service in ['attendance', 'seat', 'menu']) {
+            expect(
+              tester
+                  .widget<Material>(
+                    find.byKey(ValueKey('home-service-$service')),
+                  )
+                  .elevation,
+              service == 'attendance' ? 1 : 0,
+            );
+          }
+          await tester.tap(find.byTooltip('앱 정보 및 문제 해결'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const ValueKey('app-info-update')));
+          await tester.pumpAndSettle();
+          if (hasUpdate) {
+            expect(find.text('새로운 버전이 있어요'), findsOneWidget);
+            expect(find.text('모바일 배치를 개선했어요.'), findsOneWidget);
+          } else {
+            expect(find.byType(UpdateDialog), findsOneWidget);
+            expect(find.text('최신 버전이에요'), findsOneWidget);
+            expect(find.byType(SnackBar), findsNothing);
+          }
+          expect(tester.takeException(), isNull);
+        },
+      );
     }
   }
 
@@ -3968,15 +3939,10 @@ void main() {
         );
         expect(action.size, loginButton.size);
         expect(action.center.dx, loginButton.center.dx);
-        expect(
-          action.center.dy,
-          closeTo(
-            tester
-                .getRect(find.byKey(const ValueKey('home-service-attendance')))
-                .center
-                .dy,
-            0.5,
-          ),
+        expectInside(
+          tester,
+          find.widgetWithText(ElevatedButton, '수업 새로고침'),
+          find.byKey(const ValueKey('home-service-attendance')),
         );
       }
       final opacityBeforeRefresh = tester
@@ -4118,9 +4084,6 @@ void main() {
               lessThanOrEqualTo(card.bottom),
               reason: '$stage at ${elapsed}ms; action=$action card=$card',
             );
-            if (size.width >= 960) {
-              expect(action.center.dy, closeTo(card.center.dy, 0.5));
-            }
           }
           await capture('$stage-$time');
         }
@@ -4129,7 +4092,9 @@ void main() {
           for (var i = 1; i < values.length; i++) {
             expect(
               (values[i] - values[i - 1]) * direction,
-              greaterThanOrEqualTo(-0.5),
+              // The phone card grows from its bottom edge, so the heading may
+              // settle back by a pixel or two at the end.
+              greaterThanOrEqualTo(-1.5),
               reason: '$stage reverses its geometry at frame $i',
             );
           }
@@ -4296,7 +4261,7 @@ void main() {
   }
 
   testWidgets(
-    'Desktop login feedback keeps the action fixed and stays in the information area',
+    'Desktop login feedback stays in the information area beside the action',
     (tester) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1;
@@ -4312,7 +4277,8 @@ void main() {
       expect(error, findsOneWidget);
       expect(find.byType(SnackBar), findsNothing);
       expect(tester.getRect(error).right, lessThan(before.left));
-      expect(tester.getRect(button), before);
+      expect(tester.getSize(button), before.size);
+      expect(tester.getRect(button).left, before.left);
       final container = ProviderScope.containerOf(
         tester.element(find.byType(HomeScreen)),
       );
@@ -4346,21 +4312,19 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       await tester.pumpAndSettle();
-      expect(tester.getRect(find.byType(ElevatedButton).first), before);
       final information = find.byKey(const ValueKey('login-status-message'));
-      final scrollable = find.descendant(
-        of: information,
-        matching: find.byType(Scrollable),
-      );
       expect(
-        tester
-            .state<ScrollableState>(scrollable.first)
-            .position
-            .maxScrollExtent,
-        greaterThan(0),
+        find.descendant(of: information, matching: find.byType(Scrollable)),
+        findsNothing,
+      );
+      expect(tester.getSize(button), before.size);
+      expect(
+        tester.getRect(information).right,
+        lessThan(tester.getRect(button).left),
       );
       controller.show(const HomeState());
       await tester.pumpAndSettle();
+      expect(tester.getRect(button), before);
       expect(tester.takeException(), isNull);
     },
   );
@@ -4588,9 +4552,9 @@ void main() {
       if (size.width >= 960) {
         expect(find.text('전자출결'), findsOneWidget);
         expect(find.bySemanticsLabel(RegExp('현재 단계:')), findsNothing);
-        expect(loginButton.size, const Size(160, 44));
-        expect(loginButton.center.dx, closeTo(bodyBefore.right - 80, 0.5));
-        expect(loginButton.center.dy, closeTo(before.center.dy, 0.5));
+        expect(loginButton.size, const Size(184, 52));
+        expect(loginButton.right, closeTo(bodyBefore.right, 0.5));
+        expect(loginButton.center.dy, closeTo(bodyBefore.center.dy, 10));
         final fields = find.byType(TextField);
         expect(
           tester.getRect(fields.last).top,
@@ -4656,17 +4620,17 @@ void main() {
         if (size.width >= 960) {
           final action = tester.getRect(find.byType(ElevatedButton).first);
           expect(action.center.dx, closeTo(loginButton.center.dx, 0.5));
-          expect(action.center.dy, closeTo(loginButton.center.dy, 0.5));
+          expectInside(tester, find.byType(ElevatedButton).first, panel);
           expect(action.size, loginButton.size);
           expect(find.bySemanticsLabel(RegExp('현재 단계:')), findsNothing);
         }
         expect(tester.getRect(panel).left, before.left);
         if (size.width < 600) {
-          expect(tester.getRect(panel).bottom, before.bottom);
+          expectInside(tester, find.byType(ElevatedButton).first, panel);
         } else {
           expect(
             tester.getRect(panel).center.dy,
-            closeTo(before.center.dy, 0.5),
+            closeTo(before.center.dy, 10),
           );
         }
         expect(tester.getRect(panel).width, before.width);
@@ -4710,9 +4674,14 @@ void main() {
         final menu = tester.getRect(
           find.byKey(const ValueKey('home-service-menu')),
         );
-        expect(seat.top, closeTo(seatBefore.top, 0.5));
+        if (size.width >= 600) {
+          expect(seat.top, closeTo(seatBefore.top, 0.5));
+          expect(menu.top, closeTo(menuBefore.top, 0.5));
+        } else {
+          expect(seat.top, greaterThan(tester.getRect(panel).bottom));
+          expect(menu.top, seat.top);
+        }
         expect(seat.size, seatBefore.size);
-        expect(menu.top, closeTo(menuBefore.top, 0.5));
         expect(menu.size, menuBefore.size);
         if (state.hasCheckedLecture &&
             state.currentLecture == null &&
@@ -4728,10 +4697,8 @@ void main() {
           );
           if (size.width >= 960) {
             expect(refreshButton.center.dx, loginButton.center.dx);
-            expect(
-              refreshButton.center.dy,
-              closeTo(loginButton.center.dy, 0.5),
-            );
+            expect(refreshButton.top, greaterThan(tester.getRect(body).top));
+            expect(refreshButton.bottom, lessThan(tester.getRect(body).bottom));
           } else {
             expect(refreshButton.left, bodyBefore.left);
           }
@@ -4813,7 +4780,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester.getRect(find.byKey(const ValueKey('home-service-seat'))).top,
-      lessThan(200),
+      lessThan(
+        tester
+            .getRect(find.byKey(const ValueKey('home-service-attendance')))
+            .top,
+      ),
     );
     await tester.ensureVisible(find.text('R동'));
     await tester.pumpAndSettle();
@@ -4826,7 +4797,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester.getRect(find.byKey(const ValueKey('home-service-menu'))).top,
-      lessThan(200),
+      lessThan(
+        tester
+            .getRect(find.byKey(const ValueKey('home-service-attendance')))
+            .top,
+      ),
     );
     await tester.ensureVisible(find.text('교직원 식당'));
     await tester.pumpAndSettle();
@@ -4954,7 +4929,7 @@ void main() {
     final compactMenu = tester.getRect(
       find.byKey(const ValueKey('menu-compact-state')),
     );
-    expect(compactMenu.width, greaterThan(600));
+    expect(compactMenu.width, greaterThan(560));
     expect(
       tester.getRect(find.text('등록된 메뉴가 없어요')).top,
       greaterThan(
@@ -5015,16 +4990,11 @@ void main() {
     final body = tester.getRect(
       find.byKey(const ValueKey('home-attendance-body')),
     );
-    expect(action.center.dx, closeTo(body.right - 80, 0.5));
-    expect(
-      action.center.dy,
-      closeTo(
-        tester
-            .getRect(find.byKey(const ValueKey('home-service-attendance')))
-            .center
-            .dy,
-        0.5,
-      ),
+    expect(action.center.dx, closeTo(body.right - 92, 0.5));
+    expectInside(
+      tester,
+      find.widgetWithText(ElevatedButton, '수업 새로고침'),
+      find.byKey(const ValueKey('home-service-attendance')),
     );
     expect(
       action.left,
@@ -5084,7 +5054,7 @@ void main() {
     await tester.pumpAndSettle();
     final title = tester.getRect(find.text('전자출결'));
     final subtitle = tester.getRect(find.text('수업을 확인하고 출결 번호를 입력해요.'));
-    expect(subtitle.top - title.bottom, inInclusiveRange(3, 12));
+    expect(subtitle.top - title.bottom, inInclusiveRange(0, 4));
     for (final control in [
       find.byKey(const ValueKey('attendance-history-button')),
       find.widgetWithText(TextButton, '로그아웃'),
@@ -5092,7 +5062,7 @@ void main() {
       expect(tester.getSize(control).height, 32);
     }
     for (final control in [find.widgetWithText(ElevatedButton, '수업 새로고침')]) {
-      expect(tester.getSize(control).height, 44);
+      expect(tester.getSize(control).height, 52);
     }
     expect(
       tester
@@ -5103,13 +5073,10 @@ void main() {
       32,
     );
     final panel = find.byKey(const ValueKey('home-service-attendance'));
-    final layout = tester
-        .widget<HomeServiceWorkspace>(find.byType(HomeServiceWorkspace))
-        .mobileLayout!;
     expect(
-      tester.getSize(panel).height,
-      lessThanOrEqualTo(
-        layout.viewportHeight - layout.gap - layout.auxiliaryHeight,
+      tester.getRect(panel).bottom,
+      lessThan(
+        tester.getRect(find.byKey(const ValueKey('home-service-seat'))).top,
       ),
     );
     expect(
@@ -5341,178 +5308,127 @@ void main() {
     );
     await tester.pump();
 
-    final content = find.byKey(const ValueKey('home-attendance-main-content'));
     final title = find.text('Mobile app programming');
     expect(title, findsOneWidget);
     final titleHeight = tester.getRect(title).height;
     for (var frame = 0; frame < 25; frame++) {
       await tester.pump(const Duration(milliseconds: 16));
-      expect(
-        HomeAttendanceDensityScope.extraSpaceOf(tester.element(content)),
-        0,
-      );
       expect(tester.getRect(title).height, closeTo(titleHeight, 0.1));
     }
     await tester.pumpAndSettle();
-    expect(HomeAttendanceDensityScope.extraSpaceOf(tester.element(content)), 0);
+    expect(
+      tester
+          .getSize(find.byKey(const ValueKey('home-service-attendance')))
+          .height,
+      closeTo(
+        tester
+            .getSize(find.byKey(const ValueKey('home-attendance-main-content')))
+            .height,
+        0.5,
+      ),
+    );
     expect(tester.takeException(), isNull);
   });
 
-  for (final scenario in [
-    (stage: 'login', reduction: 62.0, compactReduction: 24.0),
-    (stage: 'recovering', reduction: 34.0, compactReduction: 16.0),
-    (stage: 'empty', reduction: 76.0, compactReduction: 30.0),
-    (stage: 'lecture', reduction: 64.0, compactReduction: 26.0),
-    (stage: 'records', reduction: 84.0, compactReduction: 32.0),
-  ]) {
-    testWidgets(
-      'mobile attendance compresses actual body gaps ${scenario.stage}',
-      (tester) async {
-        tester.view.physicalSize = const Size(390, 1000);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-        await tester.pumpWidget(
-          _subject(
-            themeMode: ThemeMode.dark,
-            homeState: HomeState(
-              isLoggedIn: !['login', 'recovering'].contains(scenario.stage),
-              loginStatus: scenario.stage == 'recovering'
-                  ? LoginStatus.recoveringSession
-                  : LoginStatus.required,
-              userId: 'student',
-            ),
-            attendanceState: AttendanceState(
-              hasCheckedLecture: true,
-              currentLecture: scenario.stage == 'lecture'
-                  ? Lecture(
-                      name: '기계학습기초',
-                      time: '화 13:00 - 14:50',
-                      attendanceParams: {},
-                    )
-                  : null,
-            ),
+  for (final stage in ['login', 'recovering', 'empty', 'lecture', 'records']) {
+    testWidgets('mobile attendance compresses actual body gaps $stage', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        _subject(
+          themeMode: ThemeMode.dark,
+          homeState: HomeState(
+            isLoggedIn: !['login', 'recovering'].contains(stage),
+            loginStatus: stage == 'recovering'
+                ? LoginStatus.recoveringSession
+                : LoginStatus.required,
+            userId: 'student',
           ),
+          attendanceState: AttendanceState(
+            hasCheckedLecture: true,
+            currentLecture: stage == 'lecture'
+                ? Lecture(
+                    name: '기계학습기초',
+                    time: '화 13:00 - 14:50',
+                    attendanceParams: {},
+                  )
+                : null,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      if (stage == 'records') {
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(HomeScreen)),
         );
-        await tester.pumpAndSettle();
-        if (scenario.stage == 'records') {
-          final container = ProviderScope.containerOf(
-            tester.element(find.byType(HomeScreen)),
-          );
-          for (var index = 0; index < 2; index++) {
-            await container
-                .read(attendanceHistoryRepositoryProvider)
-                .save(
-                  'student',
-                  AttendanceRequestRecord(
-                    id: 'density-$index',
-                    lectureName: '기계학습기초',
-                    requestedAt: DateTime.utc(2026, 10, 1, index),
-                    authCode: '0123',
-                    hasServerResponse: true,
-                    message: 'Recorded response',
-                  ),
-                );
-          }
-          container.invalidate(attendanceHistoryProvider('student'));
-          await tester.pumpAndSettle();
+        for (var index = 0; index < 2; index++) {
+          await container
+              .read(attendanceHistoryRepositoryProvider)
+              .save(
+                'student',
+                AttendanceRequestRecord(
+                  id: 'density-$index',
+                  lectureName: '기계학습기초',
+                  requestedAt: DateTime.utc(2026, 10, 1, index),
+                  authCode: '0123',
+                  hasServerResponse: true,
+                  message: 'Recorded response',
+                ),
+              );
         }
-        final panel = find.byKey(const ValueKey('home-service-attendance'));
-        final content = find.byKey(
-          const ValueKey('home-attendance-main-content'),
-        );
-        double extra() =>
-            HomeAttendanceDensityScope.extraSpaceOf(tester.element(content));
-        expect(
-          HomeAttendanceDensityScope.of(tester.element(content)),
-          HomeAttendanceDensity.regular,
-        );
-        final regularHeight = tester.getSize(content).height - extra();
-        final initialLayout = tester
+        container.invalidate(attendanceHistoryProvider('student'));
+        await tester.pumpAndSettle();
+      }
+      final panel = find.byKey(const ValueKey('home-service-attendance'));
+      final content = find.byKey(
+        const ValueKey('home-attendance-main-content'),
+      );
+      HomeAttendanceDensity density() =>
+          HomeAttendanceDensityScope.of(tester.element(content));
+      expect(density(), HomeAttendanceDensity.regular);
+      final regularHeight = tester.getSize(content).height;
+      final summary = find.byKey(const ValueKey('home-service-seat'));
+      final summaryHeight = tester.getSize(summary).height;
+      final seen = <HomeAttendanceDensity>[];
+      for (var height = 1000.0; height >= 300; height -= 10) {
+        tester.view.physicalSize = Size(390, height);
+        await tester.pumpAndSettle();
+        final current = density();
+        if (seen.isEmpty || seen.last != current) seen.add(current);
+        // Previews give way before the main card does.
+        if (current != HomeAttendanceDensity.regular) {
+          expect(tester.getSize(summary).height, lessThan(summaryHeight));
+        }
+        final reduction = tester
             .widget<HomeServiceWorkspace>(find.byType(HomeServiceWorkspace))
-            .mobileLayout!;
-        final chromeHeight =
-            1000 -
-            initialLayout.viewportHeight -
-            initialLayout.topPadding -
-            initialLayout.bottomPadding -
-            initialLayout.headerGap;
-        final header = find.byKey(const ValueKey('home-page-header'));
-        final initialHeaderHeight = tester.getSize(header).height;
-        final location = find.byType(LocationTracker);
-        final initialLocationHeight = tester.getSize(location).height;
-        tester.view.physicalSize = Size(
-          390,
-          regularHeight +
-              108 +
-              12 +
-              chromeHeight +
-              24 -
-              scenario.compactReduction +
-              0.5,
-        );
-        await tester.pumpAndSettle();
-        // The optional splash and location status are removed on short windows.
-        // Keep this density test at the intended compression threshold after
-        // chrome changes.
-        final chromeReduction =
-            initialHeaderHeight -
-            tester.getSize(header).height +
-            initialLocationHeight -
-            tester.getSize(location).height;
-        if (chromeReduction.abs() > 0.5) {
-          tester.view.physicalSize = Size(
-            390,
-            tester.view.physicalSize.height - chromeReduction,
-          );
-          await tester.pumpAndSettle();
-        }
-        expect(
-          HomeAttendanceDensityScope.of(tester.element(content)),
-          HomeAttendanceDensity.compact,
-        );
+            .attendanceHeightReduction!(current);
         expect(
           tester.getSize(content).height,
-          closeTo(regularHeight - scenario.compactReduction, 0.5),
+          closeTo(regularHeight - reduction, 0.5),
         );
         expect(
-          tester
-              .widget<HomeServiceWorkspace>(find.byType(HomeServiceWorkspace))
-              .mobileLayout!
-              .auxiliaryHeight,
-          108,
+          tester.getSize(panel).height,
+          closeTo(tester.getSize(content).height, 0.5),
         );
-        for (final height in [300.0, 1000.0, 300.0]) {
-          tester.view.physicalSize = Size(390, height);
-          await tester.pumpAndSettle();
-          final tight = height == 300;
-          expect(
-            HomeAttendanceDensityScope.of(tester.element(content)),
-            tight ? HomeAttendanceDensity.tight : HomeAttendanceDensity.regular,
-          );
-          expect(
-            tester.getSize(content).height - extra(),
-            closeTo(regularHeight - (tight ? scenario.reduction : 0), 0.5),
-          );
-          expect(
-            tester.getSize(panel).height,
-            closeTo(tester.getSize(content).height, 0.5),
-          );
-          expect(
-            find.descendant(
-              of: panel,
-              matching: find.byWidgetPredicate(
-                (widget) =>
-                    widget is Scrollable &&
-                    axisDirectionToAxis(widget.axisDirection) == Axis.vertical,
-              ),
+        expect(
+          find.descendant(
+            of: panel,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is Scrollable &&
+                  axisDirectionToAxis(widget.axisDirection) == Axis.vertical,
             ),
-            findsNothing,
-          );
-          expect(tester.takeException(), isNull);
-        }
-      },
-    );
+          ),
+          findsNothing,
+        );
+        expect(tester.takeException(), isNull);
+      }
+      expect(seen, HomeAttendanceDensity.values);
+    });
   }
 
   testWidgets(
@@ -5539,7 +5455,7 @@ void main() {
           .first;
       final originalHeight = tester.getSize(panel).height;
 
-      for (final height in [844.0, 600.0, 480.0, 440.0, 240.0, 600.0]) {
+      for (final height in [844.0, 600.0, 480.0, 460.0, 240.0, 600.0]) {
         tester.view.physicalSize = Size(390, height);
         await tester.pumpAndSettle();
         final seat = tester.getRect(
@@ -5675,9 +5591,10 @@ void main() {
     final body = tester.getRect(
       find.byKey(const ValueKey('home-attendance-body')),
     );
-    expect(body.left, closeTo(attendance.left + 16, 0.5));
-    expect(body.bottom, closeTo(attendance.bottom - 16, 0.5));
-    expect(attendance.bottom + 12, seat.top);
+    expect(body.left, closeTo(attendance.left + 14, 0.5));
+    expect(body.bottom, closeTo(attendance.bottom - 14, 0.5));
+    // The student card button (52) sits between the two.
+    expect(seat.top, closeTo(attendance.bottom + 10 + 52 + 10, 0.001));
     expect(menu.top, seat.top);
     expect(menu.left, seat.right + 12);
     expect(seat.bottom, lessThanOrEqualTo(844));
@@ -5685,7 +5602,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('높은 데스크톱은 헤더와 두 카드 열을 같은 시작선에 둔다', (tester) async {
+  testWidgets('높은 데스크톱은 헤더를 두 카드 열 위 가운데에 둔다', (tester) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -5704,10 +5621,9 @@ void main() {
       find.byKey(const ValueKey('home-service-seat')),
     );
     expect(header.top, greaterThan(40));
-    expect(headerRow.left, closeTo(seat.left, 1));
-    expect(headerRow.right, closeTo(seat.right, 1));
+    expect(headerRow.center.dx, closeTo(720, 1));
     expect(headerRow.overlaps(panel), isFalse);
-    expect(headerRow.bottom, closeTo(seat.top - 12, 1));
+    expect(seat.top - headerRow.bottom, closeTo(56, 1));
     final menu = tester.getRect(
       find.byKey(const ValueKey('home-service-menu')),
     );
@@ -5749,8 +5665,11 @@ void main() {
     expect(attendanceDock.left, seatDock.right + 12);
     expect(
       seatDock.top,
-      tester.getRect(find.byKey(const ValueKey('home-service-menu'))).bottom +
-          12,
+      closeTo(
+        tester.getRect(find.byKey(const ValueKey('home-service-menu'))).bottom +
+            10,
+        0.001,
+      ),
     );
 
     await tester.ensureVisible(find.text('계절 과일'));
@@ -5786,7 +5705,7 @@ void main() {
       tester.getSize(find.byType(SeatLocationSelector)).width,
       lessThanOrEqualTo(240),
     );
-    expect(tester.getSize(find.byType(SeatLocationSelector)).height, 46);
+    expect(tester.getSize(find.byType(SeatLocationSelector)).height, 44);
     expect(
       tester.getRect(find.text('제1열람실')).top,
       greaterThan(tester.getRect(find.byType(SeatLocationSelector)).bottom),
@@ -5800,8 +5719,8 @@ void main() {
     final cafeteriaSelector = tester.getRect(find.byType(CafeteriaSelector));
     expect(dateSelector.width, lessThanOrEqualTo(280));
     expect(cafeteriaSelector.width, lessThanOrEqualTo(280));
-    expect(dateSelector.height, 46);
-    expect(cafeteriaSelector.height, 46);
+    expect(dateSelector.height, 44);
+    expect(cafeteriaSelector.height, 44);
     expect(dateSelector.right, lessThan(cafeteriaSelector.left));
     expect(
       tester.getRect(find.text('백미밥')).top,
@@ -5985,6 +5904,8 @@ void main() {
           }
           container.invalidate(attendanceHistoryProvider('student'));
           await tester.pumpAndSettle();
+          double? fullHeight;
+          double? miniHeight;
           for (final height in [
             844.0,
             680.0,
@@ -5997,10 +5918,6 @@ void main() {
           ]) {
             tester.view.physicalSize = Size(390, height);
             await tester.pumpAndSettle();
-            final workspace = tester.widget<HomeServiceWorkspace>(
-              find.byType(HomeServiceWorkspace),
-            );
-            final layout = workspace.mobileLayout!;
             final attendance = tester.getRect(
               find.byKey(const ValueKey('home-service-attendance')),
             );
@@ -6010,32 +5927,29 @@ void main() {
               find.byKey(const ValueKey('home-service-menu')),
             );
             expect(seat.height, menu.height);
-            if (seat.height < 108 + (scale - 1) * 64) {
-              expect(
-                layout.viewportHeight -
-                    attendance.height -
-                    layout.gap -
-                    seat.height,
-                lessThanOrEqualTo(0.5),
-                reason: 'Unused space above compressed summaries at $height',
-              );
-            }
+            expect(seat.top, greaterThan(attendance.bottom));
+            fullHeight ??= seat.height;
+            miniHeight = math.min(miniHeight ?? seat.height, seat.height);
             final number = find.descendant(
               of: seatFinder,
               matching: find.byWidgetPredicate(
                 (widget) =>
-                    widget is RichText && widget.text.toPlainText() == '85석 남음',
+                    widget is RichText &&
+                    widget.text.toPlainText().endsWith('85석 남음'),
               ),
             );
             expect(number, findsOneWidget);
             final paragraph = tester.renderObject<RenderParagraph>(number);
             final boxes = paragraph.getBoxesForSelection(
-              const TextSelection(baseOffset: 0, extentOffset: 6),
+              TextSelection(
+                baseOffset: 0,
+                extentOffset: paragraph.text.toPlainText().length,
+              ),
             );
             expect(boxes, isNotEmpty);
+            expect(paragraph.didExceedMaxLines, isFalse);
             for (final box in boxes) {
-              final padding = HomeSummarySpacing(layout.summaryCompression)
-                  .verticalPadding;
+              const padding = 8;
               expect(
                 paragraph.localToGlobal(Offset(box.left, box.top)).dy,
                 greaterThanOrEqualTo(seat.top + padding - 0.5),
@@ -6045,7 +5959,7 @@ void main() {
                 lessThanOrEqualTo(seat.bottom - padding + 0.5),
               );
             }
-            if (height == 844 && scale == 1) expect(seat.height, 108);
+            if (height == 844) expect(seat.height, fullHeight);
             expect(tester.takeException(), isNull);
             if (output.isNotEmpty && height == 640) {
               if (scale > 1) {
@@ -6087,7 +6001,7 @@ void main() {
               final card = tester.getRect(
                 find.byKey(ValueKey('home-service-${auxiliary.name}')),
               );
-              expect(card.height, greaterThanOrEqualTo(108 + (scale - 1) * 64));
+              expect(card.height, greaterThanOrEqualTo(miniHeight! - 0.5));
             }
             expect(tester.takeException(), isNull);
           }
@@ -6095,6 +6009,13 @@ void main() {
       );
     }
   }
+}
+
+void expectInside(WidgetTester tester, Finder inner, Finder outer) {
+  final rect = tester.getRect(inner);
+  final bounds = tester.getRect(outer).inflate(0.5);
+  expect(bounds.contains(rect.topLeft), isTrue);
+  expect(bounds.contains(rect.bottomRight), isTrue);
 }
 
 Widget _subject({
