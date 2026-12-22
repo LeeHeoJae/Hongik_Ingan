@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:hongik_ingan/core/presentation/app_motion.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 
 class AppSegmentedSelector<T> extends StatelessWidget {
@@ -10,7 +11,6 @@ class AppSegmentedSelector<T> extends StatelessWidget {
     required this.onSelected,
     this.height = 43,
     this.fontSize = 14,
-    this.quiet = false,
   }) : assert(items.length > 0);
 
   final List<T> items;
@@ -19,24 +19,24 @@ class AppSegmentedSelector<T> extends StatelessWidget {
   final ValueChanged<T> onSelected;
   final double height;
   final double fontSize;
-  final bool quiet;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = colorScheme.brightness == Brightness.dark;
-    final selectionColor = quiet || isDark
-        ? colorScheme.primaryContainer
-        : colorScheme.primary;
     final palette =
         Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
+    // White on a gray track: filled blue is kept for the screen's main action.
+    final selectionColor = isDark
+        ? const Color(0xFF3D424C)
+        : palette.cardSurface;
+    final foreground = isDark ? const Color(0xFFD9E9FB) : colorScheme.primary;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
         color: palette.cardSurfaceMuted,
-        borderRadius: BorderRadius.circular(10),
-        border: quiet ? null : Border.all(color: palette.cardOutline),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: TweenAnimationBuilder<double>(
         tween: Tween<double>(
@@ -47,20 +47,16 @@ class AppSegmentedSelector<T> extends StatelessWidget {
         ),
         duration: MediaQuery.disableAnimationsOf(context)
             ? Duration.zero
-            : const Duration(milliseconds: 240),
+            : AppMotion.contentDuration,
         curve: Curves.easeOutCubic,
         builder: (context, position, child) {
-          final foreground = _legibleForeground(
-            selectionColor,
-            quiet || isDark
-                ? colorScheme.onPrimaryContainer
-                : colorScheme.onPrimary,
-          );
           Widget label(T item, Color color, String layer) {
             final style = TextStyle(
               color: color,
               fontSize: fontSize,
-              fontWeight: FontWeight.w600,
+              fontWeight: layer == 'selected'
+                  ? FontWeight.w700
+                  : FontWeight.w600,
             );
             return Container(
               constraints: BoxConstraints(minHeight: height < 44 ? 44 : height),
@@ -110,19 +106,14 @@ class AppSegmentedSelector<T> extends StatelessWidget {
                       key: const ValueKey('app-segmented-selection'),
                       decoration: BoxDecoration(
                         color: selectionColor,
-                        borderRadius: BorderRadius.circular(8),
-                        boxShadow: quiet || isDark
-                            ? null
-                            : [
-                                BoxShadow(
-                                  color: colorScheme.primary.withValues(
-                                    alpha: 0.20,
-                                  ),
-                                  blurRadius: 18,
-                                  spreadRadius: 0.4,
-                                  offset: const Offset(0, 5),
-                                ),
-                              ],
+                        borderRadius: BorderRadius.circular(9),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.16),
+                            blurRadius: 3,
+                            offset: const Offset(0, 1),
+                          ),
+                        ],
                       ),
                     ),
                   ),
