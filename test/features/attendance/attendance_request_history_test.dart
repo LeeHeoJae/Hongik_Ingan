@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:hongik_ingan/features/attendance/application/timetable_provider.dart';
 import 'package:hongik_ingan/core/network/school_request_options.dart';
 import 'package:hongik_ingan/core/network/school_transport.dart';
 import 'package:hongik_ingan/core/network/school_transport_provider.dart';
@@ -808,6 +809,7 @@ _harness({
     overrides: [
       schoolTransportProvider.overrideWithValue(transport),
       homeControllerProvider.overrideWith(_FlowHome.new),
+      timetableProvider.overrideWithBuild((_, _) => const []),
       attendanceHistoryRepositoryProvider.overrideWithValue(history),
       attendanceProvider.overrideWith(
         () => AttendanceController(

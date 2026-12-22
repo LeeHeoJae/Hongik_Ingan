@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:hongik_ingan/features/attendance/application/timetable_provider.dart';
+import 'package:hongik_ingan/features/attendance/domain/class_period.dart';
+import 'package:hongik_ingan/core/time/campus_clock.dart';
 import 'package:hongik_ingan/core/haptics/app_haptics.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -258,6 +261,10 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
             ? '이전 조회 정보'
             : _statusDescription(
                 attendance,
+                scheduleLabel: classScheduleLabel(
+                  ref.watch(timetableProvider),
+                  ref.read(campusClockProvider)(),
+                ),
                 autoRefreshPaused: AttendanceAutoRefresh.isPausedOf(context),
               ));
     final hasConfirmedLecture =
@@ -526,18 +533,27 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
   String? _statusDescription(
     AttendanceState attendance, {
     required bool autoRefreshPaused,
+    required String? scheduleLabel,
   }) {
     return switch (attendance.phase) {
-      AttendancePhase.fetchingLecture => null,
+      // 자동 확인 때마다 안내가 사라지지 않도록 수업 없음 상태의 설명은 남긴다.
+      AttendancePhase.fetchingLecture =>
+        attendance.hasCheckedLecture &&
+                !attendance.isRetryingFailedLecture &&
+                attendance.currentLecture == null &&
+                attendance.submissionResult == null
+            ? scheduleLabel
+            : null,
       AttendancePhase.enteringCode => '수업에서 안내한 출결 번호를 입력해 주세요.',
       AttendancePhase.locating => null,
       AttendancePhase.submitting => null,
       AttendancePhase.idle =>
-        autoRefreshPaused &&
-                attendance.hasCheckedLecture &&
+        attendance.hasCheckedLecture &&
                 attendance.currentLecture == null &&
                 attendance.submissionResult == null
-            ? attendancePausedDescription
+            ? autoRefreshPaused
+                  ? attendancePausedDescription
+                  : scheduleLabel
             : null,
     };
   }
