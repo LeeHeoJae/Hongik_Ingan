@@ -33,54 +33,27 @@ class CafeteriaMenuSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (cafeteria.priceInfo.trim().isNotEmpty) ...[
-          Text(
-            cafeteria.priceInfo.trim(),
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: palette.textSecondary),
-          ),
-          const SizedBox(height: 4),
-        ],
-        SelectionContainer.disabled(
-          child: Text(
+        Text(
+          [
+            if (cafeteria.priceInfo.trim().isNotEmpty)
+              cafeteria.priceInfo.trim(),
             '식단을 길게 누르면 복사돼요.',
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: palette.textSecondary),
+          ].join(' · '),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: palette.textSecondary),
+        ),
+        const SizedBox(height: 6),
+        for (final meals in groups) ...[
+          Divider(height: 1, color: palette.cardOutline),
+          const SizedBox(height: 6),
+          _MealSection(
+            cafeteriaName: cafeteria.name,
+            date: voteDate,
+            meals: meals,
+            voteDate: cafeteria.isDormitory ? voteDate : null,
           ),
-        ),
-        const SizedBox(height: 8),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-            final hasChoices = groups.any((meals) => meals.length > 1);
-            final columns = constraints.maxWidth >= 960 * scale
-                ? 3
-                : !hasChoices && constraints.maxWidth >= 620 * scale
-                ? 2
-                : 1;
-            const gap = 10.0;
-            final columnWidth =
-                (constraints.maxWidth - gap * (columns - 1)) / columns;
-            return Wrap(
-              spacing: gap,
-              runSpacing: gap,
-              children: [
-                for (final meals in groups)
-                  SizedBox(
-                    width: columns == 3 && meals.length > 1
-                        ? columnWidth * 2 + gap
-                        : columnWidth,
-                    child: _MealSection(
-                      cafeteriaName: cafeteria.name,
-                      date: voteDate,
-                      meals: meals,
-                      voteDate: cafeteria.isDormitory ? voteDate : null,
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
+          if (meals != groups.last) const SizedBox(height: 8),
+        ],
       ],
     );
   }
@@ -157,10 +130,10 @@ class _MealSection extends StatelessWidget {
         voteDate != null &&
         meals.first.type == MealType.lunch &&
         meals.length == 2;
-    final (icon, accent) = switch (meals.first.type) {
-      MealType.breakfast => (Icons.wb_twilight_rounded, palette.warning),
-      MealType.lunch => (Icons.wb_sunny_rounded, palette.success),
-      MealType.dinner => (Icons.nightlight_round, palette.brandBlue),
+    final icon = switch (meals.first.type) {
+      MealType.breakfast => Icons.wb_twilight_rounded,
+      MealType.lunch => Icons.wb_sunny_rounded,
+      MealType.dinner => Icons.nightlight_round,
     };
 
     Widget mealContent(MealMenu meal) {
@@ -187,6 +160,8 @@ class _MealSection extends StatelessWidget {
       );
     }
 
+    final headerHeight = MediaQuery.textScalerOf(context).scale(15) * 26 / 15;
+
     Widget header(bool closed) {
       final heading = Semantics(
         header: true,
@@ -194,10 +169,10 @@ class _MealSection extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: ExcludeSemantics(
-                child: Icon(icon, size: 17, color: accent),
+            ExcludeSemantics(
+              child: SizedBox(
+                height: headerHeight,
+                child: Icon(icon, size: 18, color: theme.colorScheme.onSurface),
               ),
             ),
             const SizedBox(width: 6),
@@ -218,7 +193,9 @@ class _MealSection extends StatelessWidget {
                       const TextSpan(text: ' · 택1'),
                   ],
                 ),
-                style: theme.textTheme.titleMedium?.copyWith(
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontSize: 15,
+                  height: 26 / 15,
                   color: theme.colorScheme.onSurface,
                   fontWeight: FontWeight.w700,
                 ),
@@ -248,21 +225,26 @@ class _MealSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(child: heading),
-          IconButton(
-            onPressed: () => _showVoteInfo(context),
-            tooltip: '학식 투표 안내',
-            constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
-            padding: EdgeInsets.zero,
-            style: IconButton.styleFrom(
-              minimumSize: const Size(24, 24),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              visualDensity: VisualDensity.standard,
-            ),
-            icon: Icon(
-              Icons.info_outline_rounded,
-              size: 18,
-              color: palette.textSecondary,
-              semanticLabel: '학식 투표 안내',
+          SizedBox(
+            height: headerHeight,
+            child: Center(
+              child: IconButton(
+                onPressed: () => _showVoteInfo(context),
+                tooltip: '학식 투표 안내',
+                constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                padding: EdgeInsets.zero,
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(24, 24),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  visualDensity: VisualDensity.standard,
+                ),
+                icon: Icon(
+                  Icons.info_outline_rounded,
+                  size: 18,
+                  color: palette.textSecondary,
+                  semanticLabel: '학식 투표 안내',
+                ),
+              ),
             ),
           ),
           Expanded(
@@ -280,73 +262,65 @@ class _MealSection extends StatelessWidget {
       );
     }
 
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: palette.cardSurface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: palette.cardOutline),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (!hasVote) ...[header(false), const SizedBox(height: 8)],
-          if (hasVote)
-            MealChoiceControls(
-              date: voteDate!,
-              meals: meals,
-              itemBuilder: mealContent,
-              headerBuilder: header,
-              onLongPressMeal: (meal, index) {
-                unawaited(
-                  _copyMeal(
-                    context,
-                    meal: meal,
-                    optionLabel: _optionLabelFor(index),
-                  ),
-                );
-              },
-            )
-          else
-            MealOptionsLayout(
-              children: [
-                for (var i = 0; i < meals.length; i++)
-                  SelectionContainer.disabled(
-                    child: Semantics(
-                      onLongPress: () {
-                        unawaited(
-                          _copyMeal(
-                            context,
-                            meal: meals[i],
-                            optionLabel: _optionLabelFor(i),
-                          ),
-                        );
-                      },
-                      onLongPressHint: '메뉴 복사',
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          key: ValueKey('meal-copy-${meals[i].type.name}-$i'),
-                          excludeFromSemantics: true,
-                          onLongPress: () {
-                            unawaited(
-                              _copyMeal(
-                                context,
-                                meal: meals[i],
-                                optionLabel: _optionLabelFor(i),
-                              ),
-                            );
-                          },
-                          borderRadius: BorderRadius.circular(8),
-                          child: mealContent(meals[i]),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!hasVote) ...[header(false), const SizedBox(height: 4)],
+        if (hasVote)
+          MealChoiceControls(
+            date: voteDate!,
+            meals: meals,
+            itemBuilder: mealContent,
+            headerBuilder: header,
+            onLongPressMeal: (meal, index) {
+              unawaited(
+                _copyMeal(
+                  context,
+                  meal: meal,
+                  optionLabel: _optionLabelFor(index),
+                ),
+              );
+            },
+          )
+        else
+          MealOptionsLayout(
+            children: [
+              for (var i = 0; i < meals.length; i++)
+                SelectionContainer.disabled(
+                  child: Semantics(
+                    onLongPress: () {
+                      unawaited(
+                        _copyMeal(
+                          context,
+                          meal: meals[i],
+                          optionLabel: _optionLabelFor(i),
                         ),
+                      );
+                    },
+                    onLongPressHint: '메뉴 복사',
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        key: ValueKey('meal-copy-${meals[i].type.name}-$i'),
+                        excludeFromSemantics: true,
+                        onLongPress: () {
+                          unawaited(
+                            _copyMeal(
+                              context,
+                              meal: meals[i],
+                              optionLabel: _optionLabelFor(i),
+                            ),
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(8),
+                        child: mealContent(meals[i]),
                       ),
                     ),
                   ),
-              ],
-            ),
-        ],
-      ),
+                ),
+            ],
+          ),
+      ],
     );
   }
 
@@ -397,13 +371,14 @@ class _MealItems extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.bodyMedium;
+    final style = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(fontSize: 15, height: 22 / 15);
     final textScaler = MediaQuery.textScalerOf(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final twoColumns =
             items.length > 1 &&
-            constraints.maxWidth >= 280 * textScaler.scale(14) / 14;
+            constraints.maxWidth >= 240 * textScaler.scale(14) / 14;
         const spacing = 12.0;
         final columnWidth = (constraints.maxWidth - spacing) / 2;
 
@@ -423,7 +398,6 @@ class _MealItems extends StatelessWidget {
 
         return Wrap(
           spacing: spacing,
-          runSpacing: 3,
           children: [
             for (final item in items)
               SizedBox(
