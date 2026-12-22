@@ -16,13 +16,15 @@ class LocationSettingsException implements Exception {
 }
 
 class AttendanceLocationService {
-  const AttendanceLocationService({this.isWeb = kIsWeb});
+  const AttendanceLocationService({this.isWeb = kIsWeb, this._now});
 
   /// 테스트에서 웹 동작을 확인할 수 있게 주입한다.
   final bool isWeb;
+  final DateTime Function()? _now;
 
   static const locationTimeout = Duration(seconds: 10);
   static const locationPermissionTimeout = Duration(seconds: 30);
+  static const lastKnownMaxAge = Duration(seconds: 30);
 
   /// 권한 팝업 없이 바로 위치를 조회할 수 있는지 확인한다.
   Future<bool> hasGrantedPermission() async {
@@ -96,6 +98,11 @@ class AttendanceLocationService {
       throw Exception('위치 권한이 영구적으로 거부됐어요. 브라우저 또는 기기 설정에서 권한을 허용해 주세요.');
     }
 
+    if (!isWeb) {
+      final lastKnown = await _freshLastKnownPosition();
+      if (lastKnown != null) return lastKnown;
+    }
+
     final effectiveTimeout = asksInBrowser
         ? locationPermissionTimeout + locationTimeout
         : locationTimeout;
@@ -148,6 +155,29 @@ class AttendanceLocationService {
             ? '위치를 가져오지 못했어요. Wi-Fi 연결과 기기의 위치 서비스를 확인해 주세요.'
             : '위치를 가져오지 못했어요. 기기의 GPS가 켜져 있는지 확인해 주세요.',
       );
+    }
+  }
+
+  Future<Position?> _freshLastKnownPosition() async {
+    try {
+      final position = await Geolocator.getLastKnownPosition().timeout(
+        locationTimeout,
+      );
+      if (position == null) return null;
+      final age = (_now ?? DateTime.now)().difference(position.timestamp);
+      final validCoordinates =
+          position.latitude.isFinite &&
+          position.longitude.isFinite &&
+          position.latitude >= -90 &&
+          position.latitude <= 90 &&
+          position.longitude >= -180 &&
+          position.longitude <= 180;
+      if (!validCoordinates || age.isNegative || age > lastKnownMaxAge) {
+        return null;
+      }
+      return position;
+    } catch (_) {
+      return null;
     }
   }
 

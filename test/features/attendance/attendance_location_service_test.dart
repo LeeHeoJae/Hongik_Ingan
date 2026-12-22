@@ -114,12 +114,82 @@ void main() {
     expect(geolocator.permissionRequests, 0);
     expect(geolocator.positionRequests, 1);
   });
+
+  test('app returns fresh last known position immediately', () async {
+    final now = DateTime(2026, 12, 22, 13);
+    final fresh = _position(
+      timestamp: now.subtract(const Duration(seconds: 20)),
+    );
+    geolocator
+      ..permission = LocationPermission.whileInUse
+      ..lastKnown = fresh;
+
+    final result = await AttendanceLocationService(
+      isWeb: false,
+      now: () => now,
+    ).getUsersLocation();
+
+    expect(result, same(fresh));
+    expect(geolocator.lastKnownRequests, 1);
+    expect(geolocator.positionRequests, 0);
+  });
+
+  test('app ignores stale last known position and fetches current', () async {
+    final now = DateTime(2026, 12, 22, 13);
+    geolocator
+      ..permission = LocationPermission.whileInUse
+      ..lastKnown = _position(
+        timestamp: now.subtract(const Duration(seconds: 31)),
+      );
+
+    await AttendanceLocationService(
+      isWeb: false,
+      now: () => now,
+    ).getUsersLocation();
+
+    expect(geolocator.lastKnownRequests, 1);
+    expect(geolocator.positionRequests, 1);
+  });
+
+  test('app falls back to current position when last known fails', () async {
+    geolocator
+      ..permission = LocationPermission.whileInUse
+      ..lastKnownError = Exception('cache unavailable');
+
+    await const AttendanceLocationService(isWeb: false).getUsersLocation();
+
+    expect(geolocator.lastKnownRequests, 1);
+    expect(geolocator.positionRequests, 1);
+  });
+
+  test('web skips last known position lookup', () async {
+    await web.getUsersLocation();
+
+    expect(geolocator.lastKnownRequests, 0);
+    expect(geolocator.positionRequests, 1);
+  });
 }
+
+Position _position({required DateTime timestamp}) => Position(
+  latitude: 37.55,
+  longitude: 126.92,
+  timestamp: timestamp,
+  accuracy: 79,
+  altitude: 0,
+  altitudeAccuracy: 0,
+  heading: 0,
+  headingAccuracy: 0,
+  speed: 0,
+  speedAccuracy: 0,
+);
 
 class _Geolocator extends GeolocatorPlatform {
   var permissionRequests = 0;
   var positionRequests = 0;
+  var lastKnownRequests = 0;
   var permission = LocationPermission.denied;
+  Position? lastKnown;
+  Exception? lastKnownError;
   Exception? error;
   Completer<Position>? pending;
 
@@ -137,23 +207,21 @@ class _Geolocator extends GeolocatorPlatform {
   }
 
   @override
+  Future<Position?> getLastKnownPosition({
+    bool forceLocationManager = false,
+  }) async {
+    lastKnownRequests++;
+    if (lastKnownError != null) throw lastKnownError!;
+    return lastKnown;
+  }
+
+  @override
   Future<Position> getCurrentPosition({
     LocationSettings? locationSettings,
   }) async {
     positionRequests++;
     if (error != null) throw error!;
     if (pending != null) return pending!.future;
-    return Position(
-      latitude: 37.55,
-      longitude: 126.92,
-      timestamp: DateTime(2026),
-      accuracy: 79,
-      altitude: 0,
-      altitudeAccuracy: 0,
-      heading: 0,
-      headingAccuracy: 0,
-      speed: 0,
-      speedAccuracy: 0,
-    );
+    return _position(timestamp: DateTime(2026));
   }
 }
