@@ -162,7 +162,7 @@ class _MealSection extends StatelessWidget {
 
     final headerHeight = MediaQuery.textScalerOf(context).scale(15) * 26 / 15;
 
-    Widget header(bool closed) {
+    Widget header(bool closed, Widget? warningIcon) {
       final heading = Semantics(
         header: true,
         child: Row(
@@ -201,6 +201,7 @@ class _MealSection extends StatelessWidget {
                 ),
               ),
             ),
+            if (warningIcon != null) ...[const SizedBox(width: 2), warningIcon],
           ],
         ),
       );
@@ -265,7 +266,7 @@ class _MealSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!hasVote) ...[header(false), const SizedBox(height: 4)],
+        if (!hasVote) ...[header(false, null), const SizedBox(height: 4)],
         if (hasVote)
           MealChoiceControls(
             date: voteDate!,

@@ -16,6 +16,7 @@ import 'package:hongik_ingan/features/cafeteria_menu/application/cafeteria_menu_
 import 'package:hongik_ingan/features/cafeteria_menu/domain/cafeteria_menu.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/presentation/cafeteria_menu_content.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/presentation/widgets/cafeteria_menu_section.dart';
+import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/presentation/widgets/meal_choice_controls.dart';
 import 'package:hongik_ingan/features/home/presentation/home_service_summary_provider.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
@@ -323,7 +324,10 @@ void main() {
     await mount(tester);
     await tester.tap(find.text('제육볶음'));
     await tester.pumpAndSettle();
-    expect(find.text('식단이 변경됐어요. 메뉴를 새로고침해 주세요.'), findsOneWidget);
+    expect(
+      find.byTooltip('식단이 변경됐어요. 메뉴를 새로고침해 주세요. 눌러서 메뉴를 새로고침해요.'),
+      findsOneWidget,
+    );
     expect(find.text('중식 · 투표 마감'), findsNothing);
   });
 
@@ -341,12 +345,15 @@ void main() {
       final controller = _MenuController()
         ..onRefresh = () => service.poll = original;
       await mount(tester, menuController: controller);
-      expect(find.text('메뉴 새로고침'), findsOneWidget);
-      await tester.tap(find.text('메뉴 새로고침'));
+      expect(
+        find.byTooltip('식단 정보가 달라요. 메뉴를 새로고침해 주세요. 눌러서 메뉴를 새로고침해요.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byType(CompactWarningIcon));
       await tester.pumpAndSettle();
       expect(controller.refreshed, [today]);
       expect(service.freshReads, ['2026-10-26']);
-      expect(find.text('메뉴 새로고침'), findsNothing);
+      expect(find.byType(CompactWarningIcon), findsNothing);
       await tester.tap(find.text('제육볶음'));
       await tester.pumpAndSettle();
       expect(service.writes, ['A']);
@@ -359,11 +366,14 @@ void main() {
     service.poll = service.poll.withMenuStale(true);
     await mount(tester);
     expect(find.text('12표'), findsOneWidget);
-    expect(find.textContaining('이전 집계'), findsOneWidget);
+    expect(
+      find.byTooltip('식단을 확인하지 못해 이전 집계를 보여드려요. 다시 시도해 주세요. 눌러서 다시 시도해요.'),
+      findsOneWidget,
+    );
     await tester.tap(find.text('제육볶음'));
     expect(service.writes, isEmpty);
     service.poll = service.poll.withMenuStale(false);
-    await tester.tap(find.text('다시 시도'));
+    await tester.tap(find.byType(CompactWarningIcon));
     await tester.pumpAndSettle();
     await tester.tap(find.text('제육볶음'));
     await tester.pumpAndSettle();
@@ -400,11 +410,14 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('메뉴 새로고침'), findsOneWidget);
-      await tester.tap(find.text('메뉴 새로고침'));
+      expect(
+        find.byTooltip('식단 정보가 달라요. 메뉴를 새로고침해 주세요. 눌러서 메뉴를 새로고침해요.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byType(CompactWarningIcon));
       await tester.pumpAndSettle();
       expect(find.text('new A'), findsOneWidget);
-      expect(find.text('메뉴 새로고침'), findsNothing);
+      expect(find.byType(CompactWarningIcon), findsNothing);
       await tester.tap(find.text('new B'));
       await tester.pumpAndSettle();
       expect(service.writes, ['B']);
@@ -472,11 +485,11 @@ void main() {
     service.readFail = true;
     await tester.tap(find.text('제육볶음'));
     await tester.pumpAndSettle();
-    expect(find.text('투표를 불러오지 못했어요.'), findsOneWidget);
+    expect(find.byTooltip('투표를 불러오지 못했어요. 눌러서 다시 시도해요.'), findsOneWidget);
     await tester.tap(find.text('돈까스'));
     expect(service.writes, ['A']);
     service.readFail = false;
-    await tester.tap(find.text('다시 시도'));
+    await tester.tap(find.byType(CompactWarningIcon));
     await tester.pumpAndSettle();
     expect(find.text('13표'), findsOneWidget);
     expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
@@ -774,7 +787,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('13표'), findsOneWidget);
       expect(find.text('8표'), findsOneWidget);
-      expect(find.text('선택을 저장하지 못했어요. 다시 눌러 주세요.'), findsOneWidget);
+      expect(
+        find.byTooltip('선택을 저장하지 못했어요. 다시 눌러 주세요. 눌러서 다시 시도해요.'),
+        findsOneWidget,
+      );
       service.fail = false;
       await tester.tap(find.text('돈까스'));
       await tester.pumpAndSettle();
@@ -895,11 +911,14 @@ void main() {
       await mount(tester);
       expect(find.text('12표'), findsOneWidget);
       expect(find.byIcon(Icons.lock_outline_rounded), findsNWidgets(2));
-      expect(find.text('내 선택을 확인하지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
+      expect(
+        find.byTooltip('내 선택을 확인하지 못했어요. 다시 시도해 주세요. 눌러서 다시 시도해요.'),
+        findsOneWidget,
+      );
       await tester.tap(find.text('제육볶음'));
       expect(service.writes, isEmpty);
       service.ownUnavailable = false;
-      await tester.tap(find.text('다시 시도'));
+      await tester.tap(find.byType(CompactWarningIcon));
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.favorite_border_rounded), findsNWidgets(2));
       await tester.tap(find.text('제육볶음'));
@@ -916,18 +935,18 @@ void main() {
     await mount(tester, account: null);
     expect(find.text('12표'), findsOneWidget);
     expect(
-      find.text('기기의 투표 저장소에 접근할 수 없어요. 저장소 설정을 확인해 주세요.'),
+      find.byTooltip('기기의 투표 저장소에 접근할 수 없어요. 저장소 설정을 확인해 주세요. 눌러서 다시 시도해요.'),
       findsOneWidget,
     );
     service.ownUnavailable = false;
     service.storageUnavailable = false;
-    await tester.tap(find.text('다시 시도'));
+    await tester.tap(find.byType(CompactWarningIcon));
     await tester.pumpAndSettle();
     service.writeError = const MealVoteStorageException();
     await tester.tap(find.text('제육볶음'));
     await tester.pumpAndSettle();
     expect(
-      find.text('기기의 투표 저장소에 접근할 수 없어요. 저장소 설정을 확인해 주세요.'),
+      find.byTooltip('기기의 투표 저장소에 접근할 수 없어요. 저장소 설정을 확인해 주세요. 눌러서 다시 시도해요.'),
       findsOneWidget,
     );
     expect(find.text('12표'), findsOneWidget);
@@ -939,7 +958,9 @@ void main() {
     await tester.tap(find.text('제육볶음'));
     await tester.pumpAndSettle();
     expect(
-      find.text('이 브라우저에서는 투표를 저장할 수 없어요. 다른 브라우저에서 시도해 주세요.'),
+      find.byTooltip(
+        '이 브라우저에서는 투표를 저장할 수 없어요. 다른 브라우저에서 시도해 주세요. 눌러서 다시 시도해요.',
+      ),
       findsOneWidget,
     );
   });
@@ -968,24 +989,19 @@ void main() {
       tester.view.physicalSize = Size(width, 800);
       service.readFail = true;
       await mount(tester, scale: scale, dark: scale > 1);
-      final message = find.text('투표를 불러오지 못했어요.');
-      final retry = find.widgetWithText(TextButton, '다시 시도');
+      final warning = find.byType(CompactWarningIcon);
       final menu = find.text('A안');
       expect(
-        tester.getRect(message).bottom,
+        tester.getRect(warning).bottom,
         lessThan(tester.getTopLeft(menu).dy),
       );
-      expect(
-        tester.getRect(retry).bottom,
-        lessThan(tester.getTopLeft(menu).dy),
-      );
-      expect(tester.getSize(retry).height, greaterThanOrEqualTo(44));
+      expect(find.byTooltip('투표를 불러오지 못했어요. 눌러서 다시 시도해요.'), findsOneWidget);
       expect(find.text('메뉴를 눌러 투표 · 오후 2시 마감'), findsNothing);
       expect(tester.takeException(), isNull);
       service.readFail = false;
-      await tester.tap(retry);
+      await tester.tap(warning);
       await tester.pumpAndSettle();
-      expect(message, findsNothing);
+      expect(warning, findsNothing);
       expect(find.text('메뉴를 눌러 투표 · 오후 2시 마감'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     }
@@ -1360,7 +1376,10 @@ void main() {
           const MealMenu(type: MealType.lunch, time: '', items: ['새 메뉴']),
         ],
       );
-      expect(find.text('식단 정보가 달라요. 메뉴를 새로고침해 주세요.'), findsOneWidget);
+      expect(
+        find.byTooltip('식단 정보가 달라요. 메뉴를 새로고침해 주세요. 눌러서 메뉴를 새로고침해요.'),
+        findsOneWidget,
+      );
       expect(find.byIcon(Icons.favorite_rounded), findsNothing);
       expect(find.byIcon(Icons.lock_outline_rounded), findsNWidgets(2));
       await tester.tap(find.text('새 메뉴'));

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:hongik_ingan/core/presentation/widgets/app_notice_transition.dart';
+import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 
 import '../../application/seat_assignment_provider.dart';
@@ -153,11 +154,28 @@ class SeatAssignmentModalBody extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                assignment.isAssigned ? '내 배정 좌석' : '내 좌석 배정 정보',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      assignment.isAssigned ? '내 배정 좌석' : '내 좌석 배정 정보',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (state.isStale) ...[
+                    const SizedBox(width: 2),
+                    SelectionContainer.disabled(
+                      child: CompactWarningIcon(
+                        message: '새 정보를 불러오지 못해 이전 배정을 보여드려요. 눌러서 다시 시도해요.',
+                        semanticLabel: '새 정보를 불러오지 못해 이전 배정을 보여드려요. 다시 시도',
+                        onRetry: checkCallback,
+                      ),
+                    ),
+                  ],
+                ],
               ),
               Text(
                 _formatTime(assignment.fetchedAt),
@@ -218,38 +236,7 @@ class SeatAssignmentModalBody extends ConsumerWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        header,
-        const SizedBox(height: 16),
-        detail,
-        AppNoticeTransition(
-          child: !state.isStale
-              ? null
-              : Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.warning_amber_rounded,
-                        size: 16,
-                        color: palette.warning,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          '새 정보를 불러오지 못해 이전 배정을 보여드려요.',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: palette.warning,
-                            height: 1.4,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-        ),
-      ],
+      children: [header, const SizedBox(height: 16), detail],
     );
   }
 

@@ -45,7 +45,9 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          final warning = find.text('새 메뉴를 불러오지 못해 이전 정보를 보여드려요.');
+          final warning = find.byTooltip(
+            '새 메뉴를 불러오지 못해 이전 정보를 보여드려요. 눌러서 다시 시도해요.',
+          );
           expect(warning, findsOneWidget);
           expect(find.text('Saved menu'), findsOneWidget);
           expect(find.byKey(const ValueKey('menu-results')), findsOneWidget);

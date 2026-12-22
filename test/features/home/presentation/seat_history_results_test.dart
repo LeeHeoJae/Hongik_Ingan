@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
 import 'package:hongik_ingan/features/seat/domain/seat.dart';
 import 'package:hongik_ingan/features/seat/presentation/widgets/seat_history_results.dart';
 
@@ -96,13 +97,53 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('좌석 추이를 불러오지 못했어요.'), findsOneWidget);
+      expect(find.byTooltip('좌석 추이를 불러오지 못했어요. 눌러서 다시 시도해요.'), findsOneWidget);
       expect(find.text('노트북'), findsOneWidget);
-      await tester.tap(find.text('다시 시도'));
+      await tester.tap(find.byType(CompactWarningIcon));
       await tester.pumpAndSettle();
-      expect(find.text('지금은 예측할 수 없어요'), findsOneWidget);
+      expect(find.byTooltip('좌석 추이를 불러오지 못했어요. 눌러서 다시 시도해요.'), findsNothing);
+      expect(find.text('지금은 예측할 수 없어요'), findsNothing);
     },
   );
+
+  testWidgets('falls back to usual label when forecast is null', (
+    tester,
+  ) async {
+    final now = DateTime.now().toUtc();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SeatHistoryResults(
+            location: SeatLocation.tBuilding,
+            rooms: const [
+              Seat(
+                name: '노트북',
+                totalSeats: 80,
+                usedSeats: 48,
+                availableSeats: 32,
+                usageRate: 60,
+              ),
+            ],
+            updatedAt: now,
+            roomWidth: 300,
+            fetchHistory: (_) async => {
+              '노트북': {
+                'observedAt': now
+                    .subtract(const Duration(minutes: 5))
+                    .toIso8601String(),
+                'usual': 'quiet',
+                'forecast': null,
+                'today': const [],
+                'average': const [],
+              },
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('평소보다 여유'), findsOneWidget);
+  });
 
   testWidgets(
     'switching back to a visited building shows cached note immediately',
@@ -160,7 +201,6 @@ void main() {
       expect(calls[SeatLocation.tBuilding], 1);
     },
   );
-}
 
   testWidgets('chart shows tooltip on tap and hover without extra height', (
     tester,
@@ -261,3 +301,4 @@ void main() {
     await tester.pump();
     expect(find.text('14:00'), findsNothing);
   });
+}

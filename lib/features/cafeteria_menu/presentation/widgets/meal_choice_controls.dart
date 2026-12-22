@@ -3,7 +3,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:hongik_ingan/core/presentation/widgets/app_notice_transition.dart';
+import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/application/cafeteria_menu_controller.dart';
@@ -25,7 +25,7 @@ class MealChoiceControls extends ConsumerStatefulWidget {
   final DateTime date;
   final List<MealMenu> meals;
   final Widget Function(MealMenu meal) itemBuilder;
-  final Widget Function(bool closed) headerBuilder;
+  final Widget Function(bool closed, Widget? warningIcon) headerBuilder;
   final void Function(MealMenu meal, int index)? onLongPressMeal;
 
   @override
@@ -142,58 +142,31 @@ class _MealChoiceControlsState extends ConsumerState<MealChoiceControls> {
             ? '식단을 확인하지 못해 이전 집계를 보여드려요. 다시 시도해 주세요.'
             : null);
     final meals = _resolveMeals(_poll) ?? widget.meals;
+    final canRetry =
+        _error != null || _personalUnavailable || _poll?.menuStale == true;
+    final warningIcon = notice == null
+        ? null
+        : CompactWarningIcon(
+            message: !canRetry
+                ? notice
+                : _menuMismatch
+                ? '$notice 눌러서 메뉴를 새로고침해요.'
+                : '$notice 눌러서 다시 시도해요.',
+            semanticLabel: notice,
+            onRetry: !canRetry || _refreshingMenu
+                ? null
+                : () {
+                    if (_menuMismatch) {
+                      _refreshMenu();
+                    } else {
+                      _load(force: true, fresh: true);
+                    }
+                  },
+          );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        widget.headerBuilder(_closed),
-        AppNoticeTransition(
-          child: notice == null
-              ? null
-              : Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final message = Text(
-                        notice,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      );
-                      if (_error == null &&
-                          !_personalUnavailable &&
-                          _poll?.menuStale != true) {
-                        return message;
-                      }
-                      final action = TextButton(
-                        onPressed: _refreshingMenu
-                            ? null
-                            : _menuMismatch
-                            ? _refreshMenu
-                            : () => _load(force: true, fresh: true),
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(44, 44),
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: Text(_menuMismatch ? '메뉴 새로고침' : '다시 시도'),
-                      );
-                      final scale =
-                          MediaQuery.textScalerOf(context).scale(14) / 14;
-                      if (constraints.maxWidth < 240 * scale) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [message, action],
-                        );
-                      }
-                      return Row(
-                        children: [
-                          Expanded(child: message),
-                          const SizedBox(width: 4),
-                          action,
-                        ],
-                      );
-                    },
-                  ),
-                ),
-        ),
+        widget.headerBuilder(_closed, warningIcon),
         const SizedBox(height: 2),
         LayoutBuilder(
           builder: (context, constraints) {

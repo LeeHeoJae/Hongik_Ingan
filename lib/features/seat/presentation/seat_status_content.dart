@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/haptics/app_haptics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:hongik_ingan/core/presentation/widgets/app_notice_transition.dart';
+import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
 import 'package:hongik_ingan/core/presentation/widgets/content_state_message.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/seat/application/seat_controller.dart';
@@ -10,7 +10,7 @@ import 'package:hongik_ingan/features/seat/presentation/widgets/my_seat_assignme
 import 'package:hongik_ingan/features/seat/presentation/widgets/seat_history_results.dart';
 import 'package:hongik_ingan/features/seat/presentation/widgets/seat_location_selector.dart';
 
-class SeatStatusContent extends ConsumerWidget {
+class SeatStatusContent extends ConsumerStatefulWidget {
   const SeatStatusContent({
     super.key,
     this.naturalHeight = false,
@@ -23,12 +23,74 @@ class SeatStatusContent extends ConsumerWidget {
   final bool autoCheckMySeatAssignment;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SeatStatusContent> createState() => _SeatStatusContentState();
+}
+
+class _SeatStatusContentState extends ConsumerState<SeatStatusContent> {
+  final _historyRetry = ValueNotifier<VoidCallback?>(null);
+
+  @override
+  void dispose() {
+    _historyRetry.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(seatControllerProvider);
     final controller = ref.read(seatControllerProvider.notifier);
     final status = state.status;
     final summary = status?.summary;
     final hasRooms = summary != null && status!.rooms.isNotEmpty;
+    final summaryLabel = !hasRooms
+        ? null
+        : ValueListenableBuilder<VoidCallback?>(
+            valueListenable: _historyRetry,
+            builder: (context, historyRetry, _) {
+              final seatError = state.error;
+              final warningMessage = seatError != null && historyRetry != null
+                  ? '새 좌석 정보와 추이를 불러오지 못했어요. 눌러서 다시 시도해요.'
+                  : seatError != null
+                  ? '새 좌석 정보를 불러오지 못해 이전 정보를 보여드려요. $seatError'
+                  : historyRetry != null
+                  ? '좌석 추이를 불러오지 못했어요. 눌러서 다시 시도해요.'
+                  : null;
+              final VoidCallback? onRetry =
+                  seatError != null || historyRetry != null
+                  ? () {
+                      if (seatError != null) {
+                        controller.refresh();
+                      }
+                      historyRetry?.call();
+                    }
+                  : null;
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      '건물 전체 ${summary.availableSeats}석 남음',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color:
+                            (Theme.of(context).extension<HongikPalette>() ??
+                                    HongikPalette.light)
+                                .textSecondary,
+                      ),
+                    ),
+                  ),
+                  if (warningMessage != null) ...[
+                    const SizedBox(width: 2),
+                    SelectionContainer.disabled(
+                      child: CompactWarningIcon(
+                        message: warningMessage,
+                        onRetry: onRetry,
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            },
+          );
     return LayoutBuilder(
       builder: (context, constraints) {
         final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
@@ -42,7 +104,7 @@ class SeatStatusContent extends ConsumerWidget {
           ),
         );
         final keepButtonInline =
-            showMySeatAssignment && constraints.maxWidth >= 300 * scale;
+            widget.showMySeatAssignment && constraints.maxWidth >= 300 * scale;
         final headerRow = keepButtonInline
             ? Column(
                 mainAxisSize: MainAxisSize.min,
@@ -57,22 +119,14 @@ class SeatStatusContent extends ConsumerWidget {
                       const SizedBox(width: 8),
                       SelectionContainer.disabled(
                         child: MySeatAssignmentCard(
-                          autoCheckEnabled: autoCheckMySeatAssignment,
+                          autoCheckEnabled: widget.autoCheckMySeatAssignment,
                         ),
                       ),
                     ],
                   ),
-                  if (hasRooms) ...[
+                  if (summaryLabel != null) ...[
                     const SizedBox(height: 8),
-                    Text(
-                      '건물 전체 ${summary.availableSeats}석 남음',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color:
-                            (Theme.of(context).extension<HongikPalette>() ??
-                                    HongikPalette.light)
-                                .textSecondary,
-                      ),
-                    ),
+                    summaryLabel,
                   ],
                 ],
               )
@@ -82,22 +136,13 @@ class SeatStatusContent extends ConsumerWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   SelectionContainer.disabled(child: selector),
-                  if (showMySeatAssignment)
+                  if (widget.showMySeatAssignment)
                     SelectionContainer.disabled(
                       child: MySeatAssignmentCard(
-                        autoCheckEnabled: autoCheckMySeatAssignment,
+                        autoCheckEnabled: widget.autoCheckMySeatAssignment,
                       ),
                     ),
-                  if (hasRooms)
-                    Text(
-                      '건물 전체 ${summary.availableSeats}석 남음',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color:
-                            (Theme.of(context).extension<HongikPalette>() ??
-                                    HongikPalette.light)
-                                .textSecondary,
-                      ),
-                    ),
+                  ?summaryLabel,
                 ],
               );
         final content = Column(
@@ -112,28 +157,18 @@ class SeatStatusContent extends ConsumerWidget {
                 key: const ValueKey('seat-compact-state'),
                 child: _buildCompactStatus(context, ref, state, controller),
               )
-            else ...[
-              AppNoticeTransition(
-                child: state.error == null
-                    ? null
-                    : Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: SelectionContainer.disabled(
-                          child: _SeatRefreshWarning(message: state.error!),
-                        ),
-                      ),
-              ),
+            else
               SeatHistoryResults(
                 key: const ValueKey('seat-results'),
                 location: state.selectedLocation,
                 rooms: status.rooms,
                 updatedAt: status.updatedAt,
                 roomWidth: roomWidth,
+                retryNotifier: _historyRetry,
               ),
-            ],
           ],
         );
-        return naturalHeight
+        return widget.naturalHeight
             ? content
             : SingleChildScrollView(
                 key: const PageStorageKey('seat-detail-scroll'),
@@ -183,32 +218,6 @@ class SeatStatusContent extends ConsumerWidget {
             ref.read(seatControllerProvider).errors[state.selectedLocation] !=
             null,
       ),
-    );
-  }
-}
-
-class _SeatRefreshWarning extends StatelessWidget {
-  const _SeatRefreshWarning({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette =
-        Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(Icons.warning_amber_rounded, color: palette.warning, size: 16),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            '새 좌석 정보를 불러오지 못해 이전 정보를 보여드려요. $message',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ),
-      ],
     );
   }
 }

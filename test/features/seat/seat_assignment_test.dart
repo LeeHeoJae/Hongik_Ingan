@@ -949,7 +949,10 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('refresh-my-seat-button')));
         await tester.pumpAndSettle();
 
-        expect(find.text('새 정보를 불러오지 못해 이전 배정을 보여드려요.'), findsOneWidget);
+        expect(
+          find.byTooltip('새 정보를 불러오지 못해 이전 배정을 보여드려요. 눌러서 다시 시도해요.'),
+          findsOneWidget,
+        );
       },
     );
 

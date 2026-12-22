@@ -1,9 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/haptics/app_haptics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:hongik_ingan/core/presentation/widgets/app_notice_transition.dart';
+import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
 import 'package:hongik_ingan/core/presentation/widgets/content_state_message.dart';
-import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/application/cafeteria_menu_controller.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/domain/cafeteria_menu.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/presentation/widgets/cafeteria_selector.dart';
@@ -52,6 +51,7 @@ class CafeteriaMenuContent extends ConsumerWidget {
               child: Wrap(
                 spacing: 8,
                 runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   SizedBox(
                     width: dateWidth,
@@ -70,40 +70,54 @@ class CafeteriaMenuContent extends ConsumerWidget {
                         onSelected: controller.selectCafeteria,
                       ),
                     ),
+                  if (menu?.refreshError != null)
+                    CompactWarningIcon(
+                      message: '새 메뉴를 불러오지 못해 이전 정보를 보여드려요. 눌러서 다시 시도해요.',
+                      semanticLabel: '새 메뉴를 불러오지 못해 이전 정보를 보여드려요. 다시 시도',
+                      onRetry: () {
+                        final selectedDate = state.selectedDate;
+                        AppHaptics.instance.runAction(
+                          () async {
+                            await controller.refresh();
+                            if (!context.mounted) return;
+                            final updated = ref
+                                .read(cafeteriaMenuControllerProvider)
+                                .selectedMenu;
+                            if (updated?.refreshError != null &&
+                                MenuDateRange.isSameDate(
+                                  updated!.date,
+                                  selectedDate,
+                                )) {
+                              ScaffoldMessenger.maybeOf(context)
+                                ?..hideCurrentSnackBar()
+                                ..showSnackBar(
+                                  const SnackBar(
+                                    content: Text('새 메뉴를 불러오지 못했어요.'),
+                                  ),
+                                );
+                            }
+                          },
+                          isCurrent: () =>
+                              context.mounted &&
+                              MenuDateRange.isSameDate(
+                                ref
+                                    .read(cafeteriaMenuControllerProvider)
+                                    .selectedDate,
+                                selectedDate,
+                              ),
+                          hasError: () =>
+                              ref
+                                  .read(cafeteriaMenuControllerProvider)
+                                  .selectedMenu
+                                  ?.refreshError !=
+                              null,
+                        );
+                      },
+                    ),
                 ],
               ),
             ),
             const SizedBox(height: 8),
-            AppNoticeTransition(
-              child: menu?.refreshError == null
-                  ? null
-                  : Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: SelectionContainer.disabled(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              Icons.warning_amber_rounded,
-                              size: 16,
-                              color:
-                                  (Theme.of(context)
-                                              .extension<HongikPalette>() ??
-                                          HongikPalette.light)
-                                      .warning,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                '새 메뉴를 불러오지 못해 이전 정보를 보여드려요.',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-            ),
             if (cafeteria != null && !_shouldShowCafeteriaSelector(menu)) ...[
               Text(
                 cafeteria.name,

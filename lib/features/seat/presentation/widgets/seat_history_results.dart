@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
+import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/seat/domain/seat.dart';
 import 'package:hongik_ingan/features/seat/presentation/widgets/seat_status_cards.dart';
@@ -19,12 +20,14 @@ class SeatHistoryResults extends StatefulWidget {
     required this.updatedAt,
     required this.roomWidth,
     this.fetchHistory,
+    this.retryNotifier,
   });
   final SeatLocation location;
   final List<Seat> rooms;
   final DateTime updatedAt;
   final double roomWidth;
   final Future<Map<String, dynamic>> Function(SeatLocation)? fetchHistory;
+  final ValueNotifier<VoidCallback?>? retryNotifier;
 
   @override
   State<SeatHistoryResults> createState() => _SeatHistoryResultsState();
@@ -59,15 +62,37 @@ class _SeatHistoryResultsState extends State<SeatHistoryResults> {
   @override
   void initState() {
     super.initState();
-    _restoreOrLoad();
+    _restoreOrLoad(deferredNotify: true);
   }
 
-  void _restoreOrLoad() {
+  void _syncRetryNotifier({bool deferred = false}) {
+    final notifier = widget.retryNotifier;
+    if (notifier == null) return;
+    final next = _failed ? _retry : null;
+    if (deferred) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || widget.retryNotifier != notifier) return;
+        notifier.value = _failed ? _retry : null;
+      });
+    } else {
+      notifier.value = next;
+    }
+  }
+
+  void _retry() {
+    if (!mounted) return;
+    setState(() => _failed = false);
+    _syncRetryNotifier();
+    _load(manual: true);
+  }
+
+  void _restoreOrLoad({bool deferredNotify = false}) {
     final cached = _cache[widget.location];
     if (cached != null) {
       _history = cached.data;
       _requestedAt = cached.at;
       _failed = false;
+      _syncRetryNotifier(deferred: deferredNotify);
       if (DateTime.now().difference(cached.at) < const Duration(minutes: 5)) {
         return;
       }
@@ -75,11 +100,12 @@ class _SeatHistoryResultsState extends State<SeatHistoryResults> {
       _history = null;
       _requestedAt = null;
       _failed = false;
+      _syncRetryNotifier(deferred: deferredNotify);
     }
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool manual = false}) async {
     final request = ++_request;
     final location = widget.location;
     final requestedAt = DateTime.now();
@@ -103,9 +129,16 @@ class _SeatHistoryResultsState extends State<SeatHistoryResults> {
         _history = history;
         _failed = false;
       });
+      _syncRetryNotifier();
     } catch (_) {
       if (!mounted || request != _request) return;
       setState(() => _failed = true);
+      _syncRetryNotifier();
+      if (manual) {
+        ScaffoldMessenger.maybeOf(context)
+          ?..hideCurrentSnackBar()
+          ..showSnackBar(const SnackBar(content: Text('좌석 추이를 불러오지 못했어요.')));
+      }
     }
   }
 
@@ -114,7 +147,7 @@ class _SeatHistoryResultsState extends State<SeatHistoryResults> {
     super.didUpdateWidget(oldWidget);
     if (widget.location != oldWidget.location) {
       _request++;
-      _restoreOrLoad();
+      _restoreOrLoad(deferredNotify: true);
     } else if (widget.updatedAt != oldWidget.updatedAt &&
         (_requestedAt == null ||
             DateTime.now().difference(_requestedAt!) >=
@@ -131,31 +164,29 @@ class _SeatHistoryResultsState extends State<SeatHistoryResults> {
 
   @override
   Widget build(BuildContext context) {
+    final cards = Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final room in widget.rooms)
+          SizedBox(width: widget.roomWidth, child: _card(context, room)),
+      ],
+    );
+    if (widget.retryNotifier != null || !_failed) {
+      return cards;
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_failed)
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              const Text('좌석 추이를 불러오지 못했어요.'),
-              TextButton(
-                onPressed: () {
-                  setState(() => _failed = false);
-                  _load();
-                },
-                child: const Text('다시 시도'),
-              ),
-            ],
+        Align(
+          alignment: Alignment.centerRight,
+          child: CompactWarningIcon(
+            message: '좌석 추이를 불러오지 못했어요. 눌러서 다시 시도해요.',
+            semanticLabel: '좌석 추이를 불러오지 못했어요. 다시 시도',
+            onRetry: _retry,
           ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final room in widget.rooms)
-              SizedBox(width: widget.roomWidth, child: _card(context, room)),
-          ],
         ),
+        cards,
       ],
     );
   }
@@ -163,7 +194,6 @@ class _SeatHistoryResultsState extends State<SeatHistoryResults> {
   Widget _card(BuildContext context, Seat room) {
     final raw = _history?[room.name];
     final data = raw is Map ? Map<String, dynamic>.from(raw) : null;
-    final laptop = _isLaptop(room.name);
     final forecast = data == null || _isStale(data)
         ? null
         : data['forecast'] as Map?;
@@ -174,7 +204,7 @@ class _SeatHistoryResultsState extends State<SeatHistoryResults> {
           (forecast['full'] as bool || forecast['fullAt'] != null),
       note: _history == null
           ? null
-          : laptop
+          : forecast != null
           ? _forecastLabel(forecast)
           : data == null || _isStale(data)
           ? null
@@ -186,16 +216,13 @@ class _SeatHistoryResultsState extends State<SeatHistoryResults> {
   }
 }
 
-bool _isLaptop(String roomName) => roomName.contains('노트북');
-
 bool _isStale(Map<String, dynamic> data) =>
     DateTime.now().toUtc().difference(
       DateTime.parse(data['observedAt'] as String),
     ) >
     _maxGap;
 
-String _forecastLabel(Map? forecast) {
-  if (forecast == null) return '지금은 예측할 수 없어요';
+String _forecastLabel(Map forecast) {
   final fullAt = forecast['fullAt'] as String?;
   final relieveAt = forecast['relieveAt'] as String?;
   if (forecast['full'] as bool) {
@@ -226,20 +253,20 @@ List<(int, int)> _points(Object? raw) => [
 ];
 
 int _slot(String value) {
-String _slotClock(int slot) => '${slot ~/ 2}:${slot.isOdd ? '30' : '00'}';
-
   final time = _kst(value);
   return time.hour * 2 + time.minute ~/ 30;
 }
 
+String _slotClock(int slot) => '${slot ~/ 2}:${slot.isOdd ? '30' : '00'}';
+
 _ChartPainter _chartPainter(
   BuildContext context,
   Seat seat, {
-  int? selectedSlot,
   required List<(int, int)> today,
   required Map? forecast,
   required List<(int, int)> average,
   required TextStyle labelStyle,
+  int? selectedSlot,
 }) {
   final theme = Theme.of(context);
   final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
@@ -269,11 +296,11 @@ _ChartPainter _chartPainter(
     gridColor: palette.cardOutline,
     fullColor: palette.seatCrowded,
     surfaceColor: palette.cardSurface,
-    selectedSlot: selectedSlot,
     crowded: crowded,
     endsCrowded: relieveAt == null,
     labelStyle: labelStyle,
     textScaler: MediaQuery.textScalerOf(context),
+    selectedSlot: selectedSlot,
   );
 }
 
@@ -335,7 +362,6 @@ class _SeatHistoryDetail extends StatelessWidget {
       color: palette.textSecondary,
     );
     final stale = _isStale(data);
-    final laptop = _isLaptop(seat.name);
     final forecast = stale ? null : data['forecast'] as Map?;
     final level = stale ? null : data['usual'];
     final usual = _usualLabel(level);
@@ -356,7 +382,7 @@ class _SeatHistoryDetail extends StatelessWidget {
           ? '$full 잠깐 붐빌 수 있어요'
           : '$full 붐비고\n$relieve 풀릴 수 있어요';
     } else {
-      headline = laptop
+      headline = forecast != null
           ? _forecastLabel(forecast)
           : '지금 ${seat.availableSeats}석 남았어요';
     }
@@ -689,12 +715,12 @@ class _SeatHistoryChartState extends State<_SeatHistoryChart> {
           height: 3,
           child: CustomPaint(painter: _LinePainter(color, dashed)),
         ),
-    final slot = _activeSlot;
         const SizedBox(width: 6),
         Text(label, style: widget.meta),
       ],
     );
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final slot = _activeSlot;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -801,12 +827,12 @@ class _ChartPainter extends CustomPainter {
     required this.usualColor,
     required this.gridColor,
     required this.fullColor,
-    this.selectedSlot,
     required this.surfaceColor,
     required this.crowded,
     required this.endsCrowded,
     required this.labelStyle,
     required this.textScaler,
+    this.selectedSlot,
   });
   final List<(int, int)> today;
   final List<(int, int)> predicted;
@@ -815,12 +841,12 @@ class _ChartPainter extends CustomPainter {
   final Color usualColor;
   final Color gridColor;
   final Color fullColor;
-  final int? selectedSlot;
   final Color surfaceColor;
   final (int, int)? crowded;
   final bool endsCrowded;
   final TextStyle labelStyle;
   final TextScaler textScaler;
+  final int? selectedSlot;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -931,6 +957,11 @@ class _ChartPainter extends CustomPainter {
     if (zone != null) {
       for (final slot in [zone.$1, if (!endsCrowded) zone.$2]) {
         final point = predicted.where((p) => p.$1 == slot).firstOrNull;
+        if (point != null && slot != now.$1) dot(point, color, 3.5);
+      }
+    }
+    dot(now, color, 5);
+
     final active = selectedSlot;
     if (active != null && active >= 18 && active <= 42) {
       final guideX = x(active);
@@ -955,11 +986,6 @@ class _ChartPainter extends CustomPainter {
         if (predictedPoint != null) dot(predictedPoint, color, 4.5);
       }
     }
-
-        if (point != null && slot != now.$1) dot(point, color, 3.5);
-      }
-    }
-    dot(now, color, 5);
 
     // 겹치는 시각 라벨은 뒤의 것을 생략한다.
     String clock(int slot) => '${slot ~/ 2}시';
