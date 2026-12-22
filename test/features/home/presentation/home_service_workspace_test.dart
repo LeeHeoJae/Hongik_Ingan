@@ -1025,7 +1025,7 @@ void main() {
   });
 
   for (final width in [390.0, 800.0]) {
-    testWidgets('상세 내용이 바뀌면 주 카드의 아래쪽 끝만 움직인다: $width', (tester) async {
+    testWidgets('상세 내용이 바뀌면 카드들이 붙은 채로 천천히 움직인다: $width', (tester) async {
       tester.view.physicalSize = Size(width, 1000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -1042,35 +1042,29 @@ void main() {
       await tester.tap(find.text('열람실'));
       await tester.pumpAndSettle();
       Rect rect(String key) => tester.getRect(find.byKey(ValueKey(key)));
-      final lowTop = rect('home-service-seat').top;
+      final before = rect('home-service-seat');
+      final gap = rect('home-service-menu').top - before.bottom;
 
-      // The page makes room once, for the tallest building so far.
-      content.value = 460;
-      await tester.pumpAndSettle();
-      final header = rect('home-page-header');
-      final seat = rect('home-service-seat');
-      final menu = rect('home-service-menu');
-      final attendance = rect('home-service-attendance');
-      expect(seat.height, 460);
-
-      content.value = 200;
-      await tester.pump();
-      for (var frame = 0; frame < 30; frame++) {
-        await tester.pump(const Duration(milliseconds: 16));
-        expect(rect('home-page-header'), header);
-        expect(rect('home-service-seat').topLeft, seat.topLeft);
-        expect(rect('home-service-menu'), menu);
-        expect(rect('home-service-attendance'), attendance);
+      Future<void> resize(double height) async {
+        content.value = height;
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(rect('home-service-seat').height, isNot(closeTo(height, 1)));
+        for (var frame = 0; frame < 20; frame++) {
+          expect(
+            rect('home-service-menu').top - rect('home-service-seat').bottom,
+            closeTo(gap, 0.01),
+          );
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(rect('home-service-seat').height, closeTo(height, 0.01));
       }
-      await tester.pumpAndSettle();
-      expect(rect('home-service-seat').height, 200);
 
-      // Opening the card again places it for what it shows now.
-      await tester.tap(find.text('로그인·출결'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('열람실'));
-      await tester.pumpAndSettle();
-      expect(rect('home-service-seat').top, lowTop);
+      await resize(460);
+      await resize(200);
+      // The same content always settles in the same place.
+      expect(rect('home-service-seat'), before);
       expect(tester.takeException(), isNull);
     });
   }

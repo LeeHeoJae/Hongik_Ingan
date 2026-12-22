@@ -5,6 +5,9 @@ abstract final class AppMotion {
   static const contentDuration = Duration(milliseconds: 220);
   static const layoutDuration = Duration(milliseconds: 400);
 
+  /// Slow enough to follow, since browsing days or buildings repeats it.
+  static const resizeDuration = Duration(milliseconds: 600);
+
   static const layoutIncomingCurve = Interval(
     0.2,
     0.7,

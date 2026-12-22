@@ -195,24 +195,6 @@ class HomeWorkspaceGeometry {
     );
   }
 
-  /// Shows a shorter main card without moving anything around it.
-  HomeWorkspaceGeometry withMainHeight(double value) => HomeWorkspaceGeometry._(
-    header: header,
-    headerTop: headerTop,
-    main: Rect.fromLTWH(
-      main.left,
-      main.top,
-      main.width,
-      math.min(main.height, value),
-    ),
-    studentCard: studentCard,
-    first: first,
-    second: second,
-    height: height,
-    miniSummaries: miniSummaries,
-    density: density,
-  );
-
   static const cardGap = 12.0;
   static const sideWidth = 272.0;
 
