@@ -199,6 +199,7 @@ class _FakeReminderScheduler extends SeatReminderScheduler {
   Future<bool> scheduleBeforeExpiry(
     SeatAssignmentRecord record, {
     Duration leadTime = const Duration(minutes: 30),
+    int? triggerAtMillisOverride,
   }) async {
     scheduled.add(record);
     return true;
@@ -667,12 +668,16 @@ void main() {
       required SeatOccupancyChecker occupancyChecker,
       required SeatAssignmentService service,
       DateTime? clockNow,
+      DateTime Function()? clock,
       double textScale = 1.0,
+      bool autoCheckEnabled = false,
     }) {
       return ProviderScope(
         overrides: [
           homeControllerProvider.overrideWith(() => controller),
-          campusClockProvider.overrideWithValue(() => clockNow ?? activeNow),
+          campusClockProvider.overrideWithValue(
+            clock ?? () => clockNow ?? activeNow,
+          ),
           studentCardDeviceStoreProvider.overrideWithValue(deviceStore),
           seatAssignmentStoreProvider.overrideWithValue(seatStore),
           seatReminderSchedulerProvider.overrideWithValue(scheduler),
@@ -686,7 +691,9 @@ void main() {
                 .copyWith(textScaler: TextScaler.linear(textScale)),
             child: child!,
           ),
-          home: const Scaffold(body: MySeatAssignmentCard()),
+          home: Scaffold(
+            body: MySeatAssignmentCard(autoCheckEnabled: autoCheckEnabled),
+          ),
         ),
       );
     }
@@ -974,5 +981,181 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('노트북열람실2 · 147번'), findsOneWidget);
     });
+
+    test('findSampleSeat returns live occupied and empty seats', () async {
+      final checker = SeatOccupancyChecker(
+        dio: Dio()..httpClientAdapter = _FakeOccupancyAdapter(),
+        servers: const ['http://203.249.65.81/RoomStatus.aspx'],
+      );
+      final occupied = await checker.findSampleSeat(occupied: true);
+      expect(occupied?.roomNo, '1');
+      expect(occupied?.seatNumber, '10');
+
+      final empty = await checker.findSampleSeat(occupied: false);
+      expect(empty?.roomNo, '1');
+      expect(empty?.seatNumber, '147');
+    });
+
+    testWidgets(
+      'allows enabling reminder switch while unassigned and schedules when a seat is later fetched',
+      (tester) async {
+        final deviceStore = _InMemoryDeviceStore()
+          ..acceptedUsers.add('B123456');
+        final seatStore = _InMemorySeatAssignmentStore();
+        final scheduler = _FakeReminderScheduler();
+        final adapter = _FakeHeyoungAdapter();
+        final controller = _FakeHomeController(
+          const HomeState(isLoggedIn: true, userId: 'B123456'),
+        );
+
+        await tester.pumpWidget(
+          wrap(
+            controller: controller,
+            deviceStore: deviceStore,
+            seatStore: seatStore,
+            scheduler: scheduler,
+            occupancyChecker: makeChecker(_FakeOccupancyAdapter()),
+            service: makeService(deviceStore, adapter, now: expiredNow),
+            clockNow: expiredNow,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('check-my-seat-button')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('현재 배정된 열람실 좌석이 없어요.'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('seat-reminder-switch')));
+        await tester.pumpAndSettle();
+        expect(scheduler.permissionRequests, 1);
+        expect(seatStore.reminders['B123456'], isTrue);
+        expect(find.text('배정 중일 때 만료 30분 전에 알려드려요.'), findsOneWidget);
+
+        adapter.pushMessages = [
+          {
+            'messageid': 'msg-3',
+            'subject': _laterExtendedAssignmentMessage.subject,
+            'body': _laterExtendedAssignmentMessage.body,
+            'sender': _laterExtendedAssignmentMessage.sender,
+            'psnm': _laterExtendedAssignmentMessage.senderName,
+            'senddate': _laterExtendedAssignmentMessage.sentAtRaw,
+          },
+        ];
+        await tester.tap(find.byKey(const ValueKey('refresh-my-seat-button')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('17:05까지 (1시간 5분 남음)'), findsOneWidget);
+        expect(scheduler.scheduled.length, 1);
+      },
+    );
+
+    testWidgets(
+      'auto-checks on tab entry only when notice accepted and reminder enabled, with 5-minute cooldown',
+      (tester) async {
+        // 1. Notice accepted, reminder OFF -> must NOT auto-check
+        final deviceStore = _InMemoryDeviceStore()
+          ..acceptedUsers.add('B123456');
+        final seatStoreOff = _InMemorySeatAssignmentStore();
+        final adapterOff = _FakeHeyoungAdapter();
+        await tester.pumpWidget(
+          wrap(
+            controller: _FakeHomeController(
+              const HomeState(isLoggedIn: true, userId: 'B123456'),
+            ),
+            deviceStore: deviceStore,
+            seatStore: seatStoreOff,
+            scheduler: _FakeReminderScheduler(),
+            occupancyChecker: makeChecker(_FakeOccupancyAdapter()),
+            service: makeService(deviceStore, adapterOff),
+            autoCheckEnabled: true,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(adapterOff.calls, isEmpty);
+
+        // 2. Notice NOT accepted, reminder ON -> must NOT auto-check
+        await tester.pumpWidget(const SizedBox());
+        final unacceptedStore = _InMemoryDeviceStore();
+        final seatStoreOn = _InMemorySeatAssignmentStore()
+          ..reminders['B123456'] = true;
+        final adapterUnaccepted = _FakeHeyoungAdapter();
+        await tester.pumpWidget(
+          wrap(
+            controller: _FakeHomeController(
+              const HomeState(isLoggedIn: true, userId: 'B123456'),
+            ),
+            deviceStore: unacceptedStore,
+            seatStore: seatStoreOn,
+            scheduler: _FakeReminderScheduler(),
+            occupancyChecker: makeChecker(_FakeOccupancyAdapter()),
+            service: makeService(unacceptedStore, adapterUnaccepted),
+            autoCheckEnabled: true,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(adapterUnaccepted.calls, isEmpty);
+
+        // 3. Notice accepted AND reminder ON -> auto-checks once, enforces 5m cooldown, re-checks after 5m
+        await tester.pumpWidget(const SizedBox());
+        var clock = activeNow;
+        final adapterOn = _FakeHeyoungAdapter();
+        final scheduler = _FakeReminderScheduler();
+        final heyoungClient = HeyoungStudentCardClient(
+          deviceStore: deviceStore,
+          origin: 'https://heyoung.example:18091',
+          dio: Dio()..httpClientAdapter = adapterOn,
+          cookieJar: CookieJar(),
+        );
+        final serviceOn = SeatAssignmentService(
+          heyoungClient: heyoungClient,
+          now: () => clock,
+        );
+        await tester.pumpWidget(
+          wrap(
+            controller: _FakeHomeController(
+              const HomeState(isLoggedIn: true, userId: 'B123456'),
+            ),
+            deviceStore: deviceStore,
+            seatStore: seatStoreOn,
+            scheduler: scheduler,
+            occupancyChecker: makeChecker(_FakeOccupancyAdapter()),
+            service: serviceOn,
+            clock: () => clock,
+            autoCheckEnabled: true,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('노트북열람실2 · 147번'), findsOneWidget);
+        expect(scheduler.scheduled.length, 1);
+
+        final pushCallsAfterFirst = adapterOn.calls
+            .where((c) => c == 'HMS0102S01')
+            .length;
+        expect(pushCallsAfterFirst, 1);
+
+        // Resume within 5 minutes -> skipped by cooldown
+        clock = clock.add(const Duration(minutes: 4));
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pumpAndSettle();
+        expect(
+          adapterOn.calls.where((c) => c == 'HMS0102S01').length,
+          pushCallsAfterFirst,
+        );
+
+        // Resume after 5+ minutes -> auto-checks again
+        clock = clock.add(const Duration(minutes: 2));
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pumpAndSettle();
+        expect(
+          adapterOn.calls.where((c) => c == 'HMS0102S01').length,
+          pushCallsAfterFirst + 1,
+        );
+      },
+    );
   });
 }

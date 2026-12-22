@@ -12,9 +12,58 @@ import 'package:hongik_ingan/features/student_card/data/heyoung_student_card_cli
 
 import '../../application/seat_assignment_provider.dart';
 import '../../domain/seat_assignment.dart';
+import 'seat_assignment_debug_panel.dart';
 
-class MySeatAssignmentCard extends ConsumerWidget {
-  const MySeatAssignmentCard({super.key});
+class MySeatAssignmentCard extends ConsumerStatefulWidget {
+  const MySeatAssignmentCard({super.key, this.autoCheckEnabled = false});
+
+  final bool autoCheckEnabled;
+
+  @override
+  ConsumerState<MySeatAssignmentCard> createState() =>
+      _MySeatAssignmentCardState();
+}
+
+class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    if (widget.autoCheckEnabled) {
+      _scheduleAutoCheck();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant MySeatAssignmentCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.autoCheckEnabled && widget.autoCheckEnabled) {
+      _scheduleAutoCheck();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && widget.autoCheckEnabled) {
+      _scheduleAutoCheck();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  void _scheduleAutoCheck() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !widget.autoCheckEnabled) return;
+      unawaited(
+        ref.read(seatAssignmentProvider.notifier).autoCheckIfEligible(),
+      );
+    });
+  }
 
   Future<bool> _ensureNoticeAccepted(
     BuildContext context,
@@ -92,8 +141,19 @@ class MySeatAssignmentCard extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     if (!isStudentCardSupported) return const SizedBox.shrink();
+
+    ref.listen(homeControllerProvider, (previous, next) {
+      if (!widget.autoCheckEnabled) return;
+      final previousId = previous?.userId?.toUpperCase();
+      final nextId = next.userId?.toUpperCase();
+      final becameSignedIn = previous?.isLoggedIn != true && next.isLoggedIn;
+      final switchedUser = next.isLoggedIn && previousId != nextId;
+      if (becameSignedIn || switchedUser) {
+        _scheduleAutoCheck();
+      }
+    });
 
     final auth = ref.watch(
       homeControllerProvider.select(
@@ -129,14 +189,21 @@ class MySeatAssignmentCard extends ConsumerWidget {
                 border: Border.all(color: palette.cardOutline),
               )
             : null,
-        child: _buildBody(
-          context: context,
-          ref: ref,
-          theme: theme,
-          palette: palette,
-          userId: userId,
-          authBusy: auth.isBusy,
-          state: state,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildBody(
+              context: context,
+              ref: ref,
+              theme: theme,
+              palette: palette,
+              userId: userId,
+              authBusy: auth.isBusy,
+              state: state,
+            ),
+            if (kDebugMode) const SeatAssignmentDebugPanel(),
+          ],
         ),
       ),
     );
@@ -330,7 +397,7 @@ class MySeatAssignmentCard extends ConsumerWidget {
 
     final detail = assignment.isAssigned
         ? _buildAssignedDetails(ref, theme, palette, assignment, state)
-        : _buildUnassignedDetails(theme, palette, assignment);
+        : _buildUnassignedDetails(ref, theme, palette, assignment, state);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -421,32 +488,7 @@ class MySeatAssignmentCard extends ConsumerWidget {
             runSpacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: Text(
-                      '만료 30분 전 알림',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Switch(
-                    key: const ValueKey('seat-reminder-switch'),
-                    value: state.reminderEnabled,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    onChanged: state.isLoading
-                        ? null
-                        : (enabled) => unawaited(
-                            ref
-                                .read(seatAssignmentProvider.notifier)
-                                .setReminderEnabled(enabled),
-                          ),
-                  ),
-                ],
-              ),
+              _buildReminderSwitch(ref, theme, state),
               OutlinedButton(
                 key: const ValueKey('mark-seat-returned-button'),
                 onPressed: state.isLoading
@@ -487,9 +529,11 @@ class MySeatAssignmentCard extends ConsumerWidget {
   }
 
   Widget _buildUnassignedDetails(
+    WidgetRef ref,
     ThemeData theme,
     HongikPalette palette,
     SeatAssignment assignment,
+    SeatAssignmentState state,
   ) {
     final last = assignment.lastRecord;
     final message = switch (assignment.unassignedReason) {
@@ -497,6 +541,9 @@ class MySeatAssignmentCard extends ConsumerWidget {
       SeatUnassignedReason.dismissedByUser => '반납 처리했어요.',
       _ => '현재 배정된 열람실 좌석이 없어요.',
     };
+    final helperText =
+        state.reminderNotice ??
+        (state.reminderEnabled ? '배정 중일 때 만료 30분 전에 알려드려요.' : null);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -518,6 +565,53 @@ class MySeatAssignmentCard extends ConsumerWidget {
             ),
           ),
         ],
+        const SizedBox(height: 6),
+        SelectionContainer.disabled(
+          child: _buildReminderSwitch(ref, theme, state),
+        ),
+        if (helperText != null && helperText.isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Text(
+            helperText,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: palette.textSecondary,
+              height: 1.4,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildReminderSwitch(
+    WidgetRef ref,
+    ThemeData theme,
+    SeatAssignmentState state,
+  ) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: Text(
+            '만료 30분 전 알림',
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Switch(
+          key: const ValueKey('seat-reminder-switch'),
+          value: state.reminderEnabled,
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          onChanged: state.isLoading
+              ? null
+              : (enabled) => unawaited(
+                  ref
+                      .read(seatAssignmentProvider.notifier)
+                      .setReminderEnabled(enabled),
+                ),
+        ),
       ],
     );
   }

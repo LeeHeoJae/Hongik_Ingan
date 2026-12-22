@@ -15,10 +15,12 @@ class SeatStatusContent extends ConsumerWidget {
     super.key,
     this.naturalHeight = false,
     this.showMySeatAssignment = false,
+    this.autoCheckMySeatAssignment = false,
   });
 
   final bool naturalHeight;
   final bool showMySeatAssignment;
+  final bool autoCheckMySeatAssignment;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -62,7 +64,8 @@ class SeatStatusContent extends ConsumerWidget {
                   ),
               ],
             ),
-            if (showMySeatAssignment) const MySeatAssignmentCard(),
+            if (showMySeatAssignment)
+              MySeatAssignmentCard(autoCheckEnabled: autoCheckMySeatAssignment),
             const SizedBox(height: 8),
             if (!hasRooms)
               SelectionContainer.disabled(

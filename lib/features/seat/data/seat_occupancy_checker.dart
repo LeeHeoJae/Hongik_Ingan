@@ -24,6 +24,20 @@ class SeatOccupancyResult {
   final SeatRoomMatch? roomMatch;
 }
 
+class SeatSampleMatch {
+  const SeatSampleMatch({
+    required this.serverUrl,
+    required this.roomNo,
+    required this.roomDisplayName,
+    required this.seatNumber,
+  });
+
+  final String serverUrl;
+  final String roomNo;
+  final String roomDisplayName;
+  final String seatNumber;
+}
+
 const defaultSeatOccupancyServers = [
   'http://203.249.65.81/RoomStatus.aspx', // T동
   'http://223.194.83.66/RoomStatus.aspx', // R동
@@ -110,6 +124,54 @@ SeatOccupancy parseSeatMapStatus({
   return SeatOccupancy.unknown;
 }
 
+String? findFirstSeatWithOccupancy({
+  required String html,
+  required SeatOccupancy target,
+}) {
+  if (target == SeatOccupancy.unknown) return null;
+  final expectedClasses = target == SeatOccupancy.occupied
+      ? _occupiedClasses
+      : _emptyClasses;
+
+  final document = html_parser.parse(html);
+  for (final cell in document.querySelectorAll('td')) {
+    final text = cell.text.replaceAll('\u00A0', ' ').trim();
+    if (!_digitsOnlyPattern.hasMatch(text)) continue;
+    if (cell.classes.any(expectedClasses.contains)) {
+      return text;
+    }
+  }
+  return null;
+}
+
+List<SeatRoomMatch> _listRooms({
+  required String serverUrl,
+  required String html,
+}) {
+  final rooms = <SeatRoomMatch>[];
+  for (final match in _selectRowPattern.allMatches(html)) {
+    final roomNo = match.group(1)?.trim();
+    final rowHtml = match.group(2) ?? '';
+    if (roomNo == null || roomNo.isEmpty) continue;
+
+    final firstTd = _firstTdPattern.firstMatch(rowHtml)?.group(1);
+    if (firstTd == null) continue;
+    final roomText = (html_parser.parseFragment(firstTd).text ?? firstTd)
+        .replaceAll('\u00A0', ' ')
+        .replaceAll(_whitespacePattern, ' ')
+        .trim();
+    if (roomText.isEmpty) continue;
+    rooms.add(
+      SeatRoomMatch(
+        serverUrl: serverUrl,
+        roomNo: roomNo,
+        roomDisplayName: roomText,
+      ),
+    );
+  }
+  return rooms;
+}
+
 String? _extractHiddenInputValue(String html, String id) {
   final pattern = RegExp(
     'id=["\']$id["\'][^>]*value=["\']([^"\']*)["\']',
@@ -181,6 +243,44 @@ class SeatOccupancyChecker {
     }
 
     return const SeatOccupancyResult(status: SeatOccupancy.unknown);
+  }
+
+  /// Finds one live seat matching [occupied] on public `RoomStatus.aspx`
+  /// pages for debug end-to-end reminder testing.
+  Future<SeatSampleMatch?> findSampleSeat({required bool occupied}) async {
+    final target = occupied ? SeatOccupancy.occupied : SeatOccupancy.empty;
+    for (final serverUrl in servers) {
+      final getHtml = await _fetchGetHtml(serverUrl);
+      if (getHtml == null) continue;
+
+      final rooms = _listRooms(serverUrl: serverUrl, html: getHtml);
+      if (rooms.isEmpty) continue;
+
+      final currentRoomNo = _selectedRoomInputPattern
+          .firstMatch(getHtml)
+          ?.group(1);
+      final ordered = [
+        ...rooms.where((r) => r.roomNo == currentRoomNo),
+        ...rooms.where((r) => r.roomNo != currentRoomNo),
+      ];
+
+      for (final room in ordered) {
+        final html = room.roomNo == currentRoomNo
+            ? getHtml
+            : await _fetchRoomHtml(serverUrl, getHtml, room.roomNo);
+        if (html == null) continue;
+        final seat = findFirstSeatWithOccupancy(html: html, target: target);
+        if (seat != null) {
+          return SeatSampleMatch(
+            serverUrl: room.serverUrl,
+            roomNo: room.roomNo,
+            roomDisplayName: room.roomDisplayName,
+            seatNumber: seat,
+          );
+        }
+      }
+    }
+    return null;
   }
 
   Future<String?> _fetchGetHtml(String serverUrl) async {

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
 
@@ -63,7 +64,10 @@ final seatAssignmentProvider =
     );
 
 class SeatAssignmentNotifier extends Notifier<SeatAssignmentState> {
+  static const autoCheckCooldown = Duration(minutes: 5);
+
   int _generation = 0;
+  DateTime? _lastAutoCheckAt;
 
   @override
   SeatAssignmentState build() {
@@ -72,11 +76,53 @@ class SeatAssignmentNotifier extends Notifier<SeatAssignmentState> {
       final nextId = next.userId?.toUpperCase();
       if (!next.isLoggedIn || previousId != nextId) {
         _generation++;
+        _lastAutoCheckAt = null;
         unawaited(ref.read(seatReminderSchedulerProvider).cancel());
         state = const SeatAssignmentState();
       }
     });
     return const SeatAssignmentState();
+  }
+
+  /// Automatically refreshes seat assignment on Reading Room tab entry only
+  /// when the user has already accepted the Heyoung notice and enabled the
+  /// expiry reminder, respecting [cooldown].
+  Future<void> autoCheckIfEligible({
+    Duration cooldown = autoCheckCooldown,
+  }) async {
+    if (state.isLoading) return;
+    final homeState = ref.read(homeControllerProvider);
+    final userId = homeState.userId;
+    if (!homeState.isLoggedIn || userId == null || userId.isEmpty) return;
+
+    final now = ref.read(campusClockProvider)();
+    if (_lastAutoCheckAt != null &&
+        now.difference(_lastAutoCheckAt!) < cooldown) {
+      return;
+    }
+    final lastFetchedAt = state.assignment?.fetchedAt;
+    if (lastFetchedAt != null && now.difference(lastFetchedAt) < cooldown) {
+      return;
+    }
+
+    final generation = _generation;
+    final accepted = await ref
+        .read(studentCardDeviceStoreProvider)
+        .hasAcceptedNotice(userId);
+    if (!ref.mounted || generation != _generation || !accepted) return;
+
+    final reminderEnabled = await ref
+        .read(seatAssignmentStoreProvider)
+        .isReminderEnabled(userId);
+    if (!ref.mounted || generation != _generation || !reminderEnabled) return;
+
+    final currentNow = ref.read(campusClockProvider)();
+    if (_lastAutoCheckAt != null &&
+        currentNow.difference(_lastAutoCheckAt!) < cooldown) {
+      return;
+    }
+    _lastAutoCheckAt = currentNow;
+    await fetchAssignment();
   }
 
   Future<void> fetchAssignment() async {
@@ -341,5 +387,81 @@ class SeatAssignmentNotifier extends Notifier<SeatAssignmentState> {
       return (scheduledAt: null, notice: '알림을 예약하지 못했어요.');
     }
     return (scheduledAt: triggerAt, notice: null);
+  }
+
+  /// Debug-only helper to preview the assigned seat UI without waiting for a
+  /// live library assignment notification.
+  Future<void> debugLoadPreviewAssignment() async {
+    if (!kDebugMode) return;
+    final homeState = ref.read(homeControllerProvider);
+    final userId = homeState.userId;
+    final reminderEnabled = userId != null && userId.isNotEmpty
+        ? await ref.read(seatAssignmentStoreProvider).isReminderEnabled(userId)
+        : state.reminderEnabled;
+    if (!ref.mounted) return;
+
+    final now = ref.read(campusClockProvider)();
+    final record = SeatAssignmentRecord(
+      roomName: '노트북열람실2',
+      seatNumber: '147',
+      checkInAt: now.subtract(const Duration(hours: 3, minutes: 29)),
+      checkOutAt: now.add(const Duration(minutes: 31)),
+    );
+    state = SeatAssignmentState(
+      assignment: SeatAssignment(
+        status: SeatAssignmentStatus.assigned,
+        current: record,
+        fetchedAt: now,
+      ),
+      reminderEnabled: reminderEnabled,
+    );
+  }
+
+  /// Debug-only end-to-end alarm test using a live public `RoomStatus.aspx`
+  /// seat so both notification delivery and early-return suppression can be
+  /// verified on device.
+  Future<String> debugScheduleTestReminder({
+    required bool expectOccupied,
+  }) async {
+    if (!kDebugMode) return '';
+    final scheduler = ref.read(seatReminderSchedulerProvider);
+    final granted = await scheduler.requestPermission();
+    if (!granted) {
+      return '알림 권한이 거부되어 테스트 알림을 예약하지 못했어요.';
+    }
+
+    final sample = await ref
+        .read(seatOccupancyCheckerProvider)
+        .findSampleSeat(occupied: expectOccupied);
+    final now = ref.read(campusClockProvider)();
+    final record = SeatAssignmentRecord(
+      roomName: sample?.roomDisplayName ?? '테스트 열람실',
+      seatNumber: sample?.seatNumber ?? '1',
+      checkInAt: now.subtract(const Duration(hours: 3, minutes: 30)),
+      checkOutAt: now.add(const Duration(minutes: 30, seconds: 5)),
+      serverUrl: sample?.serverUrl,
+      roomNo: sample?.roomNo,
+    );
+    final scheduled = await scheduler.scheduleBeforeExpiry(
+      record,
+      triggerAtMillisOverride: DateTime.now()
+          .add(const Duration(seconds: 5))
+          .millisecondsSinceEpoch,
+    );
+    if (!scheduled) {
+      return '테스트 알림을 예약하지 못했어요.';
+    }
+
+    final label = '${record.roomName} ${record.seatNumber}번';
+    if (sample == null) {
+      return '$label (서버 조회 실패 대체)로 5초 뒤 알림을 예약했어요. '
+          '앱을 내려 두고 확인해 주세요(절전 정책에 따라 수십 초 지연될 수 있어요).';
+    }
+    if (expectOccupied) {
+      return '실제 사용 중 좌석($label)으로 5초 뒤 알림을 예약했어요. '
+          '알림이 도착해야 해요(절전 정책에 따라 수십 초 지연될 수 있어요).';
+    }
+    return '실제 빈 좌석($label)으로 5초 뒤 억제 테스트를 예약했어요. '
+        '알림이 오지 않아야 해요(절전 정책에 따라 수십 초 지연될 수 있어요).';
   }
 }

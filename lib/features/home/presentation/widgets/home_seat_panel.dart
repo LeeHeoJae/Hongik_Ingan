@@ -87,9 +87,10 @@ class _HomeSeatPanelState extends ConsumerState<HomeSeatPanel> {
             SeatAutoRefresh(
               enabled: widget.isPrimary,
               onRefresh: controller.fetchSelectedStatus,
-              child: const SeatStatusContent(
+              child: SeatStatusContent(
                 naturalHeight: true,
                 showMySeatAssignment: true,
+                autoCheckMySeatAssignment: widget.isPrimary,
               ),
             ),
           ],

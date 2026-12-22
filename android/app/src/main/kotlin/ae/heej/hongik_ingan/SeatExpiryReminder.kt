@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -23,6 +24,7 @@ import java.nio.charset.Charset
 import java.util.regex.Pattern
 
 private const val PREFS_NAME = "seat_expiry_reminder_prefs"
+private const val LOG_TAG = "SeatExpiryReminder"
 private const val PREF_ACTIVE_KEY = "active_key"
 private const val CHANNEL_ID = "seat_expiry_reminder"
 private const val CHANNEL_NAME = "열람실 좌석 만료 알림"
@@ -99,6 +101,7 @@ object SeatExpiryReminderManager {
             triggerAtMillis,
             pendingIntent,
         )
+        Log.d(LOG_TAG, "scheduled reminder triggerAtMillis=$triggerAtMillis hasRoom=${!serverUrl.isNullOrBlank() && !roomNo.isNullOrBlank()}")
         return true
     }
 
@@ -121,6 +124,7 @@ object SeatExpiryReminderManager {
             .remove(PREF_ACTIVE_KEY)
             .apply()
         NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+        Log.d(LOG_TAG, "canceled reminder")
     }
 
     internal fun activeKey(context: Context): String? {
@@ -173,6 +177,7 @@ class SeatExpiryReminderReceiver : BroadcastReceiver() {
                 }
 
                 if (occupancy == NativeSeatOccupancy.EMPTY) {
+                    Log.d(LOG_TAG, "suppressed notification occupancy=EMPTY")
                     SeatExpiryReminderManager.clearActiveKeyIfMatches(appContext, assignmentKey)
                     return@Thread
                 }
@@ -183,6 +188,7 @@ class SeatExpiryReminderReceiver : BroadcastReceiver() {
                     "$roomName ${seatNumber}번 · ${checkOutText}까지예요. 이미 반납하셨다면 무시해 주세요."
                 }
 
+                Log.d(LOG_TAG, "posting notification occupancy=$occupancy")
                 postNotification(appContext, body)
                 SeatExpiryReminderManager.clearActiveKeyIfMatches(appContext, assignmentKey)
             } finally {
@@ -213,6 +219,7 @@ class SeatExpiryReminderReceiver : BroadcastReceiver() {
 
         val notification = NotificationCompat.Builder(context, SeatExpiryReminderManager.channelId())
             .setSmallIcon(R.drawable.ic_notification_seat)
+            .setColor(0xFF05014A.toInt())
             .setContentTitle("열람실 좌석 만료 30분 전")
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))

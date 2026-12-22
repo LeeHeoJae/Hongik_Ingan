@@ -59,12 +59,15 @@ class SeatReminderScheduler {
   Future<bool> scheduleBeforeExpiry(
     SeatAssignmentRecord record, {
     Duration leadTime = const Duration(minutes: 30),
+    int? triggerAtMillisOverride,
   }) async {
     if (!isSupported) return false;
-    final triggerAtMillis = computeReminderTriggerEpochMillis(
-      record.checkOutAt,
-      leadTime: leadTime,
-    );
+    final triggerAtMillis =
+        triggerAtMillisOverride ??
+        computeReminderTriggerEpochMillis(
+          record.checkOutAt,
+          leadTime: leadTime,
+        );
     final checkOutTimeText =
         '${record.checkOutAt.hour.toString().padLeft(2, '0')}:'
         '${record.checkOutAt.minute.toString().padLeft(2, '0')}';
