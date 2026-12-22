@@ -28,6 +28,38 @@ Future<void> _defaultSetBrightnessBoost(bool enabled) async {
   }
 }
 
+/// Shared notice rows explaining direct Heyoung requests and unofficial status
+/// for both the student card QR modal and reading room seat assignment dialog.
+class HeyoungNoticeRows extends StatelessWidget {
+  const HeyoungNoticeRows({super.key, required this.privacyDetail});
+
+  final String privacyDetail;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const AppDialogInfoRow(
+          icon: Icons.info_outline_rounded,
+          title: '비공식 연동 기능이에요',
+          description:
+              '학교나 신한은행이 제공하지 않는 기능이라 예고 없이 중단될 수 있어요. '
+              '사용하면 공식 헤이영 앱의 로그인이 풀릴 수 있어요.',
+        ),
+        const SizedBox(height: 14),
+        AppDialogInfoRow(
+          icon: Icons.lock_outline_rounded,
+          title: '기기에서 바로 요청해요',
+          description:
+              '학번과 비밀번호는 별도 중계 서버를 거치지 않고 기기에서 헤이영 서버로 직접 보내요. '
+              '$privacyDetail',
+        ),
+      ],
+    );
+  }
+}
+
 Future<void> showStudentCardModal(BuildContext context, String userId) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final media = MediaQuery.of(context);
@@ -358,21 +390,7 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const AppDialogInfoRow(
-          icon: Icons.info_outline_rounded,
-          title: '비공식 연동 기능이에요',
-          description:
-              '학교나 신한은행이 제공하지 않는 기능이라 예고 없이 중단될 수 있어요. '
-              '사용하면 공식 헤이영 앱의 로그인이 풀릴 수 있어요.',
-        ),
-        const SizedBox(height: 14),
-        const AppDialogInfoRow(
-          icon: Icons.lock_outline_rounded,
-          title: '기기에서 바로 요청해요',
-          description:
-              '학번과 비밀번호는 별도 중계 서버를 거치지 않고 기기에서 헤이영 서버로 직접 보내요. '
-              '앱을 내리거나 닫으면 표시된 QR을 바로 지워요.',
-        ),
+        const HeyoungNoticeRows(privacyDetail: '앱을 내리거나 닫으면 표시된 QR을 바로 지워요.'),
         const SizedBox(height: 20),
         Wrap(
           alignment: WrapAlignment.end,
@@ -508,7 +526,7 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
               ),
             ] else if (failure != null && !failure.canRetry) ...[
               Text(
-                '홈에서 정보 저장 옵션을 켜고 다시 로그인해 주세요.',
+                '홈 화면의 로그인 영역에서 정보 저장을 켜고 다시 로그인해 주세요.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: palette.textSecondary,

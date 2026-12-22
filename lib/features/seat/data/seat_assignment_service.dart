@@ -16,13 +16,17 @@ class SeatAssignmentService {
   final HeyoungStudentCardClient _heyoungClient;
   final DateTime Function() _now;
 
+  static const _pushLookbackDays = 3;
+
   Future<SeatAssignment> fetchAssignment({
     required String studentId,
     required String password,
   }) async {
     final now = _now();
     final endDate = campusDateKey(now);
-    final startDate = campusDateKey(now.subtract(const Duration(days: 30)));
+    final startDate = campusDateKey(
+      now.subtract(const Duration(days: _pushLookbackDays)),
+    );
     final List<HeyoungPushMessage> messages;
     try {
       messages = await _heyoungClient.fetchPushMessages(
@@ -39,19 +43,27 @@ class SeatAssignmentService {
   }
 
   SeatAssignmentException _mapFailure(StudentCardFailure failure) {
-    final kind = switch (failure.kind) {
-      StudentCardFailureKind.credentialsRequired =>
+    final (kind, message) = switch (failure.kind) {
+      StudentCardFailureKind.credentialsRequired => (
         SeatAssignmentFailureKind.credentialsRequired,
-      StudentCardFailureKind.authenticationFailed =>
+        '정보 저장을 켜고 다시 로그인해 주세요.',
+      ),
+      StudentCardFailureKind.authenticationFailed => (
         SeatAssignmentFailureKind.authRejected,
-      StudentCardFailureKind.networkError =>
+        '헤이영 로그인을 완료하지 못했어요. 다시 시도해 주세요.',
+      ),
+      StudentCardFailureKind.networkError => (
         SeatAssignmentFailureKind.networkError,
-      StudentCardFailureKind.protocolError =>
+        '헤이영 서버와 통신하지 못했어요.',
+      ),
+      StudentCardFailureKind.protocolError => (
         SeatAssignmentFailureKind.parseError,
+        '좌석 배정 응답을 해석하지 못했어요.',
+      ),
     };
     return SeatAssignmentException(
       kind: kind,
-      message: failure.message,
+      message: message,
       debugDetail: failure.debugDetail,
     );
   }

@@ -77,6 +77,7 @@ class OpenMySeatRequestNotifier extends Notifier<int> {
 
 class SeatAssignmentNotifier extends Notifier<SeatAssignmentState> {
   static const autoCheckCooldown = Duration(minutes: 5);
+  static const qrClosedCooldown = Duration(seconds: 20);
 
   int _generation = 0;
   DateTime? _lastAutoCheckAt;
@@ -137,11 +138,10 @@ class SeatAssignmentNotifier extends Notifier<SeatAssignmentState> {
     await fetchAssignment();
   }
 
-  /// Checks seat assignment once right after the Student Card QR modal closes,
-  /// ignoring the periodic tab-entry cooldown so newly issued seats are caught
-  /// immediately when the user has already consented and enabled reminders.
+  /// Checks seat assignment right after the Student Card QR modal closes,
+  /// using a short cooldown to avoid repeated requests on quick open/close.
   Future<void> checkAfterQrClosed() =>
-      autoCheckIfEligible(cooldown: Duration.zero);
+      autoCheckIfEligible(cooldown: qrClosedCooldown);
 
   Future<void> fetchAssignment() async {
     if (state.isLoading) return;

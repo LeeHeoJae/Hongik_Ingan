@@ -70,9 +70,10 @@ class HeyoungStudentCardClient {
     await _cookieJar.deleteAll();
   }
 
-  Future<StudentCardQr> issueQr({
+  Future<T> _runWithAuth<T>({
     required String studentId,
     required String password,
+    required Future<T> Function() action,
   }) async {
     final normalizedId = studentId.trim().toUpperCase();
     if (normalizedId.isEmpty || password.isEmpty) {
@@ -84,7 +85,7 @@ class HeyoungStudentCardClient {
 
     if (_authenticatedUserId == normalizedId) {
       try {
-        return await _requestQr();
+        return await action();
       } on StudentCardFailure catch (error) {
         if (error.kind != StudentCardFailureKind.authenticationFailed &&
             error.kind != StudentCardFailureKind.protocolError) {
@@ -96,8 +97,17 @@ class HeyoungStudentCardClient {
 
     await resetSession();
     await _authenticate(studentId: normalizedId, password: password);
-    return _requestQr();
+    return action();
   }
+
+  Future<StudentCardQr> issueQr({
+    required String studentId,
+    required String password,
+  }) => _runWithAuth(
+    studentId: studentId,
+    password: password,
+    action: _requestQr,
+  );
 
   Future<List<HeyoungPushMessage>> fetchPushMessages({
     required String studentId,
@@ -107,43 +117,17 @@ class HeyoungStudentCardClient {
     String screenId = 'HMS0101P08',
     int count = 0,
     String deleteYn = 'N',
-  }) async {
-    final normalizedId = studentId.trim().toUpperCase();
-    if (normalizedId.isEmpty || password.isEmpty) {
-      throw const StudentCardFailure(
-        kind: StudentCardFailureKind.credentialsRequired,
-        message: '정보 저장을 켜고 다시 로그인해 주세요.',
-      );
-    }
-
-    if (_authenticatedUserId == normalizedId) {
-      try {
-        return await _requestPushMessages(
-          startDate: startDate,
-          endDate: endDate,
-          screenId: screenId,
-          count: count,
-          deleteYn: deleteYn,
-        );
-      } on StudentCardFailure catch (error) {
-        if (error.kind != StudentCardFailureKind.authenticationFailed &&
-            error.kind != StudentCardFailureKind.protocolError) {
-          rethrow;
-        }
-        await resetSession();
-      }
-    }
-
-    await resetSession();
-    await _authenticate(studentId: normalizedId, password: password);
-    return _requestPushMessages(
+  }) => _runWithAuth(
+    studentId: studentId,
+    password: password,
+    action: () => _requestPushMessages(
       startDate: startDate,
       endDate: endDate,
       screenId: screenId,
       count: count,
       deleteYn: deleteYn,
-    );
-  }
+    ),
+  );
 
   Future<List<HeyoungPushMessage>> _requestPushMessages({
     required String startDate,

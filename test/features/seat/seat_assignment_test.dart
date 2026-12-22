@@ -604,7 +604,7 @@ void main() {
         'strMessageId': '',
         'strSystemCd': 'ALL',
         'strSearchKey': '',
-        'strSearchStartDate': '2026-11-08',
+        'strSearchStartDate': '2026-12-05',
         'strSearchEndDate': '2026-12-08',
         'nPushStartPos': 0,
         'nPushSearchCnt': 0,
@@ -649,6 +649,7 @@ void main() {
                 'kind',
                 SeatAssignmentFailureKind.networkError,
               )
+              .having((e) => e.message, 'message', '헤이영 서버와 통신하지 못했어요.')
               .having(
                 (e) => e.debugDetail,
                 'debugDetail',
