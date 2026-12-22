@@ -44,15 +44,11 @@ var themeData = ThemeData(
     centerTitle: true,
     elevation: 0,
   ),
-  elevatedButtonTheme: ElevatedButtonThemeData(
-    style: ElevatedButton.styleFrom(
-      backgroundColor: AppColor.hkActionBlue,
-      foregroundColor: AppColor.hkWhite,
-      disabledBackgroundColor: AppColor.hkLightGray,
-      disabledForegroundColor: AppColor.hkDarkGray,
-      elevation: 4,
-      shadowColor: AppColor.hkMidnightBlue.withValues(alpha: 0.26),
-    ),
+  elevatedButtonTheme: ElevatedButtonThemeData(style: _lightButtons.primary),
+  filledButtonTheme: FilledButtonThemeData(style: _lightButtons.primary),
+  outlinedButtonTheme: OutlinedButtonThemeData(style: _lightButtons.outlined),
+  iconButtonTheme: IconButtonThemeData(
+    style: ButtonStyle(side: _lightButtons.smallFocusRing),
   ),
   inputDecorationTheme: InputDecorationTheme(
     focusedBorder: OutlineInputBorder(
@@ -68,7 +64,7 @@ var themeData = ThemeData(
     constraints: const BoxConstraints(minWidth: 280, maxWidth: 440),
     backgroundColor: AppColor.hkWhite,
     surfaceTintColor: Colors.transparent,
-    shape: RoundedRectangleBorder(borderRadius: .circular(16)),
+    shape: RoundedRectangleBorder(borderRadius: .circular(20)),
     titleTextStyle: const TextStyle(
       fontFamily: 'Pretendard',
       fontSize: 20,
@@ -83,14 +79,14 @@ var themeData = ThemeData(
   ),
   textButtonTheme: TextButtonThemeData(
     style: TextButton.styleFrom(
-      foregroundColor: AppColor.hkMediumBlue,
+      foregroundColor: AppColor.hkActionBlue,
       disabledForegroundColor: AppColor.hkMediumGray,
       textStyle: const TextStyle(
         fontFamily: 'Pretendard',
         fontWeight: .bold,
         fontSize: 15,
       ),
-    ),
+    ).copyWith(side: _lightButtons.smallFocusRing),
   ),
 );
 
@@ -140,15 +136,11 @@ var darkThemeData = ThemeData(
     foregroundColor: AppColor.darkTextPrimary,
     elevation: 0,
   ),
-  elevatedButtonTheme: ElevatedButtonThemeData(
-    style: ElevatedButton.styleFrom(
-      backgroundColor: AppColor.darkAccentBlue,
-      foregroundColor: AppColor.darkOnAccent,
-      disabledBackgroundColor: AppColor.hkDarkGray,
-      disabledForegroundColor: AppColor.darkTextSecondary,
-      elevation: 2,
-      shadowColor: Colors.transparent,
-    ),
+  elevatedButtonTheme: ElevatedButtonThemeData(style: _darkButtons.primary),
+  filledButtonTheme: FilledButtonThemeData(style: _darkButtons.primary),
+  outlinedButtonTheme: OutlinedButtonThemeData(style: _darkButtons.outlined),
+  iconButtonTheme: IconButtonThemeData(
+    style: ButtonStyle(side: _darkButtons.smallFocusRing),
   ),
   inputDecorationTheme: InputDecorationTheme(
     focusedBorder: OutlineInputBorder(
@@ -168,7 +160,7 @@ var darkThemeData = ThemeData(
     constraints: const BoxConstraints(minWidth: 280, maxWidth: 440),
     backgroundColor: AppColor.darkSurface,
     surfaceTintColor: Colors.transparent,
-    shape: RoundedRectangleBorder(borderRadius: .circular(16)),
+    shape: RoundedRectangleBorder(borderRadius: .circular(20)),
     titleTextStyle: const TextStyle(
       fontFamily: 'Pretendard',
       fontSize: 20,
@@ -190,6 +182,166 @@ var darkThemeData = ThemeData(
         fontWeight: .bold,
         fontSize: 15,
       ),
-    ),
+    ).copyWith(side: _darkButtons.smallFocusRing),
   ),
 );
+
+/// Secondary actions that must still read as buttons, such as the student card.
+/// Material's tonal button would take the filled theme's primary color instead.
+ButtonStyle tonalButtonStyle(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? _darkButtons.tonal
+    : _lightButtons.tonal;
+
+const _lightButtons = _ButtonStyles(
+  primaryColor: AppColor.hkActionBlue,
+  onPrimary: AppColor.hkWhite,
+  tonalSurface: AppColor.hkTonalSurface,
+  onTonal: AppColor.hkOnTonal,
+  onSurface: AppColor.hkStoneGray,
+  outline: AppColor.hkDarkGray,
+  focusRing: AppColor.hkMidnightBlue,
+  disabledSurface: AppColor.hkLightGray,
+  onDisabledSurface: AppColor.hkDarkGray,
+  disabledTonal: AppColor.hkBrightGray,
+  onDisabledTonal: Color(0xFF6B6E76),
+  disabledOutline: AppColor.hkLightGray,
+);
+
+const _darkButtons = _ButtonStyles(
+  primaryColor: AppColor.darkAccentBlue,
+  onPrimary: AppColor.darkOnAccent,
+  tonalSurface: AppColor.darkAccentContainer,
+  onTonal: AppColor.darkOnAccentContainer,
+  onSurface: AppColor.darkTextPrimary,
+  outline: AppColor.darkTextSecondary,
+  focusRing: AppColor.darkOnAccentContainer,
+  disabledSurface: AppColor.darkCardOutline,
+  onDisabledSurface: AppColor.darkTextSecondary,
+  disabledTonal: AppColor.darkSurfaceMuted,
+  onDisabledTonal: AppColor.darkTextSecondary,
+  disabledOutline: AppColor.darkCardOutline,
+);
+
+/// Hover, press, focus and disabled treatment shared by every large button.
+final class _ButtonStyles {
+  const _ButtonStyles({
+    required this.primaryColor,
+    required this.onPrimary,
+    required this.tonalSurface,
+    required this.onTonal,
+    required this.onSurface,
+    required this.outline,
+    required this.focusRing,
+    required this.disabledSurface,
+    required this.onDisabledSurface,
+    required this.disabledTonal,
+    required this.onDisabledTonal,
+    required this.disabledOutline,
+  });
+
+  final Color primaryColor;
+  final Color onPrimary;
+  final Color tonalSurface;
+  final Color onTonal;
+  final Color onSurface;
+  final Color outline;
+  final Color focusRing;
+  final Color disabledSurface;
+  final Color onDisabledSurface;
+  final Color disabledTonal;
+  final Color onDisabledTonal;
+  final Color disabledOutline;
+
+  ButtonStyle get primary => _style(
+    background: primaryColor,
+    foreground: onPrimary,
+    disabledBackground: disabledSurface,
+    disabledForeground: onDisabledSurface,
+  );
+
+  ButtonStyle get tonal => _style(
+    background: tonalSurface,
+    foreground: onTonal,
+    disabledBackground: disabledTonal,
+    disabledForeground: onDisabledTonal,
+    side: BorderSide(color: primaryColor),
+    disabledSide: BorderSide(color: disabledOutline),
+  );
+
+  ButtonStyle get outlined => _style(
+    background: onSurface.withValues(alpha: 0),
+    foreground: onSurface,
+    disabledBackground: onSurface.withValues(alpha: 0),
+    disabledForeground: onDisabledTonal,
+    side: BorderSide(color: outline, width: 1.5),
+    disabledSide: BorderSide(color: disabledOutline, width: 1.5),
+    hovered: onSurface.withValues(alpha: 0.07),
+    pressed: onSurface.withValues(alpha: 0.14),
+  );
+
+  WidgetStateProperty<BorderSide?> get smallFocusRing =>
+      WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.focused)
+            ? BorderSide(color: focusRing, width: 2)
+            : null,
+      );
+
+  ButtonStyle _style({
+    required Color background,
+    required Color foreground,
+    required Color disabledBackground,
+    required Color disabledForeground,
+    BorderSide side = BorderSide.none,
+    BorderSide disabledSide = BorderSide.none,
+    Color? hovered,
+    Color? pressed,
+  }) => ButtonStyle(
+    minimumSize: const WidgetStatePropertyAll(Size(64, 52)),
+    padding: const WidgetStatePropertyAll(
+      EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    ),
+    elevation: const WidgetStatePropertyAll(0),
+    // Colour alone shows the state, so the ink effects stay out of the way.
+    splashFactory: NoSplash.splashFactory,
+    overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+    textStyle: const WidgetStatePropertyAll(
+      TextStyle(
+        fontFamily: 'Pretendard',
+        fontSize: 17,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+    shape: WidgetStatePropertyAll(
+      RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    ),
+    backgroundColor: WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.disabled)) return disabledBackground;
+      if (states.contains(WidgetState.pressed)) {
+        return pressed ?? Color.lerp(background, Colors.black, 0.24);
+      }
+      if (states.contains(WidgetState.hovered)) {
+        return hovered ?? Color.lerp(background, Colors.black, 0.12);
+      }
+      return background;
+    }),
+    foregroundColor: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.disabled)
+          ? disabledForeground
+          : foreground,
+    ),
+    iconColor: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.disabled)
+          ? disabledForeground
+          : foreground,
+    ),
+    side: WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.disabled)) return disabledSide;
+      if (states.contains(WidgetState.focused)) {
+        // Alignment 3 keeps a gap of one stroke between button and ring.
+        return BorderSide(color: focusRing, width: 3, strokeAlign: 3);
+      }
+      return side;
+    }),
+  );
+}
