@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:hongik_ingan/core/presentation/app_motion.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/seat/domain/seat.dart';
 
@@ -10,7 +11,6 @@ class SeatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
 
     final usageValue = (seat.usageRate / 100).clamp(0.0, 1.0).toDouble();
@@ -18,7 +18,7 @@ class SeatCard extends StatelessWidget {
     final statusLabel = _statusLabel(seat);
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
       decoration: BoxDecoration(
         color: palette.cardSurface,
         borderRadius: BorderRadius.circular(12),
@@ -38,7 +38,7 @@ class SeatCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -59,42 +59,32 @@ class SeatCard extends StatelessWidget {
               ),
             ],
           ),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            spacing: 12,
-            runSpacing: 8,
-            children: [
-              Text.rich(
+          const SizedBox(height: 2),
+          Text.rich(
+            TextSpan(
+              children: [
                 TextSpan(
-                  children: [
-                    TextSpan(
-                      text: '${seat.availableSeats}',
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        color: usageColor,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    TextSpan(
-                      text: '석 남음',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurface,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
+                  text: '${seat.availableSeats}',
+                  style: theme.textTheme.headlineLarge?.copyWith(
+                    fontSize: 32,
+                    color: theme.colorScheme.onSurface,
+                    fontWeight: FontWeight.w800,
+                    height: 1.2,
+                  ),
                 ),
-              ),
-              Text(
-                '전체 ${seat.totalSeats}석 · 사용률 ${_formatRate(seat.usageRate)}',
-                style: _metaStyle(context),
-              ),
-            ],
+                TextSpan(
+                  text: ' / ${seat.totalSeats}석 남음',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: palette.textSecondary,
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 8),
           _AnimatedSeatProgress(
             value: usageValue,
-            minHeight: 8,
+            minHeight: 6,
             color: usageColor,
             backgroundColor: palette.cardSurfaceMuted,
           ),
@@ -120,17 +110,6 @@ class SeatCard extends StatelessWidget {
     }
     return '여유';
   }
-
-  TextStyle? _metaStyle(BuildContext context) {
-    final palette =
-        Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
-
-    return Theme.of(context).textTheme.bodySmall?.copyWith(
-      color: palette.textSecondary,
-      fontWeight: FontWeight.w500,
-      height: 1.1,
-    );
-  }
 }
 
 class _AnimatedSeatProgress extends StatelessWidget {
@@ -152,7 +131,7 @@ class _AnimatedSeatProgress extends StatelessWidget {
       tween: Tween<double>(begin: 0, end: value),
       duration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
-          : const Duration(milliseconds: 450),
+          : AppMotion.layoutDuration,
       curve: Curves.easeOutCubic,
       builder: (context, animatedValue, child) {
         return LinearProgressIndicator(
@@ -180,12 +159,4 @@ Color _usageColor(BuildContext context, Seat seat) {
     return palette.seatModerate;
   }
   return palette.seatAvailable;
-}
-
-String _formatRate(double rate) {
-  final normalized = rate.clamp(0, 100);
-  if (normalized == normalized.roundToDouble()) {
-    return '${normalized.toStringAsFixed(0)}%';
-  }
-  return '${normalized.toStringAsFixed(1)}%';
 }

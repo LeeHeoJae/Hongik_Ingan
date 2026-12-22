@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/presentation/app_motion.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_animated_switcher.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
-import 'package:hongik_ingan/core/theme/color.dart';
+import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
 import 'package:hongik_ingan/features/student_card/application/student_card_provider.dart';
 import 'package:hongik_ingan/features/student_card/data/heyoung_student_card_client.dart';
@@ -288,66 +288,44 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
 
     final state = ref.watch(seatAssignmentProvider);
     final theme = Theme.of(context);
-    final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final assignedRecord = state.assignment?.current;
     final label = assignedRecord != null
         ? '내 좌석 · ${assignedRecord.seatNumber}번'
         : '내 좌석';
-    final isActive = assignedRecord != null || state.reminderEnabled;
 
     return AnimatedSize(
       duration: reduceMotion ? Duration.zero : AppMotion.contentDuration,
       curve: Curves.easeOutCubic,
       alignment: Alignment.centerRight,
-      child: OutlinedButton.icon(
+      child: FilledButton.icon(
         key: const ValueKey('my-seat-assignment-card'),
         onPressed: auth.isBusy
             ? null
             : () => unawaited(_handleOpen(context, ref, userId)),
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, 38),
-          maximumSize: const Size(double.infinity, 44),
+        style: tonalButtonStyle(context).copyWith(
+          minimumSize: const WidgetStatePropertyAll(Size(0, 44)),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          backgroundColor: assignedRecord != null
-              ? palette.cardSurfaceMuted
-              : null,
-          foregroundColor: isActive ? palette.brandBlue : palette.textSecondary,
-          side: BorderSide(
-            color: assignedRecord != null
-                ? palette.brandBlue.withValues(alpha: 0.45)
-                : palette.controlOutline,
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 14),
           ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
-          textStyle: theme.textTheme.bodyMedium?.copyWith(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w600,
-            fontFeatures: const [FontFeature.tabularFigures()],
+          textStyle: WidgetStatePropertyAll(
+            theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ),
-        icon: AppAnimatedSwitcher(
-          child: state.isLoading && assignedRecord == null
-              ? const SizedBox(
-                  key: ValueKey('my-seat-icon-loading'),
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Icon(
-                  key: ValueKey(
-                    assignedRecord != null
-                        ? 'my-seat-icon-assigned'
-                        : 'my-seat-icon-idle',
-                  ),
-                  assignedRecord != null
-                      ? Icons.event_seat_rounded
-                      : Icons.event_seat_outlined,
-                  size: 16,
-                ),
-        ),
+        icon: state.isLoading && assignedRecord == null
+            ? const SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : null,
         label: AppAnimatedSwitcher(child: Text(label, key: ValueKey(label))),
       ),
     );
