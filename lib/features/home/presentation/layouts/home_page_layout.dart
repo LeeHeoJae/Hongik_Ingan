@@ -4,9 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
-import 'package:hongik_ingan/core/presentation/widgets/debug_build_badge.dart';
+import 'package:hongik_ingan/features/attendance/debug/debug_tools.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/application/meal_choice_controller.dart';
-import 'package:hongik_ingan/features/attendance/debug/attendance_test_controls.dart';
 import 'package:hongik_ingan/features/attendance/presentation/attendance_auto_refresh.dart';
 import 'package:hongik_ingan/features/seat/application/seat_controller.dart';
 import 'package:hongik_ingan/features/seat/domain/seat.dart';
@@ -352,15 +351,7 @@ class _HomePageLayoutState extends ConsumerState<HomePageLayout> {
                   const Positioned(
                     right: 16,
                     bottom: 16,
-                    child: Row(
-                      key: ValueKey('home-debug-tools'),
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AttendanceTestControls(),
-                        SizedBox(width: 8),
-                        DebugBuildBadge(),
-                      ],
-                    ),
+                    child: DebugTools(key: ValueKey('home-debug-tools')),
                   ),
                 Positioned.fill(child: widget.installOverlay),
               ],

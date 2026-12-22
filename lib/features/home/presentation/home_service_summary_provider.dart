@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hongik_ingan/features/attendance/application/timetable_provider.dart';
+import 'package:hongik_ingan/features/attendance/domain/class_period.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/application/cafeteria_menu_controller.dart';
@@ -122,10 +124,14 @@ final homeServiceSummaryProvider = Provider.autoDispose
               facts: const [(label: '다음 동작', value: '출결 번호 입력')],
             );
           }
+          final scheduleLabel = classScheduleLabel(
+            summaryRef.watch(timetableProvider),
+            summaryRef.read(campusClockProvider)(),
+          );
           return HomeServiceSummaryData(
             status: attendance.hasCheckedLecture ? '출결 가능한 수업 없음' : '수업 확인 전',
             secondary: attendance.hasCheckedLecture
-                ? '새로고침으로 다시 확인할 수 있어요.'
+                ? scheduleLabel ?? '새로고침으로 다시 확인할 수 있어요.'
                 : '조회된 수업 정보가 아직 없어요.',
           );
         case HomeService.seat:

@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:hongik_ingan/features/attendance/domain/class_period.dart';
+import 'package:hongik_ingan/features/attendance/application/timetable_provider.dart';
+import 'package:hongik_ingan/core/time/campus_clock.dart';
 import 'package:hongik_ingan/features/home/domain/session_recovery_result.dart';
 
 import 'dart:io' show HttpDate;
@@ -343,6 +346,32 @@ void main() {
     expect(h.transport.requests, hasLength(count + 2));
   });
 
+  for (final (label, minute, seconds) in [
+    ('교시 시작 5분 전부터는 5초', 55, 5),
+    ('그 밖의 시간에는 15초', 30, 15),
+  ]) {
+    testWidgets('$label 간격으로 확인한다', (tester) async {
+      final h = await _mount(
+        tester,
+        timetable: const [
+          ClassPeriod(
+            weekday: DateTime.monday,
+            period: 2,
+            startMinute: 600,
+            name: '자료구조',
+          ),
+        ],
+        campusNow: () => DateTime.utc(2026, 12, 21, 9, minute),
+      );
+      h.transport.complete(_empty);
+      await tester.pump();
+      await tester.pump(Duration(seconds: seconds - 1));
+      expect(h.transport.requests, hasLength(1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(h.transport.requests, hasLength(2));
+    });
+  }
+
   testWidgets('input before three minutes keeps polling', (tester) async {
     final h = await _mount(tester);
     h.transport.complete(_empty);
@@ -523,7 +552,18 @@ void main() {
   }
 }
 
-Future<_Harness> _mount(WidgetTester tester) async {
+class _Timetable extends TimetableController {
+  _Timetable(this.periods);
+  final List<ClassPeriod> periods;
+  @override
+  List<ClassPeriod> build() => periods;
+}
+
+Future<_Harness> _mount(
+  WidgetTester tester, {
+  List<ClassPeriod> timetable = const [],
+  DateTime Function()? campusNow,
+}) async {
   tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   final transport = _Transport();
   final home = _Home();
@@ -531,6 +571,8 @@ Future<_Harness> _mount(WidgetTester tester) async {
     overrides: [
       schoolTransportProvider.overrideWithValue(transport),
       homeControllerProvider.overrideWith(() => home),
+      timetableProvider.overrideWith(() => _Timetable(timetable)),
+      if (campusNow != null) campusClockProvider.overrideWithValue(campusNow),
       attendanceProvider.overrideWith(
         () => AttendanceController(
           now: () => tester.binding.clock.now(),

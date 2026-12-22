@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hongik_ingan/features/attendance/application/timetable_provider.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
@@ -29,7 +30,10 @@ void main() {
       final controller = _PreviewAttendanceController();
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [attendanceProvider.overrideWith(() => controller)],
+          overrides: [
+            attendanceProvider.overrideWith(() => controller),
+            timetableProvider.overrideWithBuild((_, _) => const []),
+          ],
           child: MaterialApp(
             theme: themeData,
             home: Scaffold(
@@ -88,7 +92,10 @@ void main() {
       final palette = theme.extension<HongikPalette>()!;
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [attendanceProvider.overrideWith(() => controller)],
+          overrides: [
+            attendanceProvider.overrideWith(() => controller),
+            timetableProvider.overrideWithBuild((_, _) => const []),
+          ],
           child: MaterialApp(
             theme: theme,
             home: const Scaffold(
@@ -144,7 +151,10 @@ void main() {
     final controller = _PreviewAttendanceController();
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [attendanceProvider.overrideWith(() => controller)],
+        overrides: [
+          attendanceProvider.overrideWith(() => controller),
+          timetableProvider.overrideWithBuild((_, _) => const []),
+        ],
         child: const MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(child: AttendanceSection()),
@@ -251,7 +261,10 @@ void main() {
     final controller = _PreviewAttendanceController();
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [attendanceProvider.overrideWith(() => controller)],
+        overrides: [
+          attendanceProvider.overrideWith(() => controller),
+          timetableProvider.overrideWithBuild((_, _) => const []),
+        ],
         child: MaterialApp(
           theme: themeData,
           home: const Scaffold(
@@ -329,7 +342,10 @@ void main() {
           final controller = _PreviewAttendanceController();
           await tester.pumpWidget(
             ProviderScope(
-              overrides: [attendanceProvider.overrideWith(() => controller)],
+              overrides: [
+                attendanceProvider.overrideWith(() => controller),
+                timetableProvider.overrideWithBuild((_, _) => const []),
+              ],
               child: MaterialApp(
                 theme: dark ? darkThemeData : themeData,
                 builder: (context, child) => MediaQuery(
@@ -388,7 +404,10 @@ void main() {
         final controller = _PreviewAttendanceController();
         await tester.pumpWidget(
           ProviderScope(
-            overrides: [attendanceProvider.overrideWith(() => controller)],
+            overrides: [
+              attendanceProvider.overrideWith(() => controller),
+              timetableProvider.overrideWithBuild((_, _) => const []),
+            ],
             child: MaterialApp(
               theme: dark ? darkThemeData : themeData,
               home: const Scaffold(
@@ -450,7 +469,10 @@ void main() {
       final controller = _PreviewAttendanceController();
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [attendanceProvider.overrideWith(() => controller)],
+          overrides: [
+            attendanceProvider.overrideWith(() => controller),
+            timetableProvider.overrideWithBuild((_, _) => const []),
+          ],
           child: MaterialApp(
             theme: dark ? darkThemeData : themeData,
             builder: (context, child) => MediaQuery(

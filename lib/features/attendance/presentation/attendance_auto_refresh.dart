@@ -4,10 +4,17 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hongik_ingan/features/attendance/application/timetable_provider.dart';
+import 'package:hongik_ingan/features/attendance/domain/class_period.dart';
+import 'package:hongik_ingan/core/time/campus_clock.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
 
+/// 교시 시작 전후이거나 시간표를 모를 때의 간격.
 const attendanceAutoRefreshInterval = Duration(seconds: 5);
+
+/// 그 밖의 시간대의 간격.
+const attendanceAutoRefreshRelaxedInterval = Duration(seconds: 15);
 
 /// 이 시간 동안 터치·키 입력이 없으면 자동 확인을 멈춘다.
 const attendanceAutoRefreshIdleTimeout = Duration(minutes: 3);
@@ -129,9 +136,13 @@ class _AttendanceAutoRefreshState extends ConsumerState<AttendanceAutoRefresh>
     _timer = null;
     if (!mounted || !_canRefresh) return;
     final serverDelay = ref.read(attendanceProvider.notifier).lectureRetryDelay;
-    final delay = serverDelay > attendanceAutoRefreshInterval
-        ? serverDelay
-        : attendanceAutoRefreshInterval;
+    final timetable = ref.read(timetableProvider);
+    final interval =
+        timetable.isEmpty ||
+            isAttendanceWindow(timetable, ref.read(campusClockProvider)())
+        ? attendanceAutoRefreshInterval
+        : attendanceAutoRefreshRelaxedInterval;
+    final delay = serverDelay > interval ? serverDelay : interval;
     _timer = Timer(delay, () => unawaited(_refresh()));
   }
 

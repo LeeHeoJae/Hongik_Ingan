@@ -104,6 +104,8 @@ void main() {
         expect(find.text('실패 결과 보기'), findsNothing);
         expect(find.text('출결 화면 테스트'), findsNothing);
         final testToggle = find.byKey(const ValueKey('attendance-test-toggle'));
+        expect(testToggle, findsNothing);
+        await _tap(tester, find.byKey(const ValueKey('debug-tools-toggle')));
         expect(testToggle, findsOneWidget);
         expect(find.byType(PopupMenuButton<Object>), findsNothing);
         expect(
