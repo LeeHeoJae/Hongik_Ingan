@@ -13,18 +13,29 @@ test('parser extracts rooms and rejects inconsistent counts', () => {
   assert.throws(() => parseSeats(table([['노트북', '80', '48', '33', '60%']])));
   assert.throws(() => parseSeats('<html></html>'));
 });
-test('summaries use observed snapshots and exclude incomplete hours and stale deltas', () => {
-  const now = new Date('2026-11-01T05:00:00Z');
-  const rows = [[60, 40], [45, 43], [30, 46], [15, 49], [0, 52]].map(([minutes, used], i) => ({ room_name: '노트북', observed_at: new Date(now.getTime() - minutes * 60000 + i * 1000), total: 80, used, available: 80 - used }));
-  const queriedAt = new Date(now.getTime() + 14 * 60000);
-  const data = summarize(rows, queriedAt)['노트북'];
-  assert.equal(data.delta, -6);
-  assert.equal(data.hours[13].count, 4);
-  assert.equal(data.hours[13].rate, 56);
-  assert.equal(data.recent.length, 3);
-  assert.equal(data.hours[14].partial, true);
-  assert.equal(summarize(rows, new Date(now.getTime() + 21 * 60000))['노트북'].delta, null);
-  assert.equal(summarize(rows.slice(0, 2), now)['노트북'].hours[13].rate, null);
+test('forecast and chart follow recent same-type days', () => {
+  // 2026-11-11은 수요일. 직전 평일 3일은 13:00 50% → 13:30 70% → 14:00 이후 85% → 17:00 이후 40%.
+  const at = (day, minutes) => new Date(Date.UTC(2026, 10, day, 4) + minutes * 60000);
+  const row = (day, minutes, used, name = '노트북') => ({ room_name: name, observed_at: at(day, minutes), total: 100, used });
+  const usedAt = step => step === 0 ? 50 : step === 1 ? 70 : step < 8 ? 85 : 40;
+  const past = [6, 9, 10].flatMap(day => Array.from({ length: 13 }, (_, step) => row(day, step * 30, usedAt(step))));
+  const room = summarize([...past, row(11, 0, 55)], at(11, 1))['노트북'];
+  const { points, ...forecast } = room.forecast;
+  assert.deepEqual(forecast, { seats30: 25, seats60: 10, full: false, fullAt: at(11, 60).toISOString(), relieveAt: at(11, 240).toISOString() });
+  assert.deepEqual(points.slice(0, 3), [[26, 55], [27, 75], [28, 90]]); // 26번 슬롯 = 13:00
+  assert.equal(room.usual, 'similar');
+  assert.deepEqual(room.today, [[26, 55]]);
+  assert.deepEqual(room.average.slice(0, 2), [[26, 50], [27, 70]]);
+  const short = summarize([...past.slice(13), row(11, 0, 55)], at(11, 1))['노트북'];
+  assert.equal(short.forecast, null);
+  assert.equal(short.usual, null);
+  assert.deepEqual(short.average, []);
+  const stale = summarize([...past, row(11, 0, 55)], at(11, 21))['노트북'];
+  assert.equal(stale.forecast, null);
+  assert.equal(stale.usual, null);
+  const other = summarize([...past, row(11, 0, 65)].map(r => ({ ...r, room_name: '일반' })), at(11, 1))['일반'];
+  assert.equal(other.forecast, null);
+  assert.equal(other.usual, 'busy');
 });
 test('history API validates inputs and isolates database failures', async () => {
   const handler = createHandler({ query: () => { throw new Error('secret'); } });
@@ -76,6 +87,6 @@ test('collector writes an actual parsed response and API reads it', async () => 
     const res = { setHeader() {}, end(body) { this.body = JSON.parse(body); } };
     await handler({ method: 'GET', url: '/api/seat-history?location=tBuilding' }, res);
     assert.equal(res.statusCode, 200);
-    assert.equal(res.body.rooms['노트북'].recent[0].available, 32);
+    assert.equal(res.body.rooms['노트북'].observedAt.length, 24);
   } finally { await db.close(); }
 });
