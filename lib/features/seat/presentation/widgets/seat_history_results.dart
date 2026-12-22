@@ -171,9 +171,11 @@ String _forecastLabel(Map? forecast) {
   final fullAt = forecast['fullAt'] as String?;
   final relieveAt = forecast['relieveAt'] as String?;
   if (forecast['full'] as bool) {
-    return relieveAt == null ? '당분간 붐벼요' : '${_roughTime(relieveAt)}쯤 자리가 나요';
+    return relieveAt == null
+        ? '당분간 붐벼요'
+        : '${_roughTime(relieveAt)} 자리가 날 수 있어요';
   }
-  return fullAt == null ? '당분간 여유 있어요' : '${_roughTime(fullAt)}쯤 붐벼요';
+  return fullAt == null ? '당분간 여유 있어요' : '${_roughTime(fullAt)} 붐빌 수 있어요';
 }
 
 String? _usualLabel(Object? level) => switch (level) {
@@ -186,10 +188,8 @@ String? _usualLabel(Object? level) => switch (level) {
 DateTime _kst(String value) =>
     DateTime.parse(value).toUtc().add(const Duration(hours: 9));
 
-String _roughTime(String value) {
-  final time = _kst(value);
-  return time.minute == 0 ? '${time.hour}시' : '${time.hour}시 ${time.minute}분';
-}
+// 예측 시각은 30분 단위로 맞출 만큼 정확하지 않아 시까지만 말한다.
+String _roughTime(String value) => '${_kst(value).hour}시 무렵';
 
 /// 30분 단위 슬롯과 사용률(%).
 List<(int, int)> _points(Object? raw) => [
@@ -318,9 +318,11 @@ class _SeatHistoryDetail extends StatelessWidget {
         !(forecast['full'] as bool) &&
         forecast['fullAt'] != null &&
         forecast['relieveAt'] != null) {
-      headline =
-          '${_roughTime(forecast['fullAt'] as String)}쯤 붐비고\n'
-          '${_roughTime(forecast['relieveAt'] as String)}쯤 풀려요';
+      final full = _roughTime(forecast['fullAt'] as String);
+      final relieve = _roughTime(forecast['relieveAt'] as String);
+      headline = full == relieve
+          ? '$full 잠깐 붐빌 수 있어요'
+          : '$full 붐비고\n$relieve 풀릴 수 있어요';
     } else {
       headline = laptop
           ? _forecastLabel(forecast)
@@ -690,7 +692,7 @@ class _ChartPainter extends CustomPainter {
     dot(now, color, 5);
 
     // 겹치는 시각 라벨은 뒤의 것을 생략한다.
-    String clock(int slot) => slot.isEven ? '${slot ~/ 2}시' : '${slot ~/ 2}:30';
+    String clock(int slot) => '${slot ~/ 2}시';
     final taken = <Rect>[];
     for (final (slot, label) in [
       (now.$1, '지금'),

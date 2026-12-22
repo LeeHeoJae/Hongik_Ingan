@@ -54,11 +54,11 @@ void main() {
     );
     await tester.pumpWidget(app(now));
     await tester.pumpAndSettle();
-    expect(find.text('14시 30분쯤 붐벼요'), findsOneWidget);
-    await tester.tap(find.text('14시 30분쯤 붐벼요'));
+    expect(find.text('14시 무렵 붐빌 수 있어요'), findsOneWidget);
+    await tester.tap(find.text('14시 무렵 붐빌 수 있어요'));
     await tester.pumpAndSettle();
     expect(find.textContaining('이전 정보'), findsNothing);
-    expect(find.text('14시 30분쯤 붐비고\n17시쯤 풀려요'), findsOneWidget);
+    expect(find.text('14시 무렵 붐비고\n17시 무렵 풀릴 수 있어요'), findsOneWidget);
     expect(find.text('평소보다 붐빔'), findsOneWidget);
     expect(find.text('26석', findRichText: true), findsOneWidget);
     expect(find.text('21석', findRichText: true), findsOneWidget);
