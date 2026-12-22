@@ -108,7 +108,7 @@ function createHandler({ query, clock = () => new Date(), env = process.env } = 
       const now = clock();
       const todayStart = new Date(Math.floor((now.getTime() + KST) / 86400000) * 86400000 - KST - maxGapMs);
       const start = new Date(now.getTime() - lookbackMs);
-      const sql = query || require('@neondatabase/serverless').neon(env.DATABASE_URL);
+      const sql = query || require('@neondatabase/serverless').neon(env.SEAT_HISTORY_DATABASE_URL || env.DATABASE_URL);
       const rows = await sql`SELECT r.current_name AS room_name, o.observed_at, o.total, o.used FROM seat_observations o
         JOIN seat_rooms r ON r.id = o.room_id
         WHERE o.location = ${location} AND o.observed_at >= ${start.toISOString()} AND o.observed_at <= ${now.toISOString()}
