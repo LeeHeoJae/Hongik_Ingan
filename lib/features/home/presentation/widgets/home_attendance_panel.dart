@@ -167,11 +167,18 @@ class _HomeAttendancePanelState extends State<HomeAttendancePanel> {
             ),
           )
         : recovering
-        ? HomeAttendanceActionLayout(
-            content: widget.loginStatus,
-            action: const ElevatedButton(
-              onPressed: null,
-              child: Text('로그인 확인 중'),
+        ? ConstrainedBox(
+            // Keep the recovering card visually balanced beside the wide layout.
+            constraints: BoxConstraints(minHeight: mobile ? 0 : 114),
+            child: Align(
+              alignment: Alignment.center,
+              child: HomeAttendanceActionLayout(
+                content: widget.loginStatus,
+                action: const ElevatedButton(
+                  onPressed: null,
+                  child: Text('로그인 확인 중'),
+                ),
+              ),
             ),
           )
         : widget.sessionContentBuilder(false);
