@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_content_fade.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_segmented_selector.dart';
 import 'package:hongik_ingan/core/presentation/widgets/content_loading_skeleton.dart';
 import 'package:hongik_ingan/core/presentation/widgets/content_state_message.dart';
@@ -104,26 +105,32 @@ Future<void> showAttendanceRecords(
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => FractionallySizedBox(
-        heightFactor: media.size.height < 600 ? 1 : 0.85,
-        child: SafeArea(top: false, child: view),
-      ),
+      builder: (modalContext) {
+        final height = MediaQuery.sizeOf(modalContext).height;
+        return FractionallySizedBox(
+          heightFactor: height < 600 ? 1 : 0.85,
+          child: SafeArea(top: false, child: view),
+        );
+      },
     );
   } else {
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
-      animationStyle: media.disableAnimations
-          ? AnimationStyle.noAnimation
-          : null,
-      builder: (_) => Dialog(
-        insetPadding: const EdgeInsets.all(24),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: SizedBox(
-          width: 640,
-          height: (media.size.height * 0.85).clamp(0, 700).toDouble(),
-          child: view,
-        ),
-      ),
+      builder: (modalContext) {
+        final height = MediaQuery.sizeOf(modalContext).height;
+        return Dialog(
+          constraints: const BoxConstraints(maxWidth: 640),
+          insetPadding: const EdgeInsets.all(24),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: SizedBox(
+            width: 640,
+            height: (height * 0.85).clamp(0, 700).toDouble(),
+            child: view,
+          ),
+        );
+      },
     );
   }
 }
@@ -159,7 +166,11 @@ class _AttendanceRecordsViewState extends ConsumerState<AttendanceRecordsView> {
 
   @override
   Widget build(BuildContext context) {
-    final session = ref.watch(homeControllerProvider);
+    final session = ref.watch(
+      homeControllerProvider.select(
+        (state) => (isLoggedIn: state.isLoggedIn, userId: state.userId),
+      ),
+    );
     if (!session.isLoggedIn || session.userId != widget.userId) {
       final route = ModalRoute.of(context);
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -376,12 +387,24 @@ class _SchoolAttendanceView extends ConsumerWidget {
                                     overview.courseRefreshFailed
                               ? '출결표 확인하지 못함'
                               : '출결표 확인 중';
+                          final tally = detail?.isPublished == true
+                              ? detail!.tally
+                              : null;
+                          final issues = [
+                            if ((tally?.late ?? 0) > 0) '지각 ${tally!.late}',
+                            if ((tally?.absent ?? 0) > 0) '결석 ${tally!.absent}',
+                          ];
                           return ListTile(
                             key: ValueKey('attendance-course-${item.key.id}'),
                             contentPadding: EdgeInsets.zero,
                             title: Text(item.name),
                             subtitle: Text(
-                              '${item.key.termLabel} · ${item.codeLabel} · $status',
+                              [
+                                item.key.termLabel,
+                                item.codeLabel,
+                                status,
+                                ...issues,
+                              ].join(' · '),
                             ),
                             trailing: const Icon(Icons.chevron_right_rounded),
                             onTap: busy ? null : () => onSelected(item),
@@ -420,17 +443,25 @@ class _SchoolRefreshButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final overview = ref.watch(attendanceOverviewProvider);
+    final courseId = course?.key.id;
+    final status = ref.watch(
+      attendanceOverviewProvider.select(
+        (overview) => (
+          value: courseId == null
+              ? overview.courses
+              : overview.details[courseId],
+          refreshing: courseId == null
+              ? overview.refreshingCourses
+              : overview.refreshingDetails.contains(courseId),
+        ),
+      ),
+    );
     final controller = ref.read(attendanceOverviewProvider.notifier);
     final busy =
         ref.watch(attendanceProvider.select((state) => state.isBusy)) ||
         ref.watch(homeControllerProvider.select((state) => state.isLoading));
-    final value = course == null
-        ? overview.courses
-        : overview.details[course!.key.id];
-    final refreshing = course == null
-        ? overview.refreshingCourses
-        : overview.refreshingDetails.contains(course!.key.id);
+    final value = status.value;
+    final refreshing = status.refreshing;
 
     return Semantics(
       container: true,

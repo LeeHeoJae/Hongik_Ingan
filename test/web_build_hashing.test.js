@@ -23,7 +23,7 @@ function fixture(t, version) {
   write('main.dart.js', 'js-' + version, true);
   write('assets/assets/images/icon_foreground.png', 'shared-logo', true);
   write('assets/assets/fonts/Pretendard-Regular.otf', 'shared-font', true);
-  write('index.html', '<img src="assets/assets/images/icon_foreground.png">');
+  write('index.html', '<!--__HONGIK_FONT_PRELOADS__--><img src="assets/assets/images/icon_foreground.png">');
   write('offline.html', '<img src="/assets/assets/images/icon_foreground.png">');
   write('flutter_bootstrap.js', 'bootstrap-' + version);
   write('keyboard_diagnostics.js', 'diagnostics');
@@ -48,6 +48,10 @@ test('hashed build links the bootstrap/offline logo and refreshes manifest integ
     assert.ok(source.includes(logo), name);
     assert.ok(!source.includes('__HONGIK_INGAN_BUILD_VERSION__'), name);
   }
+  const font = result.files.find((entry) => entry.url.endsWith('.otf')).url;
+  const index = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+  assert.ok(index.includes(`<link rel="preload" href="${font}" as="fetch" crossorigin>`));
+  assert.ok(!index.includes('__HONGIK_FONT_PRELOADS__'));
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'precache_manifest.json'), 'utf8'));
   for (const entry of manifest.entries) {
     const bytes = fs.readFileSync(path.join(dir, entry.url));

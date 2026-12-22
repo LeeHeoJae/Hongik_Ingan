@@ -15,7 +15,12 @@ class HomeMenuPanel extends ConsumerWidget {
   const HomeMenuPanel({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(cafeteriaMenuControllerProvider);
+    final state = ref.watch(
+      cafeteriaMenuControllerProvider.select(
+        (state) =>
+            (isLoading: state.isLoading, selectedDate: state.selectedDate),
+      ),
+    );
     final density = HomeAttendanceDensityScope.of(context);
     final controller = ref.read(cafeteriaMenuControllerProvider.notifier);
     final menuSubtitle = state.isLoading

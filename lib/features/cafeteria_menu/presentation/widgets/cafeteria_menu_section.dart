@@ -1,6 +1,12 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:hongik_ingan/core/haptics/app_haptics.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/domain/cafeteria_menu.dart';
+import 'package:hongik_ingan/features/cafeteria_menu/presentation/cafeteria_menu_display_formatter.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/presentation/widgets/meal_choice_controls.dart';
 
 class CafeteriaMenuSection extends StatelessWidget {
@@ -33,8 +39,16 @@ class CafeteriaMenuSection extends StatelessWidget {
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: palette.textSecondary),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
         ],
+        SelectionContainer.disabled(
+          child: Text(
+            '식단을 길게 누르면 복사돼요.',
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: palette.textSecondary),
+          ),
+        ),
+        const SizedBox(height: 8),
         LayoutBuilder(
           builder: (context, constraints) {
             final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
@@ -57,6 +71,8 @@ class CafeteriaMenuSection extends StatelessWidget {
                         ? columnWidth * 2 + gap
                         : columnWidth,
                     child: _MealSection(
+                      cafeteriaName: cafeteria.name,
+                      date: voteDate,
                       meals: meals,
                       voteDate: cafeteria.isDormitory ? voteDate : null,
                     ),
@@ -71,10 +87,62 @@ class CafeteriaMenuSection extends StatelessWidget {
 }
 
 class _MealSection extends StatelessWidget {
-  const _MealSection({required this.meals, this.voteDate});
+  const _MealSection({
+    required this.cafeteriaName,
+    required this.meals,
+    this.date,
+    this.voteDate,
+  });
 
+  final String cafeteriaName;
+  final DateTime? date;
   final List<MealMenu> meals;
   final DateTime? voteDate;
+
+  String? _optionLabelFor(int index) {
+    if (meals.length <= 1) return null;
+    if (meals.length == 2) return index == 0 ? 'A안' : 'B안';
+    return '식단 ${index + 1}';
+  }
+
+  Future<void> _copyMeal(
+    BuildContext context, {
+    required MealMenu meal,
+    String? optionLabel,
+  }) async {
+    final text = CafeteriaMenuDisplayFormatter.mealCopyText(
+      cafeteriaName: cafeteriaName,
+      meal: meal,
+      date: date,
+      optionLabel: optionLabel,
+    );
+    var copied = false;
+    try {
+      await Clipboard.setData(ClipboardData(text: text));
+      copied = true;
+    } on Object {
+      copied = false;
+    }
+    if (copied) AppHaptics.instance.complete();
+    if (!context.mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    final label = CafeteriaMenuDisplayFormatter.mealLabel(
+      meal,
+      optionLabel: optionLabel,
+    );
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(copied ? '$label 메뉴를 복사했어요.' : '메뉴를 복사하지 못했어요.'),
+        behavior: SnackBarBehavior.floating,
+        width: screenWidth >= 480 ? 320 : null,
+        duration: const Duration(seconds: 2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -151,7 +219,7 @@ class _MealSection extends StatelessWidget {
                   ],
                 ),
                 style: theme.textTheme.titleMedium?.copyWith(
-                  color: palette.brandNavy,
+                  color: theme.colorScheme.onSurface,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -229,10 +297,53 @@ class _MealSection extends StatelessWidget {
               meals: meals,
               itemBuilder: mealContent,
               headerBuilder: header,
+              onLongPressMeal: (meal, index) {
+                unawaited(
+                  _copyMeal(
+                    context,
+                    meal: meal,
+                    optionLabel: _optionLabelFor(index),
+                  ),
+                );
+              },
             )
           else
             MealOptionsLayout(
-              children: [for (final meal in meals) mealContent(meal)],
+              children: [
+                for (var i = 0; i < meals.length; i++)
+                  SelectionContainer.disabled(
+                    child: Semantics(
+                      onLongPress: () {
+                        unawaited(
+                          _copyMeal(
+                            context,
+                            meal: meals[i],
+                            optionLabel: _optionLabelFor(i),
+                          ),
+                        );
+                      },
+                      onLongPressHint: '메뉴 복사',
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          key: ValueKey('meal-copy-${meals[i].type.name}-$i'),
+                          excludeFromSemantics: true,
+                          onLongPress: () {
+                            unawaited(
+                              _copyMeal(
+                                context,
+                                meal: meals[i],
+                                optionLabel: _optionLabelFor(i),
+                              ),
+                            );
+                          },
+                          borderRadius: BorderRadius.circular(8),
+                          child: mealContent(meals[i]),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
         ],
       ),
@@ -240,82 +351,41 @@ class _MealSection extends StatelessWidget {
   }
 
   Future<void> _showVoteInfo(BuildContext context) {
-    return showDialog<void>(
+    return showAppDialog<void>(
       context: context,
-      animationStyle: MediaQuery.disableAnimationsOf(context)
-          ? AnimationStyle.noAnimation
-          : null,
-      builder: (context) {
-        final theme = Theme.of(context);
-        final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
-        Widget infoRow(IconData icon, String title, String description) => Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withValues(alpha: 0.09),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, size: 21, color: theme.colorScheme.primary),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    description,
-                    style: TextStyle(
-                      color: palette.textSecondary,
-                      height: 1.45,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        );
-        return AlertDialog(
-          constraints: const BoxConstraints(maxWidth: 400),
-          title: const Text('학식 투표 안내'),
-          content: SizedBox(
-            width: 352,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  infoRow(
-                    Icons.how_to_vote_outlined,
-                    '투표 방법',
-                    '로그인 없이 투표할 수 있어요. 메뉴를 누르면 선택되고, 다시 누르면 취소돼요. 투표는 해당 식단 날짜가 끝나는 자정에 마감돼요.',
-                  ),
-                  const SizedBox(height: 18),
-                  infoRow(
-                    Icons.key_outlined,
-                    '투표 기록',
-                    '학번과 비밀번호는 투표 서버에 보내지 않아요. 기기나 브라우저를 바꾸거나 저장 정보가 삭제되면 이전 선택을 불러올 수 없어요. 다시 투표하면 기존 표와 별도로 집계돼요.',
-                  ),
-                ],
-              ),
+      builder: (context) => AlertDialog(
+        constraints: const BoxConstraints(maxWidth: 400),
+        title: const Text('학식 투표 안내'),
+        content: const SizedBox(
+          width: 352,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppDialogInfoRow(
+                  icon: Icons.how_to_vote_outlined,
+                  title: '투표 방법',
+                  description: '로그인 없이 투표할 수 있어요. 메뉴를 누르면 선택되고, 다시 누르면 취소돼요. 투표는 해당 식단 날짜가 끝나는 자정에 마감돼요.',
+                ),
+                SizedBox(height: 18),
+                AppDialogInfoRow(
+                  icon: Icons.key_outlined,
+                  title: '투표 기록',
+                  description: '학번과 비밀번호는 투표 서버에 보내지 않아요. 기기나 브라우저를 바꾸거나 저장 정보가 삭제되면 이전 선택을 불러올 수 없어요. 다시 투표하면 기존 표와 별도로 집계돼요.',
+                ),
+              ],
             ),
           ),
-          actionsAlignment: MainAxisAlignment.center,
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('확인'),
-            ),
-          ],
-        );
-      },
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('확인'),
+          ),
+        ],
+      ),
     );
   }
 }

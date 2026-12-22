@@ -82,7 +82,7 @@ class CafeteriaMenuContent extends ConsumerWidget {
                           children: [
                             Icon(
                               Icons.warning_amber_rounded,
-                              size: 20,
+                              size: 16,
                               color:
                                   (Theme.of(context)
                                               .extension<HongikPalette>() ??

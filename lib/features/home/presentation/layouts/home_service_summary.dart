@@ -192,14 +192,28 @@ class _SummaryContent extends StatelessWidget {
     HomeService service,
     HomeServiceSummaryData data,
     double width,
-  ) {
-    final theme = Theme.of(context);
-    final scaler = MediaQuery.textScalerOf(context);
+  ) => minimumHeightFor(
+    theme: Theme.of(context),
+    scaler: MediaQuery.textScalerOf(context),
+    direction: Directionality.of(context),
+    service: service,
+    data: data,
+    width: width,
+  );
+
+  static double minimumHeightFor({
+    required ThemeData theme,
+    required TextScaler scaler,
+    required TextDirection direction,
+    required HomeService service,
+    required HomeServiceSummaryData data,
+    required double width,
+  }) {
     const spacing = HomeSummarySpacing(1);
     double measure(InlineSpan text, double maxWidth) {
       final painter = TextPainter(
         text: text,
-        textDirection: Directionality.of(context),
+        textDirection: direction,
         textScaler: scaler,
       )..layout(maxWidth: math.max(1.0, maxWidth));
       final height = painter.height;
@@ -289,7 +303,9 @@ class _SummaryContent extends StatelessWidget {
                     .floor()
                     .clamp(1, 4)
               : 4;
-          return Center(
+          // Top-align so both mobile summaries share one title row.
+          return Align(
+            alignment: Alignment.topCenter,
             child: Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: 10,
@@ -305,10 +321,10 @@ class _SummaryContent extends StatelessWidget {
                         data.attentionKey != null
                             ? Icons.check_circle_rounded
                             : service.icon,
-                        color: service.summaryIconColor(Theme.of(context)),
+                        color: service.iconColor(Theme.of(context)),
                         size: 18,
                       ),
-                      const SizedBox(width: 5),
+                      const SizedBox(width: 4),
                       Expanded(
                         child: Text(
                           service.title,
@@ -317,7 +333,7 @@ class _SummaryContent extends StatelessWidget {
                           style: textTheme.labelLarge?.copyWith(
                             fontSize: 14,
                             height: 1.25,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -400,7 +416,7 @@ class _SummaryContent extends StatelessWidget {
                             size: 16,
                             color: palette.warning,
                           ),
-                          const SizedBox(width: 5),
+                          const SizedBox(width: 4),
                           Expanded(
                             child: Text(warningText!, style: warningStyle),
                           ),
@@ -416,8 +432,8 @@ class _SummaryContent extends StatelessWidget {
 
         return Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: 17,
-            vertical: 17 - 9 * compression,
+            horizontal: 16,
+            vertical: 16 - 8 * compression,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -440,7 +456,7 @@ class _SummaryContent extends StatelessWidget {
                       size: 20,
                     ),
                   ),
-                  const SizedBox(width: 9),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       service.title,
@@ -454,6 +470,7 @@ class _SummaryContent extends StatelessWidget {
                   Icon(
                     Icons.chevron_right_rounded,
                     color: palette.textSecondary,
+                    size: 16,
                   ),
                 ],
               ),
@@ -496,7 +513,7 @@ class _SummaryContent extends StatelessWidget {
                             size: 16,
                             color: palette.warning,
                           ),
-                          const SizedBox(width: 5),
+                          const SizedBox(width: 4),
                           Expanded(
                             child: Text(
                               data.warning!,
@@ -515,7 +532,7 @@ class _SummaryContent extends StatelessWidget {
                 Column(
                   children: [
                     Divider(height: 1, color: palette.cardOutline),
-                    const SizedBox(height: 9),
+                    const SizedBox(height: 8),
                     for (final fact in data.facts) ...[
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,

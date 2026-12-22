@@ -52,7 +52,11 @@ class _AttendanceHistoryViewState extends ConsumerState<AttendanceHistoryView> {
 
   @override
   Widget build(BuildContext context) {
-    final session = ref.watch(homeControllerProvider);
+    final session = ref.watch(
+      homeControllerProvider.select(
+        (state) => (isLoggedIn: state.isLoggedIn, userId: state.userId),
+      ),
+    );
     if (!session.isLoggedIn || session.userId != widget.userId) {
       // Hide the old account immediately, even while its storage read is pending.
       final route = ModalRoute.of(context);

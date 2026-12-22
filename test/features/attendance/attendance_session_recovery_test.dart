@@ -39,6 +39,11 @@ const _lecture = '''<table><tbody><tr>
 <td><form action="stud02.jsp"><input name="lecture" value="1"></form></td>
 </tr></tbody></table>''';
 
+const _openLecture =
+    '<table><tbody><tr><td></td><td></td><td>Course</td><td></td>'
+    '<td>10:00<form action="stud02.jsp"><input name="lecture" value="1">'
+    '</form></td></tr></tbody></table>';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const storageChannel = MethodChannel(
@@ -182,55 +187,52 @@ void main() {
     },
   );
 
-  test(
-    'ending the result flow preserves the latest query error without another GET',
-    () async {
-      final transport = _Transport(indexBodies: [_lecture]);
-      final container = _container(transport);
-      final controller = container.read(attendanceProvider.notifier);
-      await controller.fetchLecture();
-      final result = await controller.performAttendance(
+  test('ending the result flow preserves the latest query error without another GET', () async {
+    final transport = _Transport(indexBodies: [_lecture]);
+    final container = _container(transport);
+    final controller = container.read(attendanceProvider.notifier);
+    await controller.fetchLecture();
+    final result = await controller.performAttendance(
+      requestAuthCode: () async => '1234',
+      canContinue: () => true,
+    );
+    await controller.fetchLecture();
+    expect(container.read(attendanceProvider).currentLecture?.name, 'Course');
+    expect(container.read(attendanceProvider).hasDisplayLecture, isFalse);
+    expect(container.read(attendanceProvider).submissionResult, same(result));
+    expect(
+      await controller.performAttendance(
         requestAuthCode: () async => '1234',
         canContinue: () => true,
-      );
-      await controller.fetchLecture();
-      expect(container.read(attendanceProvider).currentLecture?.name, 'Course');
-      expect(container.read(attendanceProvider).hasDisplayLecture, isFalse);
-      expect(container.read(attendanceProvider).submissionResult, same(result));
-      expect(
-        await controller.performAttendance(
-          requestAuthCode: () async => '1234',
-          canContinue: () => true,
-        ),
-        isNull,
-      );
-      expect(transport.posts, hasLength(1));
-      transport.indexBodies[0] = '<html>unrecognized</html>';
-      await controller.fetchLecture(forceRefresh: true);
-      expect(container.read(attendanceProvider).submissionResult, same(result));
-      expect(container.read(attendanceProvider).currentLecture, isNull);
-      final requests = transport.indexRequests;
-      final error = container.read(attendanceProvider).error;
-      expect(error, isNotNull);
-      controller.finishAttendanceFlow(controller.submissionRevision);
-      expect(container.read(attendanceProvider).submissionResult, isNull);
-      expect(container.read(attendanceProvider).error, error);
-      expect(transport.indexRequests, requests);
-      transport.indexBodies[0] = _lecture;
-      await controller.fetchLecture(forceRefresh: true);
-      expect(container.read(attendanceProvider).submissionResult, isNull);
-      expect(container.read(attendanceProvider).hasDisplayLecture, isTrue);
-      expect(transport.posts, hasLength(1));
-      final second = await controller.performAttendance(
-        requestAuthCode: () async => '1234',
-        canContinue: () => true,
-      );
-      expect(second, isNotNull);
-      controller.resetSession();
-      expect(container.read(attendanceProvider).submissionResult, isNull);
-      expect(container.read(attendanceProvider).currentLecture, isNull);
-    },
-  );
+      ),
+      isNull,
+    );
+    expect(transport.posts, hasLength(1));
+    transport.indexBodies[0] = '<html>unrecognized</html>';
+    await controller.fetchLecture(forceRefresh: true);
+    expect(container.read(attendanceProvider).submissionResult, same(result));
+    expect(container.read(attendanceProvider).currentLecture, isNull);
+    final requests = transport.indexRequests;
+    final error = container.read(attendanceProvider).error;
+    expect(error, isNotNull);
+    controller.finishAttendanceFlow(controller.submissionRevision);
+    expect(container.read(attendanceProvider).submissionResult, isNull);
+    expect(container.read(attendanceProvider).error, error);
+    expect(transport.indexRequests, requests);
+    transport.indexBodies[0] = _lecture;
+    await controller.fetchLecture(forceRefresh: true);
+    expect(container.read(attendanceProvider).submissionResult, isNull);
+    expect(container.read(attendanceProvider).hasDisplayLecture, isTrue);
+    expect(transport.posts, hasLength(1));
+    final second = await controller.performAttendance(
+      requestAuthCode: () async => '1234',
+      canContinue: () => true,
+    );
+    expect(second, isNotNull);
+    controller.resetSession();
+    expect(container.read(attendanceProvider).submissionResult, isNull);
+    expect(container.read(attendanceProvider).currentLecture, isNull);
+  });
 
   test(
     'SSO follow-up recovers once without repeating attendance POST',
@@ -288,7 +290,7 @@ void main() {
 
   test('logged SSO redirect is consistently an integration error', () async {
     final transport = _Transport(indexBodies: [_ssoError]);
-    expect(isAttendanceSessionExpired(_ssoError), isFalse);
+    expect(AttendanceSessionResponse(_ssoError).sessionExpired, isFalse);
     final fetched = await AttendanceService(transport).getActiveLecture();
     expect(fetched.sessionExpired, isFalse);
     expect(fetched.ssoIntegrationError, isTrue);
@@ -297,9 +299,8 @@ void main() {
       SessionStatus.integrationError,
     );
     await expectLater(
-      AttendanceOverviewService(
-        _Transport(overviewBody: _ssoError),
-      ).fetchCourses(),
+      AttendanceOverviewService(_Transport(overviewBody: _ssoError))
+          .fetchCourses(),
       throwsA(
         isA<AttendanceOverviewException>()
             .having((error) => error.sessionExpired, 'sessionExpired', isFalse)
@@ -317,7 +318,7 @@ void main() {
       'logged SSO failure reauthenticates at most once ($restored)',
       () async {
         final transport = _Transport(
-          indexBodies: [_ssoError, restored ? _empty : _ssoError],
+          indexBodies: [restored ? _empty : _ssoError],
         );
         final logs = _captureLogs();
         expect(
@@ -332,8 +333,8 @@ void main() {
           transport.posts.where((path) => path.endsWith('LoginExec3.php')),
           hasLength(1),
         );
-        expect(transport.loginRequests, 2);
-        expect(transport.indexRequests, 2);
+        expect(transport.loginRequests, 1);
+        expect(transport.indexRequests, 1);
         final diagnostics = logs.events
             .map((event) => event.message.toString())
             .where((message) => message.startsWith('attendance recovery'))
@@ -355,9 +356,9 @@ void main() {
       final transport = _Transport(indexBodies: [_ssoError]);
       final logs = _captureLogs();
       expect(
-        (await AuthService(
-          transport,
-        ).recoverAttendanceSession(canContinue: () => true)).isRestored,
+        (await AuthService(transport)
+                .recoverAttendanceSession(canContinue: () => true))
+            .isRestored,
         isFalse,
       );
       expect(transport.posts, isEmpty);
@@ -376,9 +377,7 @@ void main() {
   test(
     'automatic login recovers the logged SSO error during lecture fetch',
     () async {
-      final transport = _Transport(
-        indexBodies: [_ssoError, _ssoError, _empty, _lecture],
-      );
+      final transport = _Transport(indexBodies: [_ssoError, _empty, _lecture]);
       final container = _container(transport, automaticLogin: true);
       await container.read(attendanceProvider.notifier).fetchLecture();
       expect(container.read(attendanceProvider).currentLecture?.name, 'Course');
@@ -388,6 +387,40 @@ void main() {
       );
     },
   );
+
+  test('SSO error after relogin repeats the login immediately', () async {
+    // 로그인과 활성화가 다른 IP로 나가 한 번 실패해도, 로그인부터 다시 하면 성공한다.
+    final transport = _Transport(indexBodies: [_ssoError, _empty]);
+    final result = await AuthService(transport, reloginAttempts: 3)
+        .recoverAttendanceSession(
+          studentId: 'student',
+          readPassword: () async => 'test-password',
+          canContinue: () => true,
+        );
+    expect(result, SessionRecoveryResult.restored);
+    expect(
+      transport.posts.where((path) => path.endsWith('LoginCheck_SSO.php')),
+      hasLength(2),
+    );
+  });
+
+  test('SSO error on a direct login stops after the attempt limit', () async {
+    for (final (indexBodies, succeeds, attempts) in [
+      ([_ssoError, _empty], true, 2),
+      ([_ssoError, _ssoError, _ssoError, _empty], false, 3),
+    ]) {
+      final transport = _Transport(indexBodies: indexBodies);
+      final result = await AuthService(
+        transport,
+        reloginAttempts: 3,
+      ).login('student', 'test-password');
+      expect(result.isSuccess, succeeds);
+      expect(
+        transport.posts.where((path) => path.endsWith('LoginCheck_SSO.php')),
+        hasLength(attempts),
+      );
+    }
+  });
 
   final expiredBodies = [
     _logout,
@@ -430,9 +463,8 @@ void main() {
     'unrelated malformed and integration pages remain ordinary failures',
     () async {
       for (final body in ['<p>unexpected response</p>', 'SSO 시스템 연동 오류', '']) {
-        final result = await AttendanceService(
-          _Transport(indexBodies: [body]),
-        ).getActiveLecture();
+        final result = await AttendanceService(_Transport(indexBodies: [body]))
+            .getActiveLecture();
         expect(result.status, LectureFetchStatus.failure);
         expect(result.sessionExpired, isFalse);
       }
@@ -443,9 +475,8 @@ void main() {
     'logout HTML during login activation cannot report login success',
     () async {
       final transport = _Transport(indexBodies: [_logout]);
-      final result = await AuthService(
-        transport,
-      ).login('student', 'test-password');
+      final result = await AuthService(transport)
+          .login('student', 'test-password');
       expect(result.isFailure, isTrue);
       expect(result.message, '출결 서버가 로그인 세션을 인식하지 못했어요.');
     },
@@ -474,9 +505,8 @@ void main() {
         (_Transport(), true, SessionRecoveryResult.restored),
       ]) {
         expect(
-          await AuthService(
-            transport,
-          ).recoverAttendanceSession(canContinue: () => canContinue),
+          await AuthService(transport)
+              .recoverAttendanceSession(canContinue: () => canContinue),
           expected,
         );
         expect(transport.posts, isEmpty);
@@ -543,9 +573,9 @@ void main() {
   test('SSO cookies reactivate attendance without credential login', () async {
     final transport = _Transport();
     expect(
-      (await AuthService(
-        transport,
-      ).recoverAttendanceSession(canContinue: () => true)).isRestored,
+      (await AuthService(transport)
+              .recoverAttendanceSession(canContinue: () => true))
+          .isRestored,
       isTrue,
     );
     expect(transport.posts, isEmpty);
@@ -554,9 +584,9 @@ void main() {
   });
 
   test(
-    'failed SSO activation performs LoginExec3 and refreshes cookies',
+    'credential recovery performs LoginExec3 and refreshes cookies',
     () async {
-      final transport = _Transport(loginBodies: [_logout, 'activated']);
+      final transport = _Transport(loginBodies: ['activated']);
       expect(
         (await AuthService(transport).recoverAttendanceSession(
           studentId: 'student',
@@ -570,7 +600,7 @@ void main() {
         hasLength(1),
       );
       expect(transport.savedCookies.map((cookie) => cookie.name), ['SSO']);
-      expect(transport.loginRequests, 2);
+      expect(transport.loginRequests, 1);
     },
   );
 
@@ -630,31 +660,27 @@ void main() {
       expect(container.read(homeControllerProvider).isLoggedIn, isFalse);
       expect(container.read(attendanceProvider).hasCheckedLecture, isFalse);
       expect(transport.savedCookies, isEmpty);
-      expect(transport.loginRequests, 1);
+      expect(transport.loginRequests, 0);
       expect(transport.indexRequests, 1);
     },
   );
 
-  test(
-    'no credentials or network failure does not trigger credential login',
-    () async {
-      for (final networkFailure in [false, true]) {
-        final transport = _Transport(
-          loginBodies: [_logout],
-          failActivation: networkFailure,
-        );
-        expect(
-          (await AuthService(transport).recoverAttendanceSession(
-            studentId: networkFailure ? 'student' : null,
-            readPassword: () async => networkFailure ? 'test-password' : null,
-            canContinue: () => true,
-          )).isRestored,
-          isFalse,
-        );
-        expect(transport.posts, isEmpty);
-      }
-    },
-  );
+  test('no credentials does not trigger credential login', () async {
+    for (final networkFailure in [false, true]) {
+      final transport = _Transport(
+        loginBodies: [_logout],
+        failActivation: networkFailure,
+      );
+      expect(
+        (await AuthService(transport).recoverAttendanceSession(
+          readPassword: () async => null,
+          canContinue: () => true,
+        )).isRestored,
+        isFalse,
+      );
+      expect(transport.posts, isEmpty);
+    }
+  });
 
   test(
     'lecture request recovers once and concurrent requests share recovery',
@@ -732,7 +758,7 @@ void main() {
   test('automatic login uses saved credentials for the same account', () async {
     final transport = _Transport(
       indexBodies: [_logout, _empty, _lecture],
-      loginBodies: [_logout, 'activated'],
+      loginBodies: ['activated'],
     );
     final container = _container(transport, automaticLogin: true);
     await container.read(attendanceProvider.notifier).fetchLecture();
@@ -783,7 +809,8 @@ void main() {
       int credentialLogins() => transport.posts
           .where((path) => path.endsWith('LoginCheck_SSO.php'))
           .length;
-      expect(credentialLogins(), 2); // Initial login, then one recovery login.
+      // Initial login, then one recovery with 3 immediate SSO relogin attempts.
+      expect(credentialLogins(), 4);
       expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
       expect(
         container.read(homeControllerProvider).recoveryPhase,
@@ -799,45 +826,63 @@ void main() {
       );
       transport.indexBodies[0] = _ssoError;
       await attendance.fetchLecture(forceRefresh: true);
-      expect(credentialLogins(), 3);
+      expect(credentialLogins(), 7);
     },
   );
 
-  test(
-    'successful activation cannot reset the relogin limit before lecture verification',
-    () async {
-      final transport = _Transport();
-      final container = _container(transport);
-      final home = container.read(homeControllerProvider.notifier);
-      final attendance = container.read(attendanceProvider.notifier);
-      await home.login('student', 'test-password');
-      await attendance.fetchLecture();
-      final phases = <SessionRecoveryPhase>[];
-      container.listen(
-        homeControllerProvider,
-        (_, next) => phases.add(next.recoveryPhase),
-      );
-      transport.indexBodies
-        ..clear()
-        ..addAll([_ssoError, _ssoError, _empty, _ssoError]);
-      await attendance.fetchLecture(forceRefresh: true);
-      await attendance.fetchLecture(forceRefresh: true);
-      expect(
-        transport.posts.where((path) => path.endsWith('LoginCheck_SSO.php')),
-        hasLength(2),
-      );
-      expect(
-        phases,
-        containsAllInOrder([
-          SessionRecoveryPhase.restoringSession,
-          SessionRecoveryPhase.loggingIn,
-          SessionRecoveryPhase.verifyingLecture,
-          SessionRecoveryPhase.unavailable,
-        ]),
-      );
-      expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
-    },
-  );
+  test('recovery reuses its attendance page when a lecture is open', () async {
+    final transport = _Transport();
+    final container = _container(transport);
+    final home = container.read(homeControllerProvider.notifier);
+    final attendance = container.read(attendanceProvider.notifier);
+    await home.login('student', 'test-password');
+    await attendance.fetchLecture();
+    transport.indexBodies
+      ..clear()
+      ..addAll([_ssoError, _openLecture]);
+    final requestsBefore = transport.indexRequests;
+    await attendance.fetchLecture(forceRefresh: true);
+    // 실패한 조회와 재로그인 활성화만 있고, 추가 조회는 없다.
+    expect(transport.indexRequests - requestsBefore, 2);
+    expect(container.read(attendanceProvider).currentLecture?.name, 'Course');
+    expect(
+      container.read(homeControllerProvider).recoveryPhase,
+      SessionRecoveryPhase.idle,
+    );
+  });
+
+  test('successful activation cannot reset the relogin limit before lecture verification', () async {
+    final transport = _Transport();
+    final container = _container(transport);
+    final home = container.read(homeControllerProvider.notifier);
+    final attendance = container.read(attendanceProvider.notifier);
+    await home.login('student', 'test-password');
+    await attendance.fetchLecture();
+    final phases = <SessionRecoveryPhase>[];
+    container.listen(
+      homeControllerProvider,
+      (_, next) => phases.add(next.recoveryPhase),
+    );
+    transport.indexBodies
+      ..clear()
+      ..addAll([_ssoError, _empty, _ssoError]);
+    await attendance.fetchLecture(forceRefresh: true);
+    await attendance.fetchLecture(forceRefresh: true);
+    expect(
+      transport.posts.where((path) => path.endsWith('LoginCheck_SSO.php')),
+      hasLength(2),
+    );
+    expect(
+      phases,
+      containsAllInOrder([
+        SessionRecoveryPhase.restoringSession,
+        SessionRecoveryPhase.loggingIn,
+        SessionRecoveryPhase.verifyingLecture,
+        SessionRecoveryPhase.unavailable,
+      ]),
+    );
+    expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+  });
 
   test(
     'rejected recovery credentials keep the screen and are not submitted again',
@@ -943,7 +988,7 @@ void main() {
             ..addAll([_ssoError, _empty, _empty]);
           transport.loginBodies
             ..clear()
-            ..addAll([_ssoError, 'activated']);
+            ..addAll(['activated']);
         }
         await attendance.fetchLecture(forceRefresh: true);
         expect(
@@ -975,7 +1020,7 @@ void main() {
     });
     final transport = _Transport(
       indexBodies: [_ssoError, _empty],
-      loginBodies: [_ssoError, 'activated'],
+      loginBodies: ['activated'],
     );
     final container = ProviderContainer.test(
       overrides: [
@@ -1036,101 +1081,92 @@ void main() {
     },
   );
 
-  test(
-    'startup timeout preserves the account and retries automatically after 60 seconds',
-    () async {
-      var now = DateTime.utc(2026, 10, 22);
-      SharedPreferences.setMockInitialValues({
-        'remember_me': true,
-        'auto_login': true,
-      });
-      final transport = _Transport(
-        indexBodies: [_ssoError],
-        loginBodies: [_ssoError],
-      )..validationTimeouts = 1;
-      final container = ProviderContainer.test(
-        overrides: [
-          schoolTransportProvider.overrideWithValue(transport),
-          homeControllerProvider.overrideWith(
-            () => HomeController(
-              appConfig: AppConfig(
-                loadPreferences: SharedPreferences.getInstance,
-              ),
-              now: () => now,
+  test('startup timeout preserves the account and retries automatically after 60 seconds', () async {
+    var now = DateTime.utc(2026, 10, 22);
+    SharedPreferences.setMockInitialValues({
+      'remember_me': true,
+      'auto_login': true,
+    });
+    final transport = _Transport(
+      indexBodies: [_ssoError],
+      loginBodies: [_ssoError],
+    )..validationTimeouts = 1;
+    final container = ProviderContainer.test(
+      overrides: [
+        schoolTransportProvider.overrideWithValue(transport),
+        homeControllerProvider.overrideWith(
+          () => HomeController(
+            appConfig: AppConfig(
+              loadPreferences: SharedPreferences.getInstance,
             ),
+            now: () => now,
           ),
-          attendanceProvider.overrideWith(
-            () => AttendanceController(now: () => now),
-          ),
-        ],
-      );
-      final home = container.read(homeControllerProvider.notifier);
-      await home.initializeApp();
-      await home.restoreInitialSession('STUDENT', 'test-password');
-      expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
-      expect(container.read(attendanceProvider).isLectureStale, isTrue);
-      expect(
-        home.automaticReloginRetryAt,
-        now.add(const Duration(seconds: 60)),
-      );
-      now = now.add(const Duration(seconds: 59));
-      await container
-          .read(attendanceProvider.notifier)
-          .fetchLecture(forceRefresh: true, isAutomatic: true);
-      expect(
-        transport.posts.where((path) => path.endsWith('LoginCheck_SSO.php')),
-        hasLength(1),
-      );
-      now = now.add(const Duration(seconds: 1));
-      transport.indexBodies
-        ..clear()
-        ..addAll([_ssoError, _empty, _empty]);
-      transport.loginBodies
-        ..clear()
-        ..addAll([_ssoError, 'activated']);
-      await container
-          .read(attendanceProvider.notifier)
-          .fetchLecture(forceRefresh: true, isAutomatic: true);
-      expect(
-        transport.posts.where((path) => path.endsWith('LoginCheck_SSO.php')),
-        hasLength(2),
-      );
-      expect(container.read(attendanceProvider).isLectureStale, isFalse);
-      expect(home.automaticReloginRetryAt, isNull);
-    },
-  );
+        ),
+        attendanceProvider.overrideWith(
+          () => AttendanceController(now: () => now),
+        ),
+      ],
+    );
+    final home = container.read(homeControllerProvider.notifier);
+    await home.initializeApp();
+    await home.restoreInitialSession('STUDENT', 'test-password');
+    expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+    expect(container.read(attendanceProvider).isLectureStale, isTrue);
+    expect(home.automaticReloginRetryAt, now.add(const Duration(seconds: 60)));
+    now = now.add(const Duration(seconds: 59));
+    await container
+        .read(attendanceProvider.notifier)
+        .fetchLecture(forceRefresh: true, isAutomatic: true);
+    expect(
+      transport.posts.where((path) => path.endsWith('LoginCheck_SSO.php')),
+      hasLength(1),
+    );
+    now = now.add(const Duration(seconds: 1));
+    transport.indexBodies
+      ..clear()
+      ..addAll([_ssoError, _empty, _empty]);
+    transport.loginBodies
+      ..clear()
+      ..addAll(['activated']);
+    await container
+        .read(attendanceProvider.notifier)
+        .fetchLecture(forceRefresh: true, isAutomatic: true);
+    expect(
+      transport.posts.where((path) => path.endsWith('LoginCheck_SSO.php')),
+      hasLength(2),
+    );
+    expect(container.read(attendanceProvider).isLectureStale, isFalse);
+    expect(home.automaticReloginRetryAt, isNull);
+  });
 
-  test(
-    'overview recovery joins a concurrent lecture fetch without waiting on itself',
-    () async {
-      final transport = _Transport(indexBodies: [_lecture]);
-      final overview = _RecoveringOverviewService(transport);
-      final container = _container(transport, overviewService: overview);
-      final attendance = container.read(attendanceProvider.notifier);
-      await attendance.fetchLecture();
-      transport.activationGate = Completer<String>();
-      container.listen(attendanceOverviewProvider, (_, _) {});
-      final courses = container
-          .read(attendanceOverviewProvider.notifier)
-          .loadCourses();
-      await transport.activationStarted.future;
-      transport.indexBodies[0] = _ssoError;
-      final lecture = attendance.fetchLecture(forceRefresh: true);
-      // Let the lecture request join the authentication recovery already in flight.
-      await Future<void>.delayed(Duration.zero);
-      transport.indexBodies[0] = _empty;
-      transport.activationGate!.complete('activated');
-      await Future.wait([courses, lecture]).timeout(const Duration(seconds: 2));
-      expect(overview.reads, 2);
-      expect(transport.loginRequests, 1);
-      expect(transport.lectureOptions, hasLength(3));
-      expect(container.read(attendanceProvider).isLectureStale, isFalse);
-      expect(
-        container.read(homeControllerProvider).recoveryPhase,
-        SessionRecoveryPhase.idle,
-      );
-    },
-  );
+  test('overview recovery joins a concurrent lecture fetch without waiting on itself', () async {
+    final transport = _Transport(indexBodies: [_lecture]);
+    final overview = _RecoveringOverviewService(transport);
+    final container = _container(transport, overviewService: overview);
+    final attendance = container.read(attendanceProvider.notifier);
+    await attendance.fetchLecture();
+    transport.activationGate = Completer<String>();
+    container.listen(attendanceOverviewProvider, (_, _) {});
+    final courses = container
+        .read(attendanceOverviewProvider.notifier)
+        .loadCourses();
+    await transport.activationStarted.future;
+    transport.indexBodies[0] = _ssoError;
+    final lecture = attendance.fetchLecture(forceRefresh: true);
+    // Let the lecture request join the authentication recovery already in flight.
+    await Future<void>.delayed(Duration.zero);
+    transport.indexBodies[0] = _empty;
+    transport.activationGate!.complete('activated');
+    await Future.wait([courses, lecture]).timeout(const Duration(seconds: 2));
+    expect(overview.reads, 2);
+    expect(transport.loginRequests, 1);
+    expect(transport.lectureOptions, hasLength(3));
+    expect(container.read(attendanceProvider).isLectureStale, isFalse);
+    expect(
+      container.read(homeControllerProvider).recoveryPhase,
+      SessionRecoveryPhase.idle,
+    );
+  });
 }
 
 ProviderContainer _container(

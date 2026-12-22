@@ -142,6 +142,28 @@ void main() {
     expect(transport.options.last.cacheMode, NetworkCacheMode.revalidate);
   });
 
+  test('진행 중인 캐시 요청 중 수동 갱신을 누르면 완료 후 재검증 요청을 이어서 수행한다', () async {
+    final transport = _FakeSchoolTransport(holdRequests: true);
+    final container = ProviderContainer.test(
+      overrides: [schoolTransportProvider.overrideWithValue(transport)],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(seatControllerProvider.notifier);
+
+    final cachedFetch = controller.fetchSelectedStatus();
+    final manualRefresh = controller.refresh();
+
+    expect(transport.options.single.cacheMode, NetworkCacheMode.preferCache);
+    transport.completePendingRequest();
+    await cachedFetch;
+    await Future<void>.delayed(Duration.zero);
+
+    expect(transport.options.length, 2);
+    expect(transport.options.last.cacheMode, NetworkCacheMode.revalidate);
+    transport.completePendingRequest();
+    await manualRefresh;
+  });
+
   test(
     'fresh status is reused until expiry and manual refresh bypasses it',
     () async {
@@ -153,9 +175,9 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      final controller =
-          container.read(seatControllerProvider.notifier)
-              as _TestSeatController;
+      final controller = container.read(
+        seatControllerProvider.notifier,
+      ) as _TestSeatController;
 
       await controller.fetchSelectedStatus();
       await controller.fetchSelectedStatus();

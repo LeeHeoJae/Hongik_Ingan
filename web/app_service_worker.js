@@ -6,7 +6,6 @@ const HASHED_PATHS = new Set(/*__HONGIK_HASHED_PATHS__*/ []);
 const APP_SHELL = [
   '/',
   '/index.html',
-  '/manifest.json',
   '/offline.html',
   '/fonts/Pretendard-Bootstrap-Regular.otf',
   '/fonts/Pretendard-Bootstrap-Bold.otf',
@@ -42,9 +41,10 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    pruneCaches().catch(() => {})
+    pruneCaches()
+      .catch(() => {})
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
@@ -63,9 +63,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => response)
-        .catch(() => caches.match('/index.html').then((cachedIndex) => {
-          return cachedIndex || caches.match('/offline.html');
-        }))
+        .catch(async () => {
+          const cache = await openCache(APP_SHELL_CACHE);
+          return (await readCached(cache, '/offline.html')) || Response.error();
+        })
     );
     return;
   }

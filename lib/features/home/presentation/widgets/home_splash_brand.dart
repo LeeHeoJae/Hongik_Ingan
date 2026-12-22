@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -297,50 +298,115 @@ class _PulsingSplashState extends State<_PulsingSplash>
           top: widget.anchor.dy - 4,
           width: widget.size.width,
           height: widget.size.height,
-          child: AnimatedBuilder(
-            animation: _controller,
-            builder: (context, child) => Transform.rotate(
-              angle: _angle,
+          child: Transform.rotate(
+            angle: _angle,
+            alignment: alignment,
+            child: _AnimatedSplashScale(
+              animation: _controller,
               alignment: alignment,
-              child: Transform.scale(
-                alignment: alignment,
-                scale:
-                    (1.8 -
-                        0.1 * math.sin(_controller.value * 2 * math.pi).abs()) /
-                    1.8,
-                child: child,
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(4),
-              child: Stack(
-                children: [
-                  Text(
-                    widget.text,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: widget.style.copyWith(
-                      color: null,
-                      foreground: outline,
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Stack(
+                  children: [
+                    Text(
+                      widget.text,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: widget.style.copyWith(
+                        color: null,
+                        foreground: outline,
+                      ),
                     ),
-                  ),
-                  Text(
-                    widget.text,
-                    key: const ValueKey('home-splash-text'),
-                    maxLines: 1,
-                    softWrap: false,
-                    style: widget.style.copyWith(
-                      shadows: const [
-                        Shadow(color: Color(0xFF252525), offset: Offset(1, 1)),
-                      ],
+                    Text(
+                      widget.text,
+                      key: const ValueKey('home-splash-text'),
+                      maxLines: 1,
+                      softWrap: false,
+                      style: widget.style.copyWith(
+                        shadows: const [
+                          Shadow(
+                            color: Color(0xFF252525),
+                            offset: Offset(1, 1),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
         ),
       ],
     );
+  }
+}
+
+class _AnimatedSplashScale extends SingleChildRenderObjectWidget {
+  const _AnimatedSplashScale({
+    required this.animation,
+    required this.alignment,
+    required super.child,
+  });
+
+  final Animation<double> animation;
+  final Alignment alignment;
+
+  @override
+  _RenderAnimatedSplashScale createRenderObject(BuildContext context) =>
+      _RenderAnimatedSplashScale(animation: animation, alignment: alignment);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderAnimatedSplashScale renderObject,
+  ) {
+    renderObject
+      ..animation = animation
+      ..alignment = alignment;
+  }
+}
+
+class _RenderAnimatedSplashScale extends RenderTransform {
+  _RenderAnimatedSplashScale({
+    required Animation<double> animation,
+    required Alignment alignment,
+  }) : _animation = animation,
+       super(
+         transform: _matrixFor(animation.value),
+         alignment: alignment,
+         transformHitTests: false,
+       );
+
+  Animation<double> _animation;
+
+  static Matrix4 _matrixFor(double value) {
+    final scale = (1.8 - 0.1 * math.sin(value * 2 * math.pi).abs()) / 1.8;
+    return Matrix4.diagonal3Values(scale, scale, 1.0);
+  }
+
+  set animation(Animation<double> value) {
+    if (identical(_animation, value)) return;
+    if (attached) _animation.removeListener(_updateTransform);
+    _animation = value;
+    if (attached) _animation.addListener(_updateTransform);
+    _updateTransform();
+  }
+
+  void _updateTransform() {
+    transform = _matrixFor(_animation.value);
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _animation.addListener(_updateTransform);
+    _updateTransform();
+  }
+
+  @override
+  void detach() {
+    _animation.removeListener(_updateTransform);
+    super.detach();
   }
 }

@@ -11,7 +11,7 @@
       "regions": ["icn1"]
     },
     "api/proxy.js": {
-      "maxDuration": 10,
+      "maxDuration": 30,
       "regions": [
         "icn1"
       ]
@@ -38,6 +38,18 @@
         {
           "key": "Cross-Origin-Embedder-Policy",
           "value": "credentialless"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
         }
       ]
     },

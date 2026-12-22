@@ -21,11 +21,11 @@ class SeatCard extends StatelessWidget {
     final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
 
     final usageValue = (seat.usageRate / 100).clamp(0.0, 1.0).toDouble();
-    final usageColor = _usageColor(context, seat.usageRate);
+    final usageColor = _usageColor(context, seat);
     final statusLabel = _statusLabel(seat);
 
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: palette.cardSurface,
         borderRadius: BorderRadius.circular(12),
@@ -49,7 +49,7 @@ class SeatCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
-                  vertical: 5,
+                  vertical: 4,
                 ),
                 decoration: BoxDecoration(
                   color: usageColor.withValues(alpha: 0.12),
@@ -57,10 +57,9 @@ class SeatCard extends StatelessWidget {
                 ),
                 child: Text(
                   statusLabel,
-                  style: TextStyle(
+                  style: theme.textTheme.labelMedium?.copyWith(
                     color: usageColor,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w600,
                     height: 1,
                   ),
                 ),
@@ -78,24 +77,25 @@ class SeatCard extends StatelessWidget {
                   children: [
                     TextSpan(
                       text: '${seat.availableSeats}',
-                      style: TextStyle(
+                      style: theme.textTheme.headlineSmall?.copyWith(
                         color: usageColor,
-                        fontSize: 26,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     TextSpan(
                       text: '석 남음',
-                      style: TextStyle(
+                      style: theme.textTheme.bodyMedium?.copyWith(
                         color: colorScheme.onSurface,
-                        fontSize: 14,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
                 ),
               ),
-              Text('전체 ${seat.totalSeats}석', style: _metaStyle(context)),
+              Text(
+                '전체 ${seat.totalSeats}석 · 사용률 ${_formatRate(seat.usageRate)}',
+                style: _metaStyle(context),
+              ),
             ],
           ),
           if (changeLabel != null) ...[
@@ -105,14 +105,9 @@ class SeatCard extends StatelessWidget {
           const SizedBox(height: 8),
           _AnimatedSeatProgress(
             value: usageValue,
-            minHeight: 7,
+            minHeight: 8,
             color: usageColor,
             backgroundColor: palette.cardSurfaceMuted,
-          ),
-          const SizedBox(height: 7),
-          Text(
-            '사용률 ${_formatRate(seat.usageRate)}',
-            style: _metaStyle(context),
           ),
           if (onHistory != null)
             Align(
@@ -153,7 +148,7 @@ class SeatCard extends StatelessWidget {
 
     return Theme.of(context).textTheme.bodySmall?.copyWith(
       color: palette.textSecondary,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w500,
       height: 1.1,
     );
   }
@@ -193,16 +188,16 @@ class _AnimatedSeatProgress extends StatelessWidget {
   }
 }
 
-Color _usageColor(BuildContext context, double usageRate) {
+Color _usageColor(BuildContext context, Seat seat) {
   final palette =
       Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
-  if (usageRate >= 85) {
+  if (seat.availableSeats <= 0 || seat.usageRate >= 85) {
     return palette.seatCrowded;
   }
-  if (usageRate >= 65) {
+  if (seat.usageRate >= 65) {
     return palette.warning;
   }
-  if (usageRate >= 40) {
+  if (seat.usageRate >= 40) {
     return palette.seatModerate;
   }
   return palette.seatAvailable;

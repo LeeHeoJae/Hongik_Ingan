@@ -112,6 +112,15 @@ void main() {
           );
           await tester.pump(const Duration(milliseconds: 300));
           expect(find.byType(AlertDialog), findsOneWidget);
+          final dialogSurface = tester.getSize(
+            find
+                .descendant(
+                  of: find.byType(AlertDialog),
+                  matching: find.byType(Material),
+                )
+                .first,
+          );
+          expect(dialogSurface.width, lessThanOrEqualTo(440));
           expect(find.text('v1.4.0'), findsOneWidget);
           expect(
             find.text('업데이트하기'),

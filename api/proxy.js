@@ -1,5 +1,11 @@
 const { TextDecoder } = require('util');
-const { createProxyUpstream, SECOND_MS, PROXY_REQUEST_BUDGET_SECONDS } = require('../server/proxy_upstream');
+const {
+  createProxyUpstream,
+  preconnectAfterLogin,
+  SECOND_MS,
+  PROXY_REQUEST_BUDGET_SECONDS
+} = require('../server/proxy_upstream');
+const { runLogin } = require('../server/proxy_login');
 
 const {
   PublicResponseCache,
@@ -10,13 +16,16 @@ const {
   shouldBypassPublicCache
 } = require('../server/proxy_cache');
 
-const ALLOWED_HOSTS = new Set([
+const HTTPS_ALLOWED_HOSTS = new Set([
   'my.hongik.ac.kr',
   'ap.hongik.ac.kr',
   'cn.hongik.ac.kr',
   'at.hongik.ac.kr',
   'www.hongik.ac.kr',
-  'apps.hongik.ac.kr',
+  'apps.hongik.ac.kr'
+]);
+
+const HTTP_SEAT_HOSTS = new Set([
   '203.249.67.222',
   '203.249.65.81',
   '223.194.83.66'
@@ -94,6 +103,10 @@ module.exports = async function handler(req, res) {
     }
 
     const proxyRequestUrl = readProxyRequestUrl(req);
+    if (proxyRequestUrl.searchParams.has('login')) {
+      await handleLogin(req, res, proxyRequestUrl.searchParams.get('login'));
+      return;
+    }
     const targetUrl = readTargetUrl(proxyRequestUrl);
     if (!targetUrl) {
       console.warn('[proxy] missing target url', req.method, req.url);
@@ -115,6 +128,7 @@ module.exports = async function handler(req, res) {
       proxyRequestUrl
     );
     const body = await readRequestBody(req);
+    preconnectAfterLogin(targetUrl);
     console.info(
       '[proxy] ->',
       req.method,
@@ -226,7 +240,7 @@ module.exports = async function handler(req, res) {
       upstream,
       cacheStatus
     );
-    res.end(upstream.body);
+    res.end(req.method === 'HEAD' ? undefined : upstream.body);
   } catch (error) {
     console.error('[proxy] !!', error);
     // Only client errors carry a safe message; upstream details stay in logs.
@@ -238,6 +252,31 @@ module.exports = async function handler(req, res) {
     }));
   }
 };
+
+// Login shares this function with later attendance requests so that they can
+// reuse the same warm instance: the school rejects a session whose IP changes.
+async function handleLogin(req, res, mode) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST' || (mode !== 'full' && mode !== 'prepared')) {
+    res.statusCode = 400;
+    res.end('Invalid login request.');
+    return;
+  }
+  const steps = await runLogin({
+    requestUpstream,
+    headers: req.headers,
+    body: await readRequestBody(req),
+    includeLoginPage: mode === 'full'
+  });
+  res.statusCode = 200;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.end(JSON.stringify({
+    steps: steps.map(({ setCookies, ...step }) => ({
+      ...step,
+      setCookies: setCookies.length > 0 ? encodeTargetSetCookies(setCookies) : null
+    }))
+  }));
+}
 
 function safeUrl(url) {
   const safe = new URL(url.toString());
@@ -274,11 +313,16 @@ function readTargetUrl(requestUrl) {
 
 // Only default ports of allow-listed school hosts, without embedded credentials.
 function isAllowedTarget(url) {
-  return (url.protocol === 'https:' || url.protocol === 'http:') &&
-    url.port === '' &&
-    url.username === '' &&
-    url.password === '' &&
-    ALLOWED_HOSTS.has(url.hostname);
+  if (url.port !== '' || url.username !== '' || url.password !== '') {
+    return false;
+  }
+  if (url.protocol === 'https:') {
+    return HTTPS_ALLOWED_HOSTS.has(url.hostname);
+  }
+  if (url.protocol === 'http:') {
+    return HTTP_SEAT_HOSTS.has(url.hostname);
+  }
+  return false;
 }
 
 async function sharePublicRequest(cacheKey, requestOperation) {
@@ -515,7 +559,7 @@ function validatedTargetHeader(value, headerName) {
   } catch {
     throw Object.assign(new Error(`Invalid target ${headerName} header.`), { statusCode: 400 });
   }
-  if (url.protocol !== 'https:' || !ALLOWED_HOSTS.has(url.hostname)) {
+  if (url.protocol !== 'https:' || !HTTPS_ALLOWED_HOSTS.has(url.hostname)) {
     throw Object.assign(new Error(`Target ${headerName} is not allowed.`), { statusCode: 400 });
   }
   return headerName === 'origin' ? url.origin : url.toString();

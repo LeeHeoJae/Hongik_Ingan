@@ -758,4 +758,62 @@ void main() {
     await tester.tap(find.byType(IconButton));
     expect(taps, 1);
   });
+
+  testWidgets('does not re-run geometry hit-testing during steady pulsing', (
+    tester,
+  ) async {
+    await tester.runAsync(loadAppFonts);
+    var geometryChecks = 0;
+    await tester.pumpWidget(
+      _geometrySubject(
+        animate: true,
+        obstacle: const Rect.fromLTWH(0, 0, 320, 160),
+        contentOnly: true,
+        obstacleChild: Align(
+          alignment: Alignment.bottomRight,
+          child: _ClipProbe(
+            onDescribeClip: () => geometryChecks++,
+            child: const SizedBox(width: 24, height: 24),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(find.byKey(_text), findsOneWidget);
+    final settledChecks = geometryChecks;
+    expect(settledChecks, greaterThan(0));
+    for (var frame = 0; frame < 10; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(geometryChecks, settledChecks);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+}
+
+class _ClipProbe extends SingleChildRenderObjectWidget {
+  const _ClipProbe({required this.onDescribeClip, required super.child});
+
+  final VoidCallback onDescribeClip;
+
+  @override
+  _ClipProbeBox createRenderObject(BuildContext context) =>
+      _ClipProbeBox(onDescribeClip);
+
+  @override
+  void updateRenderObject(BuildContext context, _ClipProbeBox renderObject) {
+    renderObject.onDescribeClip = onDescribeClip;
+  }
+}
+
+class _ClipProbeBox extends RenderProxyBox {
+  _ClipProbeBox(this.onDescribeClip);
+
+  VoidCallback onDescribeClip;
+
+  @override
+  Rect? describeApproximatePaintClip(RenderObject child) {
+    onDescribeClip();
+    return super.describeApproximatePaintClip(child);
+  }
 }

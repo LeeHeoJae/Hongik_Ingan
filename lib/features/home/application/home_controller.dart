@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:hongik_ingan/core/app_config.dart';
 import 'package:hongik_ingan/core/logging/logger.dart';
+import 'package:hongik_ingan/core/logging/startup_timeline.dart';
 import 'package:hongik_ingan/core/network/school_transport.dart';
 import 'package:hongik_ingan/core/network/school_transport_provider.dart';
 import 'package:hongik_ingan/core/user_dao.dart';
@@ -19,77 +20,7 @@ import 'package:hongik_ingan/features/update/domain/update_check_result.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'home_controller.g.dart';
-
-enum LoginStatus {
-  required,
-  checkingSession,
-  loggingIn,
-  automaticLogin,
-  recoveringSession,
-  securityCodeRequired,
-  verifyingSecurityCode,
-  failed,
-  expired,
-  verificationFailed,
-}
-
-@immutable
-class HomeState {
-  const HomeState({
-    this.isLoggedIn = false,
-    this.loginStatus = LoginStatus.required,
-    this.statusMessage = '서비스를 이용하려면 로그인해 주세요.',
-    this.rememberMe = false,
-    this.autoLogin = false,
-    this.userId,
-    this.recoveryPhase = SessionRecoveryPhase.idle,
-    this.updateCheck = const UpdateCheckResult.idle(),
-  });
-
-  bool get isLoading => switch (loginStatus) {
-    LoginStatus.checkingSession ||
-    LoginStatus.loggingIn ||
-    LoginStatus.verifyingSecurityCode ||
-    LoginStatus.automaticLogin ||
-    LoginStatus.recoveringSession => true,
-    _ => false,
-  };
-
-  bool get isSecurityCodeStage =>
-      loginStatus == LoginStatus.securityCodeRequired ||
-      loginStatus == LoginStatus.verifyingSecurityCode;
-
-  final bool isLoggedIn;
-  final LoginStatus loginStatus;
-  final String statusMessage;
-  final bool rememberMe;
-  final bool autoLogin;
-  final String? userId;
-  final SessionRecoveryPhase recoveryPhase;
-  final UpdateCheckResult updateCheck;
-
-  HomeState copyWith({
-    bool? isLoggedIn,
-    LoginStatus? loginStatus,
-    String? statusMessage,
-    bool? rememberMe,
-    bool? autoLogin,
-    String? userId,
-    SessionRecoveryPhase? recoveryPhase,
-    UpdateCheckResult? updateCheck,
-  }) {
-    return HomeState(
-      isLoggedIn: isLoggedIn ?? this.isLoggedIn,
-      loginStatus: loginStatus ?? this.loginStatus,
-      statusMessage: statusMessage ?? this.statusMessage,
-      rememberMe: rememberMe ?? this.rememberMe,
-      autoLogin: autoLogin ?? this.autoLogin,
-      userId: userId ?? this.userId,
-      recoveryPhase: recoveryPhase ?? this.recoveryPhase,
-      updateCheck: updateCheck ?? this.updateCheck,
-    );
-  }
-}
+part 'home_state.dart';
 
 @Riverpod(keepAlive: true)
 class HomeController extends _$HomeController {
@@ -122,6 +53,7 @@ class HomeController extends _$HomeController {
   final _credentialOperations = CredentialOperationQueue();
   int _credentialRevision = 0;
   (String, String)? _sessionCredentials;
+  (String, String)? _pendingSecurityCodeCredentials;
   late final _relogin = AutomaticReloginPolicy(_now);
 
   DateTime? get automaticReloginRetryAt => _relogin.retryAt;
@@ -131,10 +63,11 @@ class HomeController extends _$HomeController {
   @override
   HomeState build() {
     _transport = ref.watch(schoolTransportProvider);
-    _authService = AuthService(_transport, now: _now);
+    _authService = AuthService(_transport, now: _now, reloginAttempts: 3);
     ref.onDispose(() {
       _updateChecks.dispose();
       _sessionCredentials = null;
+      _pendingSecurityCodeCredentials = null;
       _authService.invalidateLoginPagePreparation();
     });
     // 로그인 여부나 사용자 ID가 변경되면 출결 상태 초기화
@@ -163,6 +96,7 @@ class HomeController extends _$HomeController {
 
   Future<(String?, String?)> initializeApp() async {
     await _appConfig.init();
+    StartupTimeline.mark('configLoaded');
     if (!ref.mounted) return (null, null);
     state = state.copyWith(
       rememberMe: _appConfig.rememberMe,
@@ -172,6 +106,26 @@ class HomeController extends _$HomeController {
 
     return (_appConfig.savedId, _appConfig.savedPw);
   }
+
+  /// 첫 화면을 기다리지 않고 저장된 설정 확인과 세션 복원을 시작한다.
+  ///
+  /// main에서 runApp 전에 한 번 부른다. 화면은 [initialRestore]로 결과를 기다린다.
+  void beginInitialRestore() {
+    if (_initialRestore != null) return;
+    final restore = () async {
+      final saved = await initializeApp();
+      if (!ref.mounted) return;
+      await restoreInitialSession(saved.$1 ?? '', saved.$2 ?? '');
+    }();
+    _initialRestore = restore;
+    // 오류는 화면 쪽에서 initialRestore를 기다릴 때 전달된다.
+    restore.ignore();
+  }
+
+  Future<void>? _initialRestore;
+
+  /// [beginInitialRestore]로 이미 시작한 초기 복원. 시작하지 않았으면 null.
+  Future<void>? get initialRestore => _initialRestore;
 
   Future<void> restoreInitialSession(String id, String pw) async {
     if (!ref.mounted) return;
@@ -201,12 +155,15 @@ class HomeController extends _$HomeController {
       ({String body, DateTime receivedAt})? attendancePage;
       void capturePage(String body) =>
           attendancePage = (body: body, receivedAt: _now());
+      StartupTimeline.mark('sessionCheckStart');
       final status = await _authService.checkSessionStatus(
         onAttendancePage: capturePage,
       );
+      StartupTimeline.mark('sessionCheckDone');
       if (!ref.mounted || generation != _authGeneration) return;
       switch (status) {
         case SessionStatus.valid:
+          _appConfig.clearSavedPassword();
           state = state.copyWith(
             isLoggedIn: true,
             loginStatus: LoginStatus.required,
@@ -228,6 +185,7 @@ class HomeController extends _$HomeController {
           if (!ref.mounted || generation != _authGeneration) return;
           if (recovered == SessionRecoveryResult.securityCodeRequired) return;
           if (recovered.isRestored || _relogin.retryAt != null) {
+            _appConfig.clearSavedPassword();
             // Keep the saved account context while a transport retry is pending.
             state = state.copyWith(
               isLoggedIn: true,
@@ -399,13 +357,19 @@ class HomeController extends _$HomeController {
   }
 
   /// Share recovery with concurrent lecture requests and foreground checks.
-  Future<SessionRecoveryResult> recoverAttendanceSession() {
+  ///
+  /// 이미 진행 중인 복구에 합류하면 [onAttendancePage]는 호출되지 않는다.
+  Future<SessionRecoveryResult> recoverAttendanceSession({
+    void Function(String)? onAttendancePage,
+  }) {
     final active = _sessionRecoveryInFlight;
     if (active != null) return active;
     if (!state.isLoggedIn || state.isLoading) {
       return Future.value(SessionRecoveryResult.cancelled);
     }
-    return _shareSessionRecovery(_recoverAttendanceSession());
+    return _shareSessionRecovery(
+      _recoverAttendanceSession(onAttendancePage: onAttendancePage),
+    );
   }
 
   Future<SessionRecoveryResult> _shareSessionRecovery(
@@ -435,21 +399,21 @@ class HomeController extends _$HomeController {
         (state.isLoggedIn || startingUp) &&
         (canApplyResult?.call() ?? true);
     final previousPhase = state.recoveryPhase;
+    final reloginSnapshot = _relogin.snapshot();
     String? reauthenticationPassword;
     String usePassword(String password) {
       reauthenticationPassword = password;
       return password;
     }
 
+    SessionRecoveryPhase? credentialFailurePhase;
     ref.read(attendanceProvider.notifier).markSessionUnverified();
     String? noPassword(String reason) {
       logMsg(
         'attendance recovery credentialsUnavailable reason=$reason',
         level: LogLevel.info,
       );
-      state = state.copyWith(
-        recoveryPhase: SessionRecoveryPhase.credentialsUnavailable,
-      );
+      credentialFailurePhase = SessionRecoveryPhase.credentialsUnavailable;
       return null;
     }
 
@@ -467,12 +431,10 @@ class HomeController extends _$HomeController {
               'attendance recovery reauthenticationSkipped reason=alreadyAttempted',
               level: LogLevel.info,
             );
-            state = state.copyWith(
-              recoveryPhase:
-                  previousPhase == SessionRecoveryPhase.credentialsRejected
-                  ? previousPhase
-                  : SessionRecoveryPhase.unavailable,
-            );
+            credentialFailurePhase =
+                previousPhase == SessionRecoveryPhase.credentialsRejected
+                ? previousPhase
+                : SessionRecoveryPhase.unavailable;
             return null;
           }
           final sessionCredentials = _sessionCredentials;
@@ -488,10 +450,9 @@ class HomeController extends _$HomeController {
                 credentials.$1.toUpperCase() == userId?.toUpperCase()
                 ? credentials.$2
                 : null;
-            if (password == null || password.isEmpty) {
-              return noPassword('missingOrMismatchedResumeCredentials');
+            if (password != null && password.isNotEmpty) {
+              return usePassword(password);
             }
-            return usePassword(password);
           }
           (String?, String?) credentials = (null, null);
           final loaded = await _credentialOperations.run(() async {
@@ -523,7 +484,10 @@ class HomeController extends _$HomeController {
         onAttendancePage: onAttendancePage,
         canContinue: canContinue,
       );
-      if (!canContinue()) return SessionRecoveryResult.cancelled;
+      if (!canContinue()) {
+        _relogin.restore(reloginSnapshot);
+        return SessionRecoveryResult.cancelled;
+      }
       if (recovered.isRestored) {
         if (reauthenticationPassword != null && userId != null) {
           _sessionCredentials = (userId, reauthenticationPassword!);
@@ -534,11 +498,18 @@ class HomeController extends _$HomeController {
         return recovered;
       }
       if (recovered == SessionRecoveryResult.cancelled) {
+        _relogin.restore(reloginSnapshot);
         state = state.copyWith(recoveryPhase: previousPhase);
         return recovered;
       }
       if (recovered == SessionRecoveryResult.securityCodeRequired) {
         _resetAutomaticRelogin();
+        _pendingSecurityCodeCredentials =
+            userId != null &&
+                reauthenticationPassword != null &&
+                reauthenticationPassword!.isNotEmpty
+            ? (userId, reauthenticationPassword!)
+            : null;
         state = state.copyWith(
           isLoggedIn: false,
           loginStatus: LoginStatus.securityCodeRequired,
@@ -556,9 +527,15 @@ class HomeController extends _$HomeController {
         state = state.copyWith(
           recoveryPhase: SessionRecoveryPhase.credentialsRejected,
         );
-      } else if (state.recoveryPhase !=
-              SessionRecoveryPhase.credentialsUnavailable &&
-          state.recoveryPhase != SessionRecoveryPhase.credentialsRejected) {
+      } else if (recovered == SessionRecoveryResult.loginRequired &&
+          credentialFailurePhase != null) {
+        state = state.copyWith(recoveryPhase: credentialFailurePhase);
+      } else if (credentialFailurePhase ==
+          SessionRecoveryPhase.credentialsRejected) {
+        state = state.copyWith(
+          recoveryPhase: SessionRecoveryPhase.credentialsRejected,
+        );
+      } else {
         state = state.copyWith(recoveryPhase: SessionRecoveryPhase.unavailable);
       }
       ref
@@ -585,6 +562,7 @@ class HomeController extends _$HomeController {
 
   Future<void> requestSessionLogin() async {
     _sessionCredentials = null;
+    _pendingSecurityCodeCredentials = null;
     _resetAutomaticRelogin();
     _sessionRecoveryInFlight = null;
     _authGeneration++;
@@ -617,6 +595,7 @@ class HomeController extends _$HomeController {
       _login(id, pw, securityCode: securityCode);
 
   void invalidateSecurityCodeChallenge() {
+    _pendingSecurityCodeCredentials = null;
     if (state.loginStatus != LoginStatus.securityCodeRequired) return;
     _authGeneration++;
     _resetAutomaticRelogin();
@@ -632,7 +611,18 @@ class HomeController extends _$HomeController {
     bool automatic = false,
     String? securityCode,
   }) async {
-    if (id.isEmpty || pw.isEmpty) {
+    var effectiveId = id;
+    var effectivePw = pw;
+    if (securityCode != null && (effectiveId.isEmpty || effectivePw.isEmpty)) {
+      final pending = _pendingSecurityCodeCredentials;
+      if (pending != null &&
+          (effectiveId.isEmpty ||
+              effectiveId.toUpperCase() == pending.$1.toUpperCase())) {
+        if (effectiveId.isEmpty) effectiveId = pending.$1;
+        if (effectivePw.isEmpty) effectivePw = pending.$2;
+      }
+    }
+    if (effectiveId.isEmpty || effectivePw.isEmpty) {
       return const LoginResult.failure(
         LoginFailureKind.invalidInput,
         '학번과 비밀번호를 모두 입력해 주세요.',
@@ -640,6 +630,9 @@ class HomeController extends _$HomeController {
     }
     _sessionRecoveryInFlight = null;
     _sessionCredentials = null;
+    if (securityCode == null) {
+      _pendingSecurityCodeCredentials = null;
+    }
     _resetAutomaticRelogin();
     _updateChecks.cancelScheduled();
     final generation = ++_authGeneration;
@@ -660,8 +653,8 @@ class HomeController extends _$HomeController {
     );
     ({String body, DateTime receivedAt})? attendancePage;
     final result = await _authService.login(
-      id,
-      pw,
+      effectiveId,
+      effectivePw,
       securityCode: securityCode,
       usePreparedLogin: !automatic && securityCode == null,
       canContinue: () => ref.mounted && generation == _authGeneration,
@@ -672,6 +665,7 @@ class HomeController extends _$HomeController {
       return const LoginResult.cancelled();
     }
     if (result.isSuccess) {
+      _pendingSecurityCodeCredentials = null;
       final saved = await _credentialOperations.run(() async {
         if (!ref.mounted ||
             generation != _authGeneration ||
@@ -679,7 +673,7 @@ class HomeController extends _$HomeController {
           return;
         }
         try {
-          await _userDao.save(id, pw);
+          await _userDao.save(effectiveId, effectivePw);
         } catch (_) {
           _appConfig.clearSavedCredentials();
           await _userDao.delete();
@@ -689,7 +683,8 @@ class HomeController extends _$HomeController {
       if (!ref.mounted || generation != _authGeneration) {
         return const LoginResult.cancelled();
       }
-      _sessionCredentials = (id, pw);
+      _appConfig.clearSavedPassword();
+      _sessionCredentials = (effectiveId, effectivePw);
       state = state.copyWith(
         isLoggedIn: true,
         loginStatus: LoginStatus.required,
@@ -697,17 +692,21 @@ class HomeController extends _$HomeController {
         statusMessage: saved
             ? '로그인했어요. 세션을 활성화했어요.'
             : '로그인했지만 로그인 정보 저장에 실패했어요.',
-        userId: id,
+        userId: effectiveId,
       );
       _prefetchLecture(attendancePage);
       scheduleUpdateCheck(delay: const Duration(seconds: 2));
     } else if (result.needsSecurityCode) {
+      _pendingSecurityCodeCredentials = (effectiveId, effectivePw);
       state = state.copyWith(
         isLoggedIn: false,
         loginStatus: LoginStatus.securityCodeRequired,
         statusMessage: '보안코드를 입력해 주세요.',
       );
     } else {
+      if (securityCode == null) {
+        _pendingSecurityCodeCredentials = null;
+      }
       state = state.copyWith(
         isLoggedIn: false,
         loginStatus: securityCode == null
@@ -787,8 +786,10 @@ class HomeController extends _$HomeController {
   }
 
   Future<void> logout() async {
+    _appConfig.clearSavedPassword();
     _sessionRecoveryInFlight = null;
     _sessionCredentials = null;
+    _pendingSecurityCodeCredentials = null;
     _resetAutomaticRelogin();
     final generation = ++_authGeneration;
     ref.read(attendanceProvider.notifier).resetSession();

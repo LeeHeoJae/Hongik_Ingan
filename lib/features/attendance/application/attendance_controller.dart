@@ -4,6 +4,7 @@ import 'dart:io' show HttpDate, HttpException;
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:hongik_ingan/core/logging/logger.dart';
+import 'package:hongik_ingan/core/logging/startup_timeline.dart';
 
 import 'attendance_data_source.dart';
 import 'attendance_location_service.dart';
@@ -20,6 +21,8 @@ import 'package:hongik_ingan/features/home/domain/session_recovery_result.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'attendance_controller.g.dart';
+
+const Object _unset = Object();
 
 /// 전자출결의 진행 단계.
 enum AttendancePhase {
@@ -86,7 +89,7 @@ class AttendanceState {
     Lecture? currentLecture,
     AttendancePhase? phase,
     bool? hasCheckedLecture,
-    String? error,
+    Object? error = _unset,
     bool? isLectureStale,
     bool? isRetryingFailedLecture,
     DateTime? retryNotBefore,
@@ -96,7 +99,7 @@ class AttendanceState {
       currentLecture: currentLecture ?? this.currentLecture,
       phase: phase ?? this.phase,
       hasCheckedLecture: hasCheckedLecture ?? this.hasCheckedLecture,
-      error: error,
+      error: identical(error, _unset) ? this.error : error as String?,
       sessionExpired: sessionExpired,
       retryNotBefore: retryNotBefore ?? this.retryNotBefore,
       isLectureStale: isLectureStale ?? this.isLectureStale,
@@ -190,7 +193,9 @@ class AttendanceController extends _$AttendanceController {
     final generation = _sessionGeneration;
     _recoveryNoticeTimer = Timer(remaining, () {
       _recoveryNoticeTimer = null;
-      if (!_isCurrentSession(generation) || _transientFailureSince == null) {
+      if (!_isCurrentSession(generation) ||
+          _transientFailureSince == null ||
+          hasActiveSubmission) {
         return;
       }
       state = state.copyWith(error: connectionDelayMessage);
@@ -263,31 +268,38 @@ class AttendanceController extends _$AttendanceController {
     try {
       final recoveryAlreadyRequested = _submissionNeedsRecovery;
       SessionRecoveryResult? recovery;
+      String? recoveredPage;
       _submissionNeedsRecovery = false;
       if (recoveryAlreadyRequested) {
         recovery = await ref
             .read(homeControllerProvider.notifier)
-            .recoverAttendanceSession();
+            .recoverAttendanceSession(
+              onAttendancePage: (body) => recoveredPage = body,
+            );
         if (!_isCurrentSession(generation)) return;
       }
-      var result = await _attendanceService.getActiveLecture(
-        isAutomatic: isAutomatic,
-      );
+      var result =
+          _activeLectureFrom(recovery, recoveredPage) ??
+          await _attendanceService.getActiveLecture(isAutomatic: isAutomatic);
       if (!_isCurrentSession(generation)) return;
       if (result.ssoIntegrationError || result.transient) {
-        state = state.copyWith(isLectureStale: true, error: state.error);
+        state = state.copyWith(isLectureStale: true);
         _startRecoveryNotice();
       }
       if (!recoveryAlreadyRequested &&
           (result.sessionExpired || result.ssoIntegrationError)) {
         recovery = await ref
             .read(homeControllerProvider.notifier)
-            .recoverAttendanceSession();
+            .recoverAttendanceSession(
+              onAttendancePage: (body) => recoveredPage = body,
+            );
         if (!_isCurrentSession(generation)) return;
         if (recovery.isRestored) {
-          result = await _attendanceService.getActiveLecture(
-            isAutomatic: isAutomatic,
-          );
+          result =
+              _activeLectureFrom(recovery, recoveredPage) ??
+              await _attendanceService.getActiveLecture(
+                isAutomatic: isAutomatic,
+              );
           if (!_isCurrentSession(generation)) return;
         }
       }
@@ -302,6 +314,7 @@ class AttendanceController extends _$AttendanceController {
             hasCheckedLecture: true,
             submissionResult: state.submissionResult,
           );
+          StartupTimeline.finish('lectureShown');
           break;
         case LectureFetchStatus.failure:
           ref
@@ -375,6 +388,23 @@ class AttendanceController extends _$AttendanceController {
     }
   }
 
+  /// 세션 복구 중 받은 출결 페이지에 출석할 수업이 있으면 다시 조회하지 않고 쓴다.
+  ///
+  /// 수업이 없으면 자동 확인이 이어지므로, 재로그인이 반복되지 않도록 null을 돌려줘
+  /// 새 조회로 세션을 검증하게 한다.
+  LectureFetchResult? _activeLectureFrom(
+    SessionRecoveryResult? recovery,
+    String? page,
+  ) {
+    if (page == null ||
+        recovery?.isRestored != true ||
+        ref.read(attendanceDataSourceOverrideProvider) != null) {
+      return null;
+    }
+    final result = _attendanceService.parseLecturePage(page);
+    return result.status == LectureFetchStatus.success ? result : null;
+  }
+
   /// End only this flow's notice without discarding a newer lecture query.
   void finishAttendanceFlow(int revision) {
     if (!ref.mounted ||
@@ -382,7 +412,7 @@ class AttendanceController extends _$AttendanceController {
         state.submissionResult == null) {
       return;
     }
-    state = state.copyWith(error: state.error, clearSubmissionResult: true);
+    state = state.copyWith(clearSubmissionResult: true);
     if (ref.read(homeControllerProvider).loginStatus == LoginStatus.expired) {
       unawaited(
         ref.read(homeControllerProvider.notifier).requestSessionLogin(),
@@ -456,12 +486,32 @@ class AttendanceController extends _$AttendanceController {
       hasCheckedLecture: true,
       submissionResult: state.submissionResult,
     );
+    StartupTimeline.finish('lectureShown');
     ref.read(homeControllerProvider.notifier).confirmAttendanceSession();
     return true;
   }
 
-  Future<Position> getUsersLocation() =>
-      const AttendanceLocationService().getUsersLocation();
+  Future<Position> getUsersLocation({
+    Future<bool> Function()? confirmPermission,
+  }) => const AttendanceLocationService().getUsersLocation(
+    confirmPermission: confirmPermission,
+  );
+
+  /// 출결과 위치 표시가 함께 쓰는 위치 조회. 테스트 환경의 대체 위치를 따른다.
+  Future<bool> _canPrepareLocationSilently() {
+    if (_locationProvider != null) return Future.value(true);
+    return const AttendanceLocationService().hasGrantedPermission();
+  }
+
+  Future<Position> currentPosition({
+    Future<bool> Function()? confirmPermission,
+  }) {
+    final override =
+        _locationProvider ??
+        ref.read(attendanceDataSourceOverrideProvider)?.locationProvider;
+    if (override != null) return override();
+    return getUsersLocation(confirmPermission: confirmPermission);
+  }
 
   /// 출석 번호를 제출.
   ///
@@ -473,6 +523,7 @@ class AttendanceController extends _$AttendanceController {
     String? userId,
     Future<bool> Function(AttendanceSubmissionResult previousResult)?
     confirmUnconfirmedRetry,
+    Future<bool> Function()? confirmLocationPermission,
   }) async {
     if (state.isBusy ||
         ref.read(homeControllerProvider).isLoading ||
@@ -507,7 +558,9 @@ class AttendanceController extends _$AttendanceController {
         }
       }
       final codeRequest = requestAuthCode();
-      final locationRequest = _prepareLocation();
+      final locationRequest = await _canPrepareLocationSilently()
+          ? _prepareLocation()
+          : null;
       final authCode = await codeRequest;
       if (!_isCurrentSession(generation) ||
           !canContinue() ||
@@ -516,10 +569,16 @@ class AttendanceController extends _$AttendanceController {
         return null;
       }
       state = state.copyWith(phase: AttendancePhase.locating);
-      var location = await locationRequest;
+      var location = locationRequest != null
+          ? await locationRequest
+          : await _prepareLocation(
+              confirmPermission: confirmLocationPermission,
+            );
       if (!_isCurrentSession(generation) || !canContinue()) return null;
       if (_isExpired(location.completedAt)) {
-        location = await _prepareLocation();
+        location = await _prepareLocation(
+          confirmPermission: confirmLocationPermission,
+        );
         if (!_isCurrentSession(generation) || !canContinue()) return null;
       }
       if (location.error != null) {
@@ -593,14 +652,11 @@ class AttendanceController extends _$AttendanceController {
       DateTime completedAt,
     })
   >
-  _prepareLocation() async {
+  _prepareLocation({Future<bool> Function()? confirmPermission}) async {
     try {
-      final position =
-          await (_locationProvider ??
-              ref
-                  .read(attendanceDataSourceOverrideProvider)
-                  ?.locationProvider ??
-              getUsersLocation)();
+      final position = await currentPosition(
+        confirmPermission: confirmPermission,
+      );
       return (
         position: position,
         error: null,

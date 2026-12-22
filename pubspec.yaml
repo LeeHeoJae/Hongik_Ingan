@@ -2,7 +2,7 @@ name: hongik_ingan
 description: "널리 홍대생들을 이롭게 하라"
 publish_to: 'none'
 
-version: 1.4.3
+version: 1.6.0
 
 environment:
   sdk: ^3.14.0
@@ -56,8 +56,6 @@ flutter:
           weight: 700
         - asset: assets/fonts/Pretendard-ExtraBold.otf
           weight: 800
-        - asset: assets/fonts/Pretendard-Black.otf
-          weight: 900
 
 flutter_launcher_icons:
   android: "launcher_icon"

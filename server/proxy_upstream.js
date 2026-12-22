@@ -1,5 +1,6 @@
 const http = require('http');
 const https = require('https');
+const { PreconnectAgent } = require('./preconnect_agent');
 const { ProxyCookieJar } = require('./proxy_cookies');
 
 const TARGET_RETRY_REQUEST_HEADER = 'x-target-retry';
@@ -8,7 +9,9 @@ const UPSTREAM_TIMEOUT_SECONDS = 8;
 const PROXY_REQUEST_BUDGET_SECONDS = 9;
 const MAX_SAFE_METHOD_ATTEMPTS = 3;
 const MIN_RETRY_BUDGET_SECONDS = 1;
+const MAX_UPSTREAM_RESPONSE_BYTES = 4 * 1024 * 1024;
 const RETRYABLE_STATUS_CODES = new Set([408, 429, 500, 502, 503, 504]);
+const REDIRECT_STATUS_CODES = new Set([301, 302, 303, 307, 308]);
 const RETRYABLE_ERROR_CODES = new Set([
   'ECONNRESET',
   'ETIMEDOUT',
@@ -25,16 +28,30 @@ const httpAgent = new http.Agent({
   timeout: 10000
 });
 
-const httpsAgent = new https.Agent({
+const httpsAgent = new PreconnectAgent({
   keepAlive: true,
   keepAliveMsecs: 5000,
   maxSockets: 64,
   maxFreeSockets: 16,
-  timeout: 10000
+  // The attendance server drops idle connections after about 60 seconds.
+  // Close first so a submission does not reuse a connection being dropped.
+  timeout: 50000
 });
 
+// Login on ap is always followed by the attendance server.
+function preconnectAfterLogin(targetUrl) {
+  if (targetUrl.hostname === 'ap.hongik.ac.kr') {
+    httpsAgent.preconnect('at.hongik.ac.kr');
+  }
+}
 
-function createProxyUpstream({ isAllowedTarget, buildUpstreamHeaders, safeUrl, shouldFollowRedirects }) {
+function createProxyUpstream({
+  isAllowedTarget,
+  buildUpstreamHeaders,
+  safeUrl,
+  shouldFollowRedirects,
+  maxResponseBytes = MAX_UPSTREAM_RESPONSE_BYTES
+}) {
   async function requestUpstream(
     targetUrl,
     req,
@@ -134,6 +151,7 @@ function createProxyUpstream({ isAllowedTarget, buildUpstreamHeaders, safeUrl, s
         },
         (upstreamRes) => {
           const chunks = [];
+          let totalBytes = 0;
           let ended = false;
           upstreamRes.on('error', failResponse);
           upstreamRes.on('aborted', () => failResponse(interrupted()));
@@ -141,7 +159,18 @@ function createProxyUpstream({ isAllowedTarget, buildUpstreamHeaders, safeUrl, s
             if (!ended) failResponse(interrupted());
           });
           upstreamRes.on('data', (chunk) => {
-            if (!settled) chunks.push(chunk);
+            if (settled) return;
+            totalBytes += chunk.length;
+            if (totalBytes > maxResponseBytes) {
+              failResponse(
+                Object.assign(
+                  new Error('Upstream response body too large.'),
+                  { statusCode: 502 }
+                )
+              );
+              return;
+            }
+            chunks.push(chunk);
           });
           upstreamRes.on('end', () => {
             ended = true;
@@ -187,10 +216,31 @@ function createProxyUpstream({ isAllowedTarget, buildUpstreamHeaders, safeUrl, s
       const nextMethod = shouldRewriteRedirectToGet(upstream.statusCode, req.method)
         ? 'GET'
         : req.method;
+      const crossOrigin = redirectUrl.origin !== targetUrl.origin;
+      const nextHeaders = { ...req.headers };
+      if (crossOrigin) {
+        for (const key of Object.keys(nextHeaders)) {
+          const lower = key.toLowerCase();
+          if (
+            lower === 'authorization' ||
+            lower === 'x-target-origin' ||
+            lower === 'x-target-referer'
+          ) {
+            delete nextHeaders[key];
+          }
+        }
+      }
+      if (nextMethod === 'GET' && req.method !== 'GET') {
+        for (const key of Object.keys(nextHeaders)) {
+          if (key.toLowerCase() === 'content-type') {
+            delete nextHeaders[key];
+          }
+        }
+      }
       const nextReq = {
         ...req,
         method: nextMethod,
-        headers: req.headers
+        headers: nextHeaders
       };
       const nextBody = nextMethod === 'GET' || nextMethod === 'HEAD' ? Buffer.alloc(0) : body;
       console.info(
@@ -272,7 +322,7 @@ function createProxyUpstream({ isAllowedTarget, buildUpstreamHeaders, safeUrl, s
   }
 
   function isRedirect(statusCode) {
-    return statusCode >= 300 && statusCode < 400;
+    return REDIRECT_STATUS_CODES.has(statusCode);
   }
 
   function shouldRewriteRedirectToGet(statusCode, method) {
@@ -301,4 +351,10 @@ function createProxyUpstream({ isAllowedTarget, buildUpstreamHeaders, safeUrl, s
   return { requestUpstream, shouldRetry, isRetryableError, collectTargetSetCookies };
 }
 
-module.exports = { createProxyUpstream, SECOND_MS, PROXY_REQUEST_BUDGET_SECONDS };
+module.exports = {
+  createProxyUpstream,
+  preconnectAfterLogin,
+  SECOND_MS,
+  PROXY_REQUEST_BUDGET_SECONDS,
+  MAX_UPSTREAM_RESPONSE_BYTES
+};

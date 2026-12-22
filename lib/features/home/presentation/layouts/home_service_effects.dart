@@ -274,9 +274,12 @@ class HomeServiceAttentionSurfaceState
           borderRadius: BorderRadius.circular(20),
           side: _emphasized
               ? BorderSide(color: theme.colorScheme.primary, width: 2)
-              : light
-              ? BorderSide.none
-              : BorderSide(color: palette.cardOutline),
+              // BorderSide.none is black, which flashes while the theme fades.
+              : BorderSide(
+                  color: light
+                      ? palette.cardOutline.withValues(alpha: 0)
+                      : palette.cardOutline,
+                ),
         ),
         clipBehavior: Clip.antiAlias,
         shadowColor: palette.cardShadow,

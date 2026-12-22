@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:hongik_ingan/core/logging/logger.dart';
@@ -10,19 +12,27 @@ import '../domain/session_status.dart';
 import '../domain/login_result.dart';
 import '../domain/session_recovery_result.dart';
 
+part 'auth_session_models.dart';
+
 class AuthService {
-  AuthService(this._transport, {DateTime Function()? now})
-    : _now = now ?? DateTime.now;
+  AuthService(
+    this._transport, {
+    DateTime Function()? now,
+    this.reloginAttempts = 1,
+  }) : _now = now ?? DateTime.now;
 
   final SchoolTransport _transport;
   final DateTime Function() _now;
+
+  /// 로그인 직후 활성화가 SSO 오류로 실패할 때 즉시 반복할 최대 로그인 횟수.
+  final int reloginAttempts;
   static const _loginPageLifetime = Duration(minutes: 1);
   Future<void>? _loginPageInFlight;
   DateTime? _loginPagePreparedAt;
   int _loginPageGeneration = 0;
 
-  Future<void> _requestLoginPage() async {
-    await _transport.get(
+  Future<void> _requestLoginPage(SchoolHttpTransport http) async {
+    await http.get(
       'https://my.hongik.ac.kr/my/login.do',
       options: const SchoolRequestOptions(
         timeoutProfile: NetworkTimeoutProfile.loginPage,
@@ -33,7 +43,7 @@ class AuthService {
   Future<void> prepareLoginPage() async {
     if (_loginPageInFlight != null || _hasFreshLoginPage) return;
     final generation = _loginPageGeneration;
-    final request = _requestLoginPage();
+    final request = _requestLoginPage(_transport);
     _loginPageInFlight = request;
     try {
       await request;
@@ -60,7 +70,8 @@ class AuthService {
     _loginPagePreparedAt = null;
   }
 
-  Future<void> _prepareForLogin({required bool usePreparedLogin}) async {
+  /// 미리 받아 둔 로그인 페이지를 쓸 수 있으면 true.
+  Future<bool> _takePreparedLogin({required bool usePreparedLogin}) async {
     final pending = usePreparedLogin ? _loginPageInFlight : null;
     final ready = usePreparedLogin && _hasFreshLoginPage;
     invalidateLoginPagePreparation();
@@ -71,11 +82,32 @@ class AuthService {
       logMsg('login page preparation=reused', level: LogLevel.info);
     } else {
       logMsg('login page preparation=fresh', level: LogLevel.info);
-      await _requestLoginPage();
+    }
+    return pending != null || ready;
+  }
+
+  /// 로그인 단계를 보낼 전송 계층. 웹은 모든 단계를 한 번에 실행해 둔다.
+  Future<SchoolHttpTransport> _openLogin(
+    Map<String, String> loginData, {
+    required bool includeLoginPage,
+  }) async {
+    final SchoolHttpTransport transport = _transport;
+    if (transport is! BundledLoginTransport) return transport;
+    try {
+      return await (transport as BundledLoginTransport).bundleLogin(
+        loginData,
+        includeLoginPage: includeLoginPage,
+      );
+    } on DioException catch (e) {
+      // 이 기능이 없는 이전 배포로 되돌린 프록시는 400을 준다. 그때는 단계별로 로그인한다.
+      if (e.response?.statusCode != 400) rethrow;
+      logMsg('bundled login unavailable; using steps', level: LogLevel.info);
+      return transport;
     }
   }
 
-  /// Reuse SSO cookies first; reauthenticate only when activation rejects them.
+  /// Reauthenticate directly when credentials are available; otherwise fall
+  /// back to reusing SSO cookies via attendance session activation.
   Future<SessionRecoveryResult> recoverAttendanceSession({
     String? studentId,
     Future<String?> Function()? readPassword,
@@ -84,40 +116,12 @@ class AuthService {
     required bool Function() canContinue,
   }) async {
     if (!canContinue()) return SessionRecoveryResult.cancelled;
-    try {
-      await _activateAttendanceSession(
-        canContinue: canContinue,
-        onAttendancePage: onAttendancePage,
-      );
-      logMsg('attendance recovery result=reactivated', level: LogLevel.info);
-      return canContinue()
-          ? SessionRecoveryResult.restored
-          : SessionRecoveryResult.cancelled;
-    } on AttendanceSessionException catch (error) {
-      logMsg(
-        'attendance recovery activationRejected '
-        'sessionExpired=${error.sessionExpired} '
-        'ssoIntegrationError=${error.ssoIntegrationError}',
-        level: LogLevel.info,
-      );
-      if (!canContinue()) return SessionRecoveryResult.cancelled;
-      if (!error.sessionExpired && !error.ssoIntegrationError) {
-        return SessionRecoveryResult.temporarilyUnavailable;
-      }
-      final recoveryPassword = await readPassword?.call();
-      if (!canContinue()) return SessionRecoveryResult.cancelled;
-      if (studentId == null ||
-          studentId.isEmpty ||
-          recoveryPassword == null ||
-          recoveryPassword.isEmpty) {
-        logMsg(
-          'attendance recovery result=skipped reason=noEligibleCredentials',
-          level: LogLevel.info,
-        );
-        return error.sessionExpired
-            ? SessionRecoveryResult.loginRequired
-            : SessionRecoveryResult.temporarilyUnavailable;
-      }
+    final hasStudentId = studentId != null && studentId.isNotEmpty;
+    final recoveryPassword = hasStudentId ? await readPassword?.call() : null;
+    if (!canContinue()) return SessionRecoveryResult.cancelled;
+    if (hasStudentId &&
+        recoveryPassword != null &&
+        recoveryPassword.isNotEmpty) {
       logMsg('attendance recovery stage=reauthenticate', level: LogLevel.info);
       onReauthenticate?.call();
       final result = await login(
@@ -141,6 +145,36 @@ class AuthService {
       return result.failureKind == LoginFailureKind.credentials
           ? SessionRecoveryResult.loginRequired
           : SessionRecoveryResult.temporarilyUnavailable;
+    }
+
+    try {
+      await _activateAttendanceSession(
+        _transport,
+        canContinue: canContinue,
+        onAttendancePage: onAttendancePage,
+      );
+      logMsg('attendance recovery result=reactivated', level: LogLevel.info);
+      return canContinue()
+          ? SessionRecoveryResult.restored
+          : SessionRecoveryResult.cancelled;
+    } on AttendanceSessionException catch (error) {
+      logMsg(
+        'attendance recovery activationRejected '
+        'sessionExpired=${error.sessionExpired} '
+        'ssoIntegrationError=${error.ssoIntegrationError}',
+        level: LogLevel.info,
+      );
+      if (!canContinue()) return SessionRecoveryResult.cancelled;
+      if (!error.sessionExpired && !error.ssoIntegrationError) {
+        return SessionRecoveryResult.temporarilyUnavailable;
+      }
+      logMsg(
+        'attendance recovery result=skipped reason=noEligibleCredentials',
+        level: LogLevel.info,
+      );
+      return error.sessionExpired
+          ? SessionRecoveryResult.loginRequired
+          : SessionRecoveryResult.temporarilyUnavailable;
     } catch (e, stack) {
       logMsg(
         '출결 세션 복구 실패: $e',
@@ -156,13 +190,46 @@ class AuthService {
 
   /// 로그인 시도.
   ///
-  /// RTT 절감을 위해 로그인에 실패하더라도 로그인 요청은 보낸다.
+  /// 웹 프록시는 요청마다 출구 IP가 달라질 수 있고, 출결 서버는 로그인한 IP와
+  /// 다른 IP의 요청을 SSO 오류로 거부한다. 이때만 [reloginAttempts]번까지 로그인부터
+  /// 다시 한다. 보안코드 로그인은 같은 코드를 다시 보내지 않는다.
   Future<LoginResult> login(
     String studentId,
     String password, {
     String? securityCode,
     bool Function()? canContinue,
     bool usePreparedLogin = false,
+    void Function(String)? onAttendancePage,
+  }) async {
+    for (var attempt = 1; ; attempt++) {
+      final result = await _loginOnce(
+        studentId,
+        password,
+        securityCode: securityCode,
+        canContinue: canContinue,
+        usePreparedLogin: usePreparedLogin && attempt == 1,
+        onAttendancePage: onAttendancePage,
+      );
+      if (!result.isSsoIntegrationFailure ||
+          securityCode != null ||
+          attempt >= reloginAttempts ||
+          !(canContinue?.call() ?? true)) {
+        return result;
+      }
+      logMsg(
+        'login retry reason=ssoIntegrationError attempt=${attempt + 1}',
+        level: LogLevel.info,
+      );
+    }
+  }
+
+  /// RTT 절감을 위해 로그인에 실패하더라도 로그인 요청은 보낸다.
+  Future<LoginResult> _loginOnce(
+    String studentId,
+    String password, {
+    String? securityCode,
+    bool Function()? canContinue,
+    required bool usePreparedLogin,
     void Function(String)? onAttendancePage,
   }) async {
     if (canContinue != null && !canContinue()) {
@@ -176,14 +243,22 @@ class AuthService {
     }
     try {
       final loginData = {'USER_ID': studentId, 'PASSWD': password};
-      await _prepareForLogin(
+      final prepared = await _takePreparedLogin(
         usePreparedLogin: usePreparedLogin && securityCode == null,
       );
       if (canContinue != null && !canContinue()) {
         return const LoginResult.cancelled();
       }
+      // 보안코드 로그인은 단계가 달라 묶지 않는다.
+      final http = securityCode == null
+          ? await _openLogin(loginData, includeLoginPage: !prepared)
+          : _transport;
+      if (!prepared) await _requestLoginPage(http);
+      if (canContinue != null && !canContinue()) {
+        return const LoginResult.cancelled();
+      }
       logMsg('로그인 시도 시작', level: LogLevel.info);
-      final validation = await _verifyCredentials(loginData);
+      final validation = await _verifyCredentials(http, loginData);
       if (canContinue != null && !canContinue()) {
         return const LoginResult.cancelled();
       }
@@ -208,12 +283,13 @@ class AuthService {
           canContinue: canContinue,
         );
       } else {
-        await _establishSession(loginData, canContinue: canContinue);
+        await _establishSession(http, loginData, canContinue: canContinue);
       }
       if (canContinue != null && !canContinue()) {
         return const LoginResult.cancelled();
       }
       await _activateAttendanceSession(
+        http,
         canContinue: canContinue,
         onAttendancePage: onAttendancePage,
       );
@@ -229,7 +305,11 @@ class AuthService {
       );
     } on AttendanceSessionException catch (e, stack) {
       logMsg(e.message, level: .error, error: e, stackTrace: stack);
-      return LoginResult.failure(LoginFailureKind.attendanceSession, e.message);
+      return LoginResult.failure(
+        LoginFailureKind.attendanceSession,
+        e.message,
+        retryable: e.ssoIntegrationError,
+      );
     } on DioException catch (e, stack) {
       if (e.response case final response?) logResponseDiagnostics(response);
       logMsg(
@@ -239,17 +319,21 @@ class AuthService {
         stackTrace: stack,
         context: responseLogContext(e.response, request: e.requestOptions),
       );
+      final statusCode = e.response?.statusCode ?? 0;
       return LoginResult.failure(
         LoginFailureKind.connection,
-        (e.response?.statusCode ?? 0) >= 500
+        statusCode >= 500
             ? '학교 인증 서버에서 오류가 발생했어요. 잠시 후 다시 시도해 주세요.'
             : '로그인 서버에 연결하지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.',
-        retryable: const {
-          DioExceptionType.connectionTimeout,
-          DioExceptionType.sendTimeout,
-          DioExceptionType.receiveTimeout,
-          DioExceptionType.connectionError,
-        }.contains(e.type),
+        retryable:
+            statusCode >= 500 ||
+            statusCode == 429 ||
+            const {
+              DioExceptionType.connectionTimeout,
+              DioExceptionType.sendTimeout,
+              DioExceptionType.receiveTimeout,
+              DioExceptionType.connectionError,
+            }.contains(e.type),
       );
     } catch (e, stack) {
       logMsg('알 수 없는 에러: $e', level: .error, error: e, stackTrace: stack);
@@ -281,9 +365,7 @@ class AuthService {
       ),
     );
     if (canContinue != null && !canContinue()) return;
-    final result = SsoValidationResult.fromJson(
-      Map<String, dynamic>.from(check.data),
-    );
+    final result = SsoValidationResult.fromJson(_decodeJsonMap(check.data));
     if (!result.isAccepted || !result.requiresSecurityCode) {
       throw const AttendanceSessionException('학교 인증 상태가 변경됐어요. 다시 로그인해 주세요.');
     }
@@ -319,9 +401,8 @@ class AuthService {
       throw const SecurityCodeException();
     }
     // Follow each redirect explicitly so every host's cookies are retained.
-    var next = Uri.parse(
-      destination,
-    ).replace(queryParameters: {'refer2': '/kr'});
+    var next = Uri.parse(destination)
+        .replace(queryParameters: {'refer2': '/kr'});
     for (var redirects = 0; redirects < 6; redirects++) {
       if (canContinue != null && !canContinue()) return;
       final handoff = await _transport.get<String>(
@@ -357,13 +438,14 @@ class AuthService {
   ///
   /// login.jsp에서 JSESSIONID를 발급받은 뒤 index.jsp를 거쳐야
   /// stud01.jsp에 접근할 수 있다.
-  Future<void> _activateAttendanceSession({
+  Future<void> _activateAttendanceSession(
+    SchoolHttpTransport http, {
     bool Function()? canContinue,
     void Function(String)? onAttendancePage,
   }) async {
     if (canContinue != null && !canContinue()) return;
     logMsg('출결 서버 세션 활성화');
-    final loginResponse = await _transport.get<String>(
+    final loginResponse = await http.get<String>(
       'https://at.hongik.ac.kr/login.jsp',
       options: const SchoolRequestOptions(
         timeoutProfile: NetworkTimeoutProfile.attendanceSession,
@@ -383,7 +465,7 @@ class AuthService {
       throw const AttendanceSessionException('출결 서버 세션 쿠키를 발급받지 못했어요.');
     }
 
-    final indexResponse = await _transport.get<String>(
+    final indexResponse = await http.get<String>(
       'https://at.hongik.ac.kr/index.jsp',
       options: const SchoolRequestOptions(
         timeoutProfile: NetworkTimeoutProfile.attendanceSession,
@@ -437,10 +519,11 @@ class AuthService {
 
   /// 학번과 비밀번호가 SSO에서 유효한지 검증.
   Future<SsoValidationResult> _verifyCredentials(
+    SchoolHttpTransport http,
     Map<String, String> loginData,
   ) async {
     logMsg('SSO 서버로 인증 시도');
-    final response = await _transport.post(
+    final response = await http.post(
       'https://ap.hongik.ac.kr/login/LoginCheck_SSO.php',
       data: loginData,
       options: const SchoolRequestOptions(
@@ -453,18 +536,25 @@ class AuthService {
       'SSO 서버 응답: status=${response.statusCode}',
       context: responseLogContext(response),
     );
-    return SsoValidationResult.fromJson(
-      Map<String, dynamic>.from(response.data),
-    );
+    return SsoValidationResult.fromJson(_decodeJsonMap(response.data));
+  }
+
+  Map<String, dynamic> _decodeJsonMap(Object? data) {
+    final decoded = data is String ? jsonDecode(data) : data;
+    if (decoded is Map) {
+      return Map<String, dynamic>.from(decoded);
+    }
+    throw const FormatException('Unexpected SSO response format');
   }
 
   /// 실제 로그인 시도, 쿠키추출.
   Future<void> _establishSession(
+    SchoolHttpTransport http,
     Map<String, String> loginData, {
     bool Function()? canContinue,
   }) async {
     logMsg('LoginExec3 로그인 시도');
-    final classNetResponse = await _transport.post(
+    final classNetResponse = await http.post(
       'https://ap.hongik.ac.kr/login/LoginExec3.php',
       data: loginData,
       options: const SchoolRequestOptions(
@@ -596,47 +686,5 @@ class AuthService {
       );
       return SessionStatus.unknown;
     }
-  }
-}
-
-class AttendanceSessionException implements Exception {
-  const AttendanceSessionException(
-    this.message, {
-    this.sessionExpired = false,
-    this.ssoIntegrationError = false,
-  });
-
-  final String message;
-  final bool sessionExpired;
-  final bool ssoIntegrationError;
-}
-
-class SecurityCodeException implements Exception {
-  const SecurityCodeException();
-}
-
-class SsoValidationResult {
-  const SsoValidationResult(
-    this.isAccepted,
-    this.message, {
-    this.isCredentialRejection = false,
-    this.requiresSecurityCode = false,
-  });
-
-  final bool isAccepted;
-  final String message;
-  final bool isCredentialRejection;
-  final bool requiresSecurityCode;
-
-  factory SsoValidationResult.fromJson(Map<String, dynamic> json) {
-    final message = json['result_msg']?.toString() ?? 'Login failed';
-    return SsoValidationResult(
-      json['result_code'] == 'Y',
-      message,
-      requiresSecurityCode: json['pin_use']?.toString() == '1',
-      isCredentialRejection:
-          json['result_code'] == 'N' &&
-          !AttendanceSessionResponse(message).integrationError,
-    );
   }
 }

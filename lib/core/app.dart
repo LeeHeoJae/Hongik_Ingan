@@ -1,5 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
+import 'package:hongik_ingan/core/theme/theme_mode_provider.dart';
 
 import 'package:hongik_ingan/features/home/presentation/home_screen.dart';
 
@@ -8,14 +10,14 @@ import 'logging/keyboard_diagnostics.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
-class HIApp extends StatefulWidget {
+class HIApp extends ConsumerStatefulWidget {
   const HIApp({super.key});
 
   @override
-  State<HIApp> createState() => _HIAppState();
+  ConsumerState<HIApp> createState() => _HIAppState();
 }
 
-class _HIAppState extends State<HIApp> {
+class _HIAppState extends ConsumerState<HIApp> {
   late final _navigation = ModalNavigation(
     navigatorKey: navigatorKey,
     home: const HomeScreen(),
@@ -37,11 +39,12 @@ class _HIAppState extends State<HIApp> {
 
   @override
   Widget build(BuildContext context) {
+    final themeMode = ref.watch(themeModeProvider);
     return MaterialApp.router(
       builder: buildKeyboardViewport,
       title: '홍익인간',
       debugShowCheckedModeBanner: false,
-      themeMode: ThemeMode.system,
+      themeMode: themeMode,
       theme: themeData,
       darkTheme: darkThemeData,
       routerDelegate: _navigation,

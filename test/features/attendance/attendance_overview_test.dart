@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:hongik_ingan/features/home/domain/session_recovery_result.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -91,6 +92,21 @@ void main() {
     },
   );
 
+  test('tally counts only confirmed statuses', () {
+    final result = AttendanceOverviewService.parseDetail(
+      publishedHtml,
+      testCourse,
+    );
+    expect(result.tally, (present: 1, late: 1, absent: 0));
+    expect(
+      const SchoolAttendanceDetail(
+        course: testCourse,
+        isPublished: false,
+      ).tally,
+      (present: 0, late: 0, absent: 0),
+    );
+  });
+
   test('private attendance is a valid result, not a network failure', () {
     expect(
       AttendanceOverviewService.parseDetail(
@@ -127,17 +143,14 @@ void main() {
     },
   );
 
-  test(
-    'read-only detail POST sends exact course selection, without submission fields',
-    () async {
-      final transport = _Transport(publishedHtml);
-      await AttendanceOverviewService(transport).fetchDetail(testCourse);
-      expect(transport.target, 'https://at.hongik.ac.kr/stud05.jsp');
-      expect(transport.payload, testCourse.key.toParams());
-      expect(transport.options?.allowProxyRetry, false);
-      expect(transport.options?.followRedirects, false);
-    },
-  );
+  test('read-only detail POST sends exact course selection, without submission fields', () async {
+    final transport = _Transport(publishedHtml);
+    await AttendanceOverviewService(transport).fetchDetail(testCourse);
+    expect(transport.target, 'https://at.hongik.ac.kr/stud05.jsp');
+    expect(transport.payload, testCourse.key.toParams());
+    expect(transport.options?.allowProxyRetry, false);
+    expect(transport.options?.followRedirects, false);
+  });
 
   for (final body in [
     '<input name="USER_ID"><input name="PASSWD">',
@@ -170,27 +183,24 @@ void main() {
     );
   });
 
-  test(
-    'old records still deserialize; new course identity survives result storage',
-    () {
-      final record = AttendanceRequestRecord(
-        id: '1',
-        lectureName: '테스트 과목',
-        requestedAt: DateTime.utc(2026, 10, 9),
-        authCode: '0123',
-        courseKey: testCourse.key,
-      );
-      expect(
-        AttendanceRequestRecord.fromJson(record.toJson()).courseKey?.id,
-        testCourse.key.id,
-      );
-      final old = record.toJson()
-        ..remove('courseKey')
-        ..remove('isUnconfirmed');
-      expect(AttendanceRequestRecord.fromJson(old).courseKey, null);
-      expect(AttendanceRequestRecord.fromJson(old).authCode, '0123');
-    },
-  );
+  test('old records still deserialize; new course identity survives result storage', () {
+    final record = AttendanceRequestRecord(
+      id: '1',
+      lectureName: '테스트 과목',
+      requestedAt: DateTime.utc(2026, 10, 9),
+      authCode: '0123',
+      courseKey: testCourse.key,
+    );
+    expect(
+      AttendanceRequestRecord.fromJson(record.toJson()).courseKey?.id,
+      testCourse.key.id,
+    );
+    final old = record.toJson()
+      ..remove('courseKey')
+      ..remove('isUnconfirmed');
+    expect(AttendanceRequestRecord.fromJson(old).courseKey, null);
+    expect(AttendanceRequestRecord.fromJson(old).authCode, '0123');
+  });
 
   test(
     'provider deduplicates and caches detail requests until explicit refresh',
@@ -321,6 +331,39 @@ void main() {
     },
   );
 
+  test('manual refresh preserves loaded course details during refresh and on failure', () async {
+    final service = _Service();
+    final container = _container(service);
+    container.listen(attendanceOverviewProvider, (_, _) {});
+    final controller = container.read(attendanceOverviewProvider.notifier);
+    await controller.loadCourses();
+    await controller.loadDetail(testCourse);
+    expect(
+      container
+          .read(attendanceOverviewProvider)
+          .details[testCourse.key.id]
+          ?.hasValue,
+      isTrue,
+    );
+
+    final pending = Completer<List<AttendanceCourse>>();
+    service.pending = pending;
+    final refresh = controller.loadCourses(refresh: true);
+    expect(
+      container
+          .read(attendanceOverviewProvider)
+          .details[testCourse.key.id]
+          ?.hasValue,
+      isTrue,
+    );
+
+    pending.completeError(const AttendanceOverviewException('temporary'));
+    await refresh;
+    final afterFailure = container.read(attendanceOverviewProvider);
+    expect(afterFailure.courseRefreshFailed, isTrue);
+    expect(afterFailure.details[testCourse.key.id]?.hasValue, isTrue);
+  });
+
   test(
     'automatic detail reads are sequential and prioritize selection',
     () async {
@@ -447,7 +490,9 @@ class _Home extends HomeController {
   HomeState build() => const HomeState(isLoggedIn: true, userId: 'student');
   void show(HomeState value) => state = value;
   @override
-  Future<SessionRecoveryResult> recoverAttendanceSession() async {
+  Future<SessionRecoveryResult> recoverAttendanceSession({
+    void Function(String)? onAttendancePage,
+  }) async {
     recoveries++;
     return SessionRecoveryResult.restored;
   }

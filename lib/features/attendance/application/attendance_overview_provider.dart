@@ -1,7 +1,11 @@
 import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'attendance_data_source.dart';
+
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
+
 import '../data/attendance_overview_service.dart';
 import '../domain/attendance_overview.dart';
 import 'attendance_controller.dart';
@@ -121,24 +125,14 @@ class AttendanceOverviewController extends Notifier<AttendanceOverviewState> {
   Future<void> loadCourses({bool refresh = false}) {
     if (_courseRequest != null) return _courseRequest!;
     if (!refresh && state.courses.hasValue) return Future.value();
-    if (refresh) {
-      _detailRevision++;
-      for (final request in _detailQueue) {
-        request.completer.complete();
-      }
-      _detailQueue.clear();
-      _detailRequests.clear();
-    }
     final generation = _generation;
     state = state.copyWith(
       courses: state.courses.hasValue ? state.courses : const AsyncLoading(),
       refreshingCourses: true,
       courseRefreshFailed: false,
-      details: refresh ? {} : state.details,
-      refreshingDetails: refresh ? {} : state.refreshingDetails,
     );
     late final Future<void> request;
-    request = _loadCourses(generation).whenComplete(() {
+    request = _loadCourses(generation, refresh: refresh).whenComplete(() {
       if (_isCurrent(generation) && identical(_courseRequest, request)) {
         _courseRequest = null;
       }
@@ -146,7 +140,7 @@ class AttendanceOverviewController extends Notifier<AttendanceOverviewState> {
     return _courseRequest = request;
   }
 
-  Future<void> _loadCourses(int generation) async {
+  Future<void> _loadCourses(int generation, {required bool refresh}) async {
     final result = await AsyncValue.guard(
       () => _fetch(
         ref.read(attendanceOverviewServiceProvider).fetchCourses,
@@ -161,6 +155,14 @@ class AttendanceOverviewController extends Notifier<AttendanceOverviewState> {
       );
       return;
     }
+    if (refresh) {
+      _detailRevision++;
+      for (final request in _detailQueue) {
+        request.completer.complete();
+      }
+      _detailQueue.clear();
+      _detailRequests.clear();
+    }
     final courses = result.asData?.value;
     final ids = courses?.map((course) => course.key.id).toSet() ?? <String>{};
     state = state.copyWith(
@@ -170,10 +172,11 @@ class AttendanceOverviewController extends Notifier<AttendanceOverviewState> {
         for (final entry in state.details.entries)
           if (ids.contains(entry.key)) entry.key: entry.value,
       },
+      refreshingDetails: refresh ? {} : state.refreshingDetails,
     );
     if (courses != null) {
       for (final course in courses) {
-        unawaited(_queueDetail(course, background: true));
+        unawaited(_queueDetail(course, refresh: refresh, background: true));
       }
     }
   }

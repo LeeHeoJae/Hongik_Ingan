@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:hongik_ingan/core/app_info.dart';
 import 'package:hongik_ingan/core/logging/logger.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_animated_switcher.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
+import 'package:hongik_ingan/core/theme/theme_mode_provider.dart';
 import 'package:hongik_ingan/features/app_install/application/app_install_controller.dart';
 import 'package:hongik_ingan/features/app_install/domain/app_install_state.dart';
 import 'package:hongik_ingan/features/app_install/presentation/app_install_copy.dart';
@@ -54,13 +56,8 @@ class _HomeInstallHostState extends ConsumerState<HomeInstallHost> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(
-    context,
-    _showAppInfo,
-    _buildInstallOverlay(
-      keyboardIsVisible: MediaQuery.viewInsetsOf(context).bottom > 0,
-    ),
-  );
+  Widget build(BuildContext context) =>
+      widget.builder(context, _showAppInfo, _buildInstallOverlay());
 
   void _showSnackBar(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -74,11 +71,8 @@ class _HomeInstallHostState extends ConsumerState<HomeInstallHost> {
 
   Future<void> _showAppInfo() {
     final container = ProviderScope.containerOf(context, listen: false);
-    return showDialog<void>(
+    return showAppDialog<void>(
       context: context,
-      animationStyle: MediaQuery.disableAnimationsOf(context)
-          ? AnimationStyle.noAnimation
-          : null,
       builder: (dialogContext) {
         return UncontrolledProviderScope(
           container: container,
@@ -87,8 +81,17 @@ class _HomeInstallHostState extends ConsumerState<HomeInstallHost> {
               final installState = dialogRef.watch(
                 appInstallControllerProvider,
               );
+              final themeMode = dialogRef.watch(themeModeProvider);
               return AppInfoDialog(
                 version: AppInfo.version,
+                themeMode: themeMode,
+                onThemeModeChanged: (mode) {
+                  unawaited(
+                    dialogRef
+                        .read(themeModeProvider.notifier)
+                        .setThemeMode(mode),
+                  );
+                },
                 installLabel: installState.target.installActionLabel,
                 installDescription: installState.showInfoAction
                     ? installState.target.installActionDescription
@@ -174,9 +177,10 @@ class _HomeInstallHostState extends ConsumerState<HomeInstallHost> {
     _openInstallGuide(target);
   }
 
-  Widget _buildInstallOverlay({required bool keyboardIsVisible}) {
+  Widget _buildInstallOverlay() {
     return Consumer(
       builder: (context, ref, child) {
+        final keyboardIsVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
         final installState = ref.watch(appInstallControllerProvider);
         final requestedTarget = _requestedInstallTarget;
         final isRequested = requestedTarget != null;

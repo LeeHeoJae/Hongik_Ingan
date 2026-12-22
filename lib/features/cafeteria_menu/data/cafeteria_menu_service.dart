@@ -80,16 +80,39 @@ class CafeteriaMenuService {
           ),
         ),
       );
-    } on CafeteriaMenuServiceException catch (error) {
+    } on CafeteriaMenuServiceException catch (error, stack) {
+      logMsg(
+        '주간 메뉴 조회 실패: ${error.message}',
+        level: LogLevel.warning,
+        error: error,
+        stackTrace: stack,
+      );
       return _failedWeek(dates, error);
-    } on DioException {
+    } on DioException catch (error, stack) {
+      if (error.response case final response?) logResponseDiagnostics(response);
+      logMsg(
+        '주간 메뉴 조회 실패: ${error.message}',
+        level: LogLevel.warning,
+        error: error.type,
+        stackTrace: stack,
+        context: responseLogContext(
+          error.response,
+          request: error.requestOptions,
+        ),
+      );
       return _failedWeek(
         dates,
         const CafeteriaMenuServiceException(
           '식당 메뉴 페이지에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.',
         ),
       );
-    } catch (_) {
+    } catch (error, stack) {
+      logMsg(
+        '주간 메뉴 분석 실패: $error',
+        level: LogLevel.error,
+        error: error,
+        stackTrace: stack,
+      );
       return _failedWeek(
         dates,
         const CafeteriaMenuParseException('식당 메뉴 페이지 형식이 변경되어 메뉴를 읽지 못했어요.'),

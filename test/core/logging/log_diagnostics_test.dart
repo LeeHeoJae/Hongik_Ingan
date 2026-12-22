@@ -101,6 +101,19 @@ https://user:private-userinfo@example.test/path?unknown=private-query
     },
   );
 
+  test('student ids and the school page greeting name are masked', () {
+    final masked = app_log.maskLogMessage('''
+<span style="color:#002C62;">[B000000] 테스트 사용자 님</span>
+<td>c000001</td><a href="stud.jsp?stdno=B000002">조회</a>
+requestId=abc1234567-1 출석 가능한 수업
+''');
+    for (final secret in ['B000000', '테스트 사용자', 'c000001', 'B000002']) {
+      expect(masked, isNot(contains(secret)));
+    }
+    expect(masked, contains('[***] *** 님</span>'));
+    expect(masked, contains('requestId=abc1234567-1 출석 가능한 수업'));
+  });
+
   test(
     'masked details, error and stack remain available after suppression',
     () async {

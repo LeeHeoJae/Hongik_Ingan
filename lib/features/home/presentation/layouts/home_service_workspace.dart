@@ -17,60 +17,7 @@ import '../widgets/home_mobile_header.dart';
 import '../widgets/home_mobile_layout.dart';
 
 part 'home_service_summary.dart';
-
-enum HomeService { attendance, seat, menu }
-
-extension HomeServiceLabel on HomeService {
-  String get title => switch (this) {
-    HomeService.attendance => '로그인·출결',
-    HomeService.seat => '열람실',
-    HomeService.menu => '학식 메뉴',
-  };
-
-  IconData get icon => switch (this) {
-    HomeService.attendance => Icons.check_circle_rounded,
-    HomeService.seat => Icons.local_library_rounded,
-    HomeService.menu => Icons.restaurant_menu_rounded,
-  };
-
-  Color iconBackgroundColor(ThemeData theme) {
-    return switch (this) {
-      HomeService.attendance => theme.colorScheme.primaryContainer,
-      HomeService.seat => theme.colorScheme.secondaryContainer,
-      HomeService.menu => theme.colorScheme.tertiaryContainer,
-    };
-  }
-
-  Color iconColor(ThemeData theme) {
-    final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
-    final dark = theme.brightness == Brightness.dark;
-    return switch (this) {
-      HomeService.attendance => palette.brandNavy,
-      HomeService.seat =>
-        dark ? theme.colorScheme.onSecondaryContainer : palette.seatAvailable,
-      HomeService.menu =>
-        dark ? theme.colorScheme.onTertiaryContainer : AppColor.wowAutumn,
-    };
-  }
-
-  Color summaryIconColor(ThemeData theme) {
-    final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
-    if (this == HomeService.attendance &&
-        theme.brightness == Brightness.light) {
-      return palette.brandBlue;
-    }
-    return iconColor(theme);
-  }
-}
-
-typedef HomeServiceDetailBuilder = Widget Function(
-  HomeService service,
-  bool isPrimary,
-);
-typedef HomeServiceSummaryBuilder = HomeServiceSummaryData Function(
-  HomeService service,
-  WidgetRef ref,
-);
+part 'home_service_types.dart';
 
 class HomeServiceWorkspace extends ConsumerStatefulWidget {
   static double minimumMobileSummaryHeight(
@@ -79,6 +26,22 @@ class HomeServiceWorkspace extends ConsumerStatefulWidget {
     HomeServiceSummaryData data,
     double width,
   ) => _SummaryContent.minimumHeight(context, service, data, width);
+
+  static double minimumMobileSummaryHeightFor({
+    required ThemeData theme,
+    required TextScaler scaler,
+    required TextDirection direction,
+    required HomeService service,
+    required HomeServiceSummaryData data,
+    required double width,
+  }) => _SummaryContent.minimumHeightFor(
+    theme: theme,
+    scaler: scaler,
+    direction: direction,
+    service: service,
+    data: data,
+    width: width,
+  );
 
   static bool usesWideLayout(double width) {
     final sideWidth = (width * 0.25).clamp(230.0, 300.0);
@@ -280,7 +243,7 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
               naturalSideHeight +
               naturalBottomSideHeight +
               gap -
-              60 * compression;
+              56 * compression;
           final content = math.max(main, side);
           if (widget.reserveWideHeaderSpace) return content + wideHeaderExtent;
           return content +
@@ -338,7 +301,7 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
                           naturalSideHeight -
                           naturalBottomSideHeight -
                           gap +
-                          60 * summaryCompression,
+                          56 * summaryCompression,
                     )
             : viewportContentHeight;
         final detailViewportHeight = math.min(
@@ -356,10 +319,10 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
                   math.max(0.0, measuredHeight - density.heightReduction);
         final mainHeight = uncappedMainHeight;
         final sideHeight = wide
-            ? naturalSideHeight - 30 * summaryCompression
+            ? naturalSideHeight - 28 * summaryCompression
             : auxHeight;
         final bottomSideHeight = wide
-            ? naturalBottomSideHeight - 30 * summaryCompression
+            ? naturalBottomSideHeight - 28 * summaryCompression
             : auxHeight;
         final contentHeight = wide
             ? math.max(mainHeight, sideHeight + gap + bottomSideHeight)
@@ -928,7 +891,7 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
                                           onSize: (size) {
                                             final naturalHeight =
                                                 size.height +
-                                                30 * summaryCompression;
+                                                28 * summaryCompression;
                                             if (!mounted ||
                                                 (_summaryHeights[service] !=
                                                         null &&

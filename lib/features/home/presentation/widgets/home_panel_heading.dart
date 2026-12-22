@@ -89,7 +89,7 @@ class HomePanelHeading extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 3),
+        const SizedBox(height: 4),
         Stack(
           children: [
             if (alternateSubtitle != null)
@@ -123,8 +123,8 @@ class HomePanelHeading extends StatelessWidget {
           ),
           child: Icon(
             service.icon,
-            color: service.summaryIconColor(Theme.of(context)),
-            size: 21,
+            color: service.iconColor(Theme.of(context)),
+            size: 20,
           ),
         ),
         const SizedBox(width: 12),
@@ -155,8 +155,8 @@ class HomePanelHeading extends StatelessWidget {
               constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
               icon: isRefreshing
                   ? const SizedBox(
-                      width: 19,
-                      height: 19,
+                      width: 20,
+                      height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.refresh_rounded),

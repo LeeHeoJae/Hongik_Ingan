@@ -41,7 +41,7 @@ destination.mkdir(exist_ok=True)
 options = subset.Options()
 options.layout_features = ['*']
 options.name_IDs = ['*']
-for weight in ('Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold', 'Black'):
+for weight in ('Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold'):
     font = subset.load_font(str(root / f'assets/fonts/Pretendard-{weight}.otf'), options)
     glyphs = subset.Subsetter(options)
     glyphs.populate(text=''.join(sorted(text)))

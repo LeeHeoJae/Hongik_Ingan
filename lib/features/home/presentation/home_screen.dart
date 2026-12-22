@@ -7,9 +7,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hongik_ingan/core/app_info.dart';
 import 'package:hongik_ingan/core/logging/logger.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_history_provider.dart';
+import 'package:hongik_ingan/features/attendance/presentation/location_status.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
 import 'package:hongik_ingan/features/home/domain/login_result.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/application/cafeteria_menu_controller.dart';
@@ -109,6 +111,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final idValue = _idController.value;
     final pwValue = _pwController.value;
     final controller = ref.read(homeControllerProvider.notifier);
+    final earlyRestore = controller.initialRestore;
     final saved = await controller.initializeApp();
     if (!mounted) return;
     if (saved.$1 != null && _idController.value == idValue) {
@@ -117,10 +120,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (saved.$2 != null && _pwController.value == pwValue) {
       _pwController.text = saved.$2!;
     }
+    if (earlyRestore != null) {
+      // main에서 첫 화면 전에 이미 시작한 세션 확인을 이어서 기다린다.
+      await earlyRestore;
+      if (mounted && ref.read(homeControllerProvider).isLoggedIn) {
+        _pwController.clear();
+      }
+      return;
+    }
     await controller.restoreInitialSession(
       _idController.text,
       _pwController.text,
     );
+    if (mounted && ref.read(homeControllerProvider).isLoggedIn) {
+      _pwController.clear();
+    }
   }
 
   HomeAttendancePresentation _readAttendancePresentation() {
@@ -197,7 +211,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _campusServicesPrefetchTimer = Timer(
-        const Duration(milliseconds: 700),
+        // 웹 식단은 CDN 캐시에서 바로 오므로 미루지 않는다.
+        const Duration(milliseconds: kIsWeb ? 0 : 700),
         () {
           if (!mounted) return;
           unawaited(_fetchSummaryMenu());
@@ -220,7 +235,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   Widget build(BuildContext context) {
     ref.listen(homeControllerProvider, (previous, next) {
       if (next.isLoading || next.isLoggedIn) _loginError = null;
+      if (next.isLoggedIn && _pwController.text.isNotEmpty) {
+        _pwController.clear();
+      }
       if (previous?.isLoggedIn == true && !next.isLoggedIn) {
+        _pwController.clear();
         _scheduleLoginPagePreparation();
       }
     });
@@ -252,7 +271,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         unawaited(_fetchSummaryMenu());
       }
     });
-    final home = ref.watch(homeControllerProvider);
+    final home = ref.watch(
+      homeControllerProvider.select(
+        (state) => (
+          isLoading: state.isLoading,
+          isLoggedIn: state.isLoggedIn,
+          loginStatus: state.loginStatus,
+          statusMessage: state.statusMessage,
+          rememberMe: state.rememberMe,
+          autoLogin: state.autoLogin,
+          userId: state.userId,
+          recoveryPhase: state.recoveryPhase,
+          isSecurityCodeStage: state.isSecurityCodeStage,
+        ),
+      ),
+    );
     if (home.isSecurityCodeStage && !_securityCodeDialogOpen) {
       _securityCodeDialogOpen = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -262,39 +295,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       });
     }
     final userId = home.userId;
-    final holdBackdrop = _attendanceHold.resolveKeyboard(
-      MediaQuery.viewInsetsOf(context).bottom,
-    );
+    final holdBackdrop = _attendanceHold.needsKeyboard
+        ? _attendanceHold.resolveKeyboard(
+            MediaQuery.viewInsetsOf(context).bottom,
+          )
+        : false;
     _ensureCampusServicesPrefetch();
+    final attendance = ref.watch(attendanceProvider);
+    final history = userId == null
+        ? null
+        : ref.watch(attendanceHistoryProvider(userId));
     final attendanceLayoutKey = (
-      ref.watch(
-        homeControllerProvider.select(
-          (state) => (
-            state.isLoading,
-            state.isLoggedIn,
-            state.loginStatus,
-            state.statusMessage,
-            state.rememberMe,
-            state.autoLogin,
-            state.userId,
-            state.recoveryPhase,
-          ),
-        ),
+      (
+        home.isLoading,
+        home.isLoggedIn,
+        home.loginStatus,
+        home.statusMessage,
+        home.rememberMe,
+        home.autoLogin,
+        home.userId,
+        home.recoveryPhase,
       ),
-      ref.watch(
-        attendanceProvider.select(
-          (state) => (
-            state.currentLecture,
-            state.phase,
-            state.hasCheckedLecture,
-            state.error,
-            state.sessionExpired,
-            state.submissionResult,
-          ),
-        ),
+      (
+        attendance.currentLecture,
+        attendance.phase,
+        attendance.hasCheckedLecture,
+        attendance.error,
+        attendance.sessionExpired,
+        attendance.submissionResult,
       ),
       _loginError,
-      userId == null ? null : ref.watch(attendanceHistoryProvider(userId)),
+      history,
     );
 
     final presentation = _attendanceHold.resolve(
@@ -308,10 +339,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         userId: userId,
         recoveryPhase: home.recoveryPhase,
         sessionLoading: home.isLoading,
-        attendance: ref.watch(attendanceProvider),
-        history: userId == null
-            ? null
-            : ref.watch(attendanceHistoryProvider(userId)),
+        attendance: attendance,
+        history: history,
       ),
     );
     return HomeInstallHost(
@@ -322,7 +351,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         primaryService: _primaryService,
         onPrimaryChanged: _onPrimaryChanged,
         header: _buildHeader(Theme.of(context).colorScheme, showAppInfo),
-        footer: _buildVersionFooter(),
+        footer: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [const LocationStatus(), _buildVersionFooter()],
+        ),
         installOverlay: installOverlay,
         detailBuilder:
             (
@@ -383,10 +415,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: HomeSplashBrand(
-                messages: ref.watch(homeSplashMessagesProvider),
-                messageRevision: _splashMessageRevision,
-                hidden: MediaQuery.viewInsetsOf(context).bottom > 0,
+              child: Builder(
+                builder: (context) => HomeSplashBrand(
+                  messages: ref.watch(homeSplashMessagesProvider),
+                  messageRevision: _splashMessageRevision,
+                  hidden: MediaQuery.viewInsetsOf(context).bottom > 0,
+                ),
               ),
             ),
             const SizedBox(width: 48, height: 48),
@@ -499,6 +533,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         return StudentDashboard(
           userId: userId ?? _idController.text,
           onLogout: () {
+            _pwController.clear();
             unawaited(ref.read(homeControllerProvider.notifier).logout());
           },
         );
@@ -520,6 +555,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (result.isFailure) {
       AppHaptics.instance.error();
     } else if (result.isSuccess) {
+      _pwController.clear();
       AppHaptics.instance.complete();
     }
     if (result.isFailure && securityCode == null && mounted) {
@@ -534,12 +570,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       return;
     }
     try {
-      await showDialog<void>(
+      await showAppDialog<void>(
         context: context,
         barrierDismissible: false,
-        animationStyle: MediaQuery.disableAnimationsOf(context)
-            ? AnimationStyle.noAnimation
-            : null,
         builder: (context) =>
             SecurityCodeDialog(onSubmit: (code) => _login(securityCode: code)),
       );
@@ -558,11 +591,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _versionDialogOpen = true;
     final container = ProviderScope.containerOf(context, listen: false);
     try {
-      final closed = showDialog<void>(
+      final closed = showAppDialog<void>(
         context: context,
-        animationStyle: MediaQuery.disableAnimationsOf(context)
-            ? AnimationStyle.noAnimation
-            : null,
         builder: (context) => UncontrolledProviderScope(
           container: container,
           child: Consumer(

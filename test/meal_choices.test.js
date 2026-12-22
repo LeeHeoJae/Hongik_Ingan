@@ -202,6 +202,17 @@ test('missing pair syncs to no poll; failed feed does not erase existing menus',
   assert.equal(JSON.stringify(failed).includes('secret'), false);
 });
 
+test('past days with a prior sync are never re-synced', async () => {
+  let fetches = 0;
+  const fetchPoll = async () => { fetches++; return null; };
+  const past = { now: '2026-10-27T03:00:00Z', fetchPoll };
+  assert.equal((await request(past)).statusCode, 200);
+  assert.equal(fetches, 0);
+  const unsynced = { ...repository(), lastSync: async () => null };
+  assert.equal((await request({ ...past, repo: unsynced })).statusCode, 200);
+  assert.equal(fetches, 1);
+});
+
 test('feed outage without stored results fails and never accepts writes', async () => {
   let writes = 0;
   let syncs = 0;
@@ -219,4 +230,39 @@ test('feed outage without stored results fails and never accepts writes', async 
   assert.equal(recovered.statusCode, 200);
   assert.equal(recovered.body.poll.menuStale, undefined);
   assert.equal(syncs, 1);
+});
+
+test('concurrent meal-choice requests coalesce sync and skip purge', async () => {
+  let fetches = 0;
+  let syncs = 0;
+  let purges = 0;
+  let releaseFetch;
+  const fetchGate = new Promise((resolve) => { releaseFetch = resolve; });
+  let syncedPoll = null;
+  const repo = {
+    lastSync: async () => null,
+    sync: async (_date, value) => { syncs++; syncedPoll = { ...value, aVotes: 0, bVotes: 0, version: 0 }; },
+    poll: async () => syncedPoll,
+    purge: async () => { purges++; },
+  };
+  const fetchPoll = async () => {
+    fetches++;
+    await fetchGate;
+    return poll;
+  };
+  const handler = createHandler({ repository: repo, fetchPoll, clock: () => new Date(`${date}T01:01:00Z`) });
+  const invoke = () => {
+    const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(v) { this.body = JSON.parse(v); } };
+    return handler({ method: 'GET', url: `/api/meal-choice?date=${date}`, headers: {} }, res).then(() => res);
+  };
+  const first = invoke();
+  const second = invoke();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  releaseFetch();
+  const [res1, res2] = await Promise.all([first, second]);
+  assert.equal(res1.statusCode, 200);
+  assert.equal(res2.statusCode, 200);
+  assert.equal(fetches, 1);
+  assert.equal(syncs, 1);
+  assert.equal(purges, 0);
 });

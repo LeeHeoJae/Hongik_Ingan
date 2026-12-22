@@ -91,10 +91,14 @@ void main() {
             'student',
             'test-password',
           );
+          if (automaticLogin) {
+            await transport.loginStarted.future;
+            transport.validation.complete({'result_code': 'Y'});
+          }
           await Future.wait([first, second]);
           expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
           expect(transport.clearCalls, 0);
-          expect(transport.loginStarted.isCompleted, isFalse);
+          expect(transport.loginStarted.isCompleted, automaticLogin);
           expect(transport.loginRequests, 1);
           expect(attendance.fetchCalls, 1);
         },
@@ -205,14 +209,12 @@ void main() {
         'student',
         'test-password',
       );
-      if (outage != 'activation') {
-        await transport.loginStarted.future;
-        transport.validation.complete(switch (outage) {
-          'validation' => {'result_code': 'N', 'result_msg': 'SSO 시스템 연동 오류'},
-          'unknownValidation' => {'result_msg': 'Server unavailable'},
-          _ => {'result_code': 'Y'},
-        });
-      }
+      await transport.loginStarted.future;
+      transport.validation.complete(switch (outage) {
+        'validation' => {'result_code': 'N', 'result_msg': 'SSO 시스템 연동 오류'},
+        'unknownValidation' => {'result_msg': 'Server unavailable'},
+        _ => {'result_code': 'Y'},
+      });
       await request;
       expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
       expect(container.read(homeControllerProvider).isLoading, isFalse);
@@ -252,7 +254,7 @@ void main() {
     await request;
     expect(container.read(homeControllerProvider).isLoggedIn, isFalse);
     expect(container.read(homeControllerProvider).isLoading, isFalse);
-    expect(transport.loginRequests, 1);
+    expect(transport.loginRequests, 0);
   });
 
   for (final succeeds in [true, false]) {
@@ -304,33 +306,30 @@ void main() {
     );
   }
 
-  test(
-    'logout during recovery prevents a late login result from restoring the session',
-    () async {
-      final transport = _RecoveryTransport();
-      final container = ProviderContainer.test(
-        overrides: [
-          schoolTransportProvider.overrideWithValue(transport),
-          homeControllerProvider.overrideWith(_LoggedInHomeController.new),
-          attendanceProvider.overrideWith(_QuietAttendanceController.new),
-        ],
-      );
-      final controller = container.read(homeControllerProvider.notifier);
-      final request = controller.revalidateSessionOnResume(
-        'student',
-        'test-password',
-      );
-      await transport.loginStarted.future;
-      await controller.logout();
-      transport.validation.complete({'result_code': 'Y'});
-      await request;
-      final result = container.read(homeControllerProvider);
-      expect(result.isLoggedIn, isFalse);
-      expect(result.isLoading, isFalse);
-      expect(result.loginStatus, LoginStatus.required);
-      expect(result.autoLogin, isFalse);
-    },
-  );
+  test('logout during recovery prevents a late login result from restoring the session', () async {
+    final transport = _RecoveryTransport();
+    final container = ProviderContainer.test(
+      overrides: [
+        schoolTransportProvider.overrideWithValue(transport),
+        homeControllerProvider.overrideWith(_LoggedInHomeController.new),
+        attendanceProvider.overrideWith(_QuietAttendanceController.new),
+      ],
+    );
+    final controller = container.read(homeControllerProvider.notifier);
+    final request = controller.revalidateSessionOnResume(
+      'student',
+      'test-password',
+    );
+    await transport.loginStarted.future;
+    await controller.logout();
+    transport.validation.complete({'result_code': 'Y'});
+    await request;
+    final result = container.read(homeControllerProvider);
+    expect(result.isLoggedIn, isFalse);
+    expect(result.isLoading, isFalse);
+    expect(result.loginStatus, LoginStatus.required);
+    expect(result.autoLogin, isFalse);
+  });
 }
 
 class _LoggedInHomeController extends HomeController {

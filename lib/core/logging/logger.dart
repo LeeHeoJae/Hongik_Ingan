@@ -136,5 +136,15 @@ String maskLogMessage(String msg) {
       return '${uri.scheme}://${uri.host}${uri.hasPort ? ':${uri.port}' : ''}${uri.path}';
     },
   );
+  // 학교 페이지 머리글은 "[학번] 이름 님" 형태.
+  masked = masked.replaceAll(
+    RegExp(r'\[\s*[A-Za-z]\d{6}\s*\][^<\[\]]{0,40}?님'),
+    '[***] *** 님',
+  );
+  // 머리글 밖에 남은 학번.
+  masked = masked.replaceAll(
+    RegExp(r'(?<![A-Za-z0-9])[A-Za-z]\d{6}(?![A-Za-z0-9])'),
+    '***',
+  );
   return masked;
 }

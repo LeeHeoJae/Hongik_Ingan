@@ -46,6 +46,7 @@ import 'package:hongik_ingan/features/home/presentation/widgets/app_info_dialog.
 import 'package:hongik_ingan/features/home/presentation/widgets/home_campus_summary.dart';
 import 'package:hongik_ingan/features/attendance/presentation/attendance_code_form.dart';
 import 'package:hongik_ingan/features/attendance/presentation/attendance_records_view.dart';
+import 'package:hongik_ingan/features/attendance/presentation/location_status.dart';
 import 'package:hongik_ingan/features/seat/application/seat_controller.dart';
 import 'package:hongik_ingan/features/seat/domain/seat.dart';
 import 'package:hongik_ingan/features/seat/presentation/widgets/seat_location_selector.dart';
@@ -1285,25 +1286,38 @@ void main() {
             await tester.tap(panel);
             await tester.pumpAndSettle();
           }
-          for (final service in [HomeService.seat, HomeService.menu]) {
-            final seat = service == HomeService.seat;
+          for (final service in HomeService.values) {
             final panel = find.byKey(ValueKey('home-service-${service.name}'));
             final icon = find
                 .descendant(of: panel, matching: find.byIcon(service.icon))
                 .first;
-            final expectedIcon = seat
-                ? (dark
-                      ? AppColor.darkSeatIcon
-                      : HongikPalette.light.seatAvailable)
-                : (dark ? AppColor.darkMenuIcon : AppColor.wowAutumn);
+            final expectedIcon = switch (service) {
+              HomeService.attendance =>
+                dark
+                    ? HongikPalette.dark.brandNavy
+                    : HongikPalette.light.brandBlue,
+              HomeService.seat =>
+                dark
+                    ? AppColor.darkSeatIcon
+                    : HongikPalette.light.seatAvailable,
+              HomeService.menu =>
+                dark ? AppColor.darkMenuIcon : AppColor.wowAutumn,
+            };
             expect(tester.widget<Icon>(icon).color, expectedIcon);
             if (service == primary || size.width >= 960) {
               final container = tester.widget<Container>(
                 find.ancestor(of: icon, matching: find.byType(Container)).first,
               );
-              final expectedBackground = seat
-                  ? (dark ? AppColor.darkSeatSurface : AppColor.hkSeatSurface)
-                  : (dark ? AppColor.darkMenuSurface : AppColor.hkMenuSurface);
+              final expectedBackground = switch (service) {
+                HomeService.attendance =>
+                  dark
+                      ? AppColor.darkAccentContainer
+                      : AppColor.hkAccentSurface,
+                HomeService.seat =>
+                  dark ? AppColor.darkSeatSurface : AppColor.hkSeatSurface,
+                HomeService.menu =>
+                  dark ? AppColor.darkMenuSurface : AppColor.hkMenuSurface,
+              };
               expect(
                 (container.decoration! as BoxDecoration).color,
                 expectedBackground,
@@ -3674,7 +3688,9 @@ void main() {
         expect(seat.width, (panel.width - 12) / 2);
         expect(menu.width, seat.width);
         expect(menu.left, seat.right + 12);
-        expect(versionRect.top, menu.bottom + 18);
+        final location = tester.getRect(find.byType(LocationStatus));
+        expect(location.top, menu.bottom);
+        expect(versionRect.top, location.bottom + 18);
         expect(versionRect.height, 44);
         final debugTools = tester.getRect(
           find.byKey(const ValueKey('home-debug-tools')),
@@ -5423,6 +5439,8 @@ void main() {
             initialLayout.headerGap;
         final header = find.byKey(const ValueKey('home-page-header'));
         final initialHeaderHeight = tester.getSize(header).height;
+        final location = find.byType(LocationStatus);
+        final initialLocationHeight = tester.getSize(location).height;
         tester.view.physicalSize = Size(
           390,
           regularHeight +
@@ -5434,14 +5452,18 @@ void main() {
               0.5,
         );
         await tester.pumpAndSettle();
-        // The optional splash is removed on short windows. Keep this density
-        // test at the intended compression threshold after chrome changes.
-        final headerReduction =
-            initialHeaderHeight - tester.getSize(header).height;
-        if (headerReduction.abs() > 0.5) {
+        // The optional splash and location status are removed on short windows.
+        // Keep this density test at the intended compression threshold after
+        // chrome changes.
+        final chromeReduction =
+            initialHeaderHeight -
+            tester.getSize(header).height +
+            initialLocationHeight -
+            tester.getSize(location).height;
+        if (chromeReduction.abs() > 0.5) {
           tester.view.physicalSize = Size(
             390,
-            tester.view.physicalSize.height - headerReduction,
+            tester.view.physicalSize.height - chromeReduction,
           );
           await tester.pumpAndSettle();
         }
@@ -6193,8 +6215,9 @@ class _PreviewAttendanceController extends AttendanceController {
   AttendanceState build() => initial;
 
   @override
-  Future<Never> getUsersLocation() async =>
-      throw StateError('Layout tests do not request device location.');
+  Future<Never> getUsersLocation({
+    Future<bool> Function()? confirmPermission,
+  }) async => throw StateError('Layout tests do not request device location.');
 
   @override
   Future<void> fetchLecture({
@@ -6212,6 +6235,7 @@ class _PreviewAttendanceController extends AttendanceController {
     String? userId,
     Future<bool> Function(AttendanceSubmissionResult previousResult)?
     confirmUnconfirmedRetry,
+    Future<bool> Function()? confirmLocationPermission,
   }) async {
     if (failNextAttendance) {
       failNextAttendance = false;
@@ -6235,6 +6259,7 @@ class _PreviewAttendanceController extends AttendanceController {
       requestAuthCode: requestAuthCode,
       canContinue: canContinue,
       confirmUnconfirmedRetry: confirmUnconfirmedRetry,
+      confirmLocationPermission: confirmLocationPermission,
     );
   }
 }

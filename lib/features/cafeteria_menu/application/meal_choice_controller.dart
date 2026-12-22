@@ -78,9 +78,11 @@ class MealChoiceController extends Notifier<MealChoiceState>
   bool _active = false;
   bool _foreground = false;
   int _request = 0;
+  Future<LunchPoll>? _observedSave;
 
   @override
   MealChoiceState build() {
+    _observedSave = null;
     _service = ref.watch(mealChoiceServiceProvider);
     _foreground =
         WidgetsBinding.instance.lifecycleState == null ||
@@ -212,7 +214,8 @@ class MealChoiceController extends Notifier<MealChoiceState>
     final choice = poll.choice == option ? null : option;
     state = state.copyWith(error: null);
     final saving = _service.queueChoice(date, poll, choice);
-    if (state.saving) return;
+    if (identical(saving, _observedSave)) return;
+    _observedSave = saving;
     state = state.copyWith(saving: true);
     final request = ++_request;
     var reconcile = false;
@@ -262,6 +265,7 @@ class MealChoiceController extends Notifier<MealChoiceState>
       );
       _service.publish(date, readFailed ? null : confirmed);
     } finally {
+      if (identical(_observedSave, saving)) _observedSave = null;
       if (ref.mounted && request == _request) {
         state = state.copyWith(saving: false);
         if (reconcile || closed) unawaited(load(force: true, fresh: true));
