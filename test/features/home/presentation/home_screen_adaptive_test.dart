@@ -4267,6 +4267,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('출결 화면 테스트'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('debug-tools-toggle')));
+      await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('attendance-test-toggle')),
         findsOneWidget,
