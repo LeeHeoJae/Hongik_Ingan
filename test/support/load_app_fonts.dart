@@ -8,7 +8,6 @@ Future<void> loadAppFonts() async {
     'SemiBold',
     'Bold',
     'ExtraBold',
-    'Black',
   ]) {
     loader.addFont(rootBundle.load('assets/fonts/Pretendard-$weight.otf'));
   }
