@@ -1,0 +1,94 @@
+/// 주간 시간표의 한 교시.
+class ClassPeriod {
+  const ClassPeriod({
+    required this.weekday,
+    required this.period,
+    required this.startMinute,
+    required this.name,
+    this.room,
+  });
+
+  /// [DateTime.monday]부터 [DateTime.sunday]까지.
+  final int weekday;
+  final int period;
+
+  /// 자정부터 수업 시작까지의 분.
+  final int startMinute;
+  final String name;
+  final String? room;
+
+  Map<String, Object?> toJson() => {
+    'weekday': weekday,
+    'period': period,
+    'startMinute': startMinute,
+    'name': name,
+    'room': room,
+  };
+
+  static ClassPeriod fromJson(Map<String, dynamic> json) => ClassPeriod(
+    weekday: json['weekday'] as int,
+    period: json['period'] as int,
+    startMinute: json['startMinute'] as int,
+    name: json['name'] as String,
+    room: json['room'] as String?,
+  );
+}
+
+const _periodMinutes = 50;
+const _attendanceWindowMinutes = 5;
+const _weekdayNames = ['월', '화', '수', '목', '금', '토', '일'];
+
+/// 교시 시작 전후 5분인지 여부. 연속 수업도 교시마다 출결한다.
+bool isAttendanceWindow(List<ClassPeriod> periods, DateTime campusNow) {
+  final seconds = campusNow.hour * 3600 + campusNow.minute * 60;
+  final now = seconds + campusNow.second;
+  return periods.any(
+    (period) =>
+        period.weekday == campusNow.weekday &&
+        (now - period.startMinute * 60).abs() <= _attendanceWindowMinutes * 60,
+  );
+}
+
+/// 진행 중인 수업, 없으면 일주일 안의 다음 수업을 한 줄로 안내한다.
+String? classScheduleLabel(List<ClassPeriod> periods, DateTime campusNow) {
+  if (periods.isEmpty) return null;
+  final now = campusNow.hour * 60 + campusNow.minute;
+  int daysAhead(ClassPeriod period) => (period.weekday - campusNow.weekday) % 7;
+  // 오늘부터 가까운 순서.
+  final sorted = [...periods]
+    ..sort((a, b) {
+      final days = daysAhead(a) - daysAhead(b);
+      return days != 0 ? days : a.startMinute - b.startMinute;
+    });
+
+  for (var index = 0; index < sorted.length; index++) {
+    final first = sorted[index];
+    // 같은 과목의 연속 교시는 한 수업으로 본다.
+    var last = first;
+    while (index + 1 < sorted.length &&
+        sorted[index + 1].weekday == first.weekday &&
+        sorted[index + 1].name == first.name &&
+        sorted[index + 1].period == last.period + 1) {
+      last = sorted[++index];
+    }
+    final days = daysAhead(first);
+    if (days > 0 || now < first.startMinute) return _nextLabel(first, days);
+    if (now < last.startMinute + _periodMinutes) {
+      return ['지금 수업', first.name, ?first.room].join(' · ');
+    }
+  }
+  // 오늘 끝난 수업뿐이면 다음 주의 첫 수업이다.
+  return _nextLabel(sorted.first, 7);
+}
+
+String _nextLabel(ClassPeriod period, int days) {
+  final time =
+      '${period.startMinute ~/ 60}:'
+      '${(period.startMinute % 60).toString().padLeft(2, '0')}';
+  final when = switch (days) {
+    0 => time,
+    1 => '내일 $time',
+    _ => '${_weekdayNames[period.weekday - 1]}요일 $time',
+  };
+  return ['다음 수업 $when', period.name, ?period.room].join(' · ');
+}
