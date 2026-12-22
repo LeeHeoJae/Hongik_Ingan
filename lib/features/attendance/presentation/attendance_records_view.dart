@@ -300,6 +300,8 @@ class _SchoolAttendanceView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final palette =
+        Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
     final overview = ref.watch(attendanceOverviewProvider);
     final controller = ref.read(attendanceOverviewProvider.notifier);
     final course = selectedCourse;
@@ -375,20 +377,43 @@ class _SchoolAttendanceView extends ConsumerWidget {
                               ? detail!.tally
                               : null;
                           final issues = [
-                            if ((tally?.late ?? 0) > 0) '지각 ${tally!.late}',
-                            if ((tally?.absent ?? 0) > 0) '결석 ${tally!.absent}',
+                            if ((tally?.late ?? 0) > 0)
+                              ('지각 ${tally!.late}', palette.warning),
+                            if ((tally?.absent ?? 0) > 0)
+                              (
+                                '결석 ${tally!.absent}',
+                                Theme.of(context).colorScheme.error,
+                              ),
                           ];
                           return ListTile(
                             key: ValueKey('attendance-course-${item.key.id}'),
                             contentPadding: EdgeInsets.zero,
-                            title: Text(item.name),
-                            subtitle: Text(
-                              [
-                                item.key.termLabel,
-                                item.codeLabel,
-                                status,
-                                ...issues,
-                              ].join(' · '),
+                            title: Text(
+                              item.name,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            subtitle: Text.rich(
+                              TextSpan(
+                                text: [
+                                  item.key.termLabel,
+                                  item.codeLabel,
+                                  status,
+                                ].join(' · '),
+                                children: [
+                                  for (final (label, color) in issues) ...[
+                                    const TextSpan(text: ' · '),
+                                    TextSpan(
+                                      text: label,
+                                      style: TextStyle(
+                                        color: color,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
                             ),
                             trailing: const Icon(Icons.chevron_right_rounded),
                             onTap: busy ? null : () => onSelected(item),
