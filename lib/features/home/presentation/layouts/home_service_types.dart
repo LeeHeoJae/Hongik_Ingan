@@ -25,13 +25,10 @@ extension HomeServiceLabel on HomeService {
 
   Color iconColor(ThemeData theme) {
     final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
-    final dark = theme.brightness == Brightness.dark;
     return switch (this) {
-      HomeService.attendance => dark ? palette.brandNavy : palette.brandBlue,
-      HomeService.seat =>
-        dark ? theme.colorScheme.onSecondaryContainer : palette.seatAvailable,
-      HomeService.menu =>
-        dark ? theme.colorScheme.onTertiaryContainer : AppColor.wowAutumn,
+      HomeService.attendance => theme.colorScheme.primary,
+      HomeService.seat => palette.seatIcon,
+      HomeService.menu => palette.menuIcon,
     };
   }
 }

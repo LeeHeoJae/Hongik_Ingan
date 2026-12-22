@@ -174,7 +174,8 @@ class _HomeHeaderState extends ConsumerState<HomeHeader> {
   }
 
   Widget _buildLogo(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette =
+        Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
     final size = widget.metrics.logoSize;
     final radius = BorderRadius.circular(size * 0.27);
     return HomeSplashObstacle(
@@ -184,9 +185,7 @@ class _HomeHeaderState extends ConsumerState<HomeHeader> {
         image: true,
         button: true,
         child: Material(
-          color: colorScheme.brightness == Brightness.light
-              ? AppColor.hkMidnightBlue
-              : colorScheme.primary,
+          color: palette.brandNavy,
           borderRadius: radius,
           child: InkWell(
             onTap: () => setState(() => _messageRevision++),

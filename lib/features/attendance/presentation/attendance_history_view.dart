@@ -235,12 +235,10 @@ class _HistoryRecord extends StatelessWidget {
           color: palette.cardSurfaceMuted,
           borderRadius: BorderRadius.circular(12),
         ),
-        foregroundDecoration: theme.brightness == Brightness.dark
-            ? BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: palette.cardOutline),
-              )
-            : null,
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: palette.mutedCardOutline),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

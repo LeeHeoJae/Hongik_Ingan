@@ -272,10 +272,7 @@ class HomeServiceAttentionSurfaceState
         ),
         clipBehavior: Clip.antiAlias,
         shadowColor: palette.cardShadow,
-        elevation:
-            widget.isPrimary && Theme.of(context).brightness == Brightness.light
-            ? 1
-            : 0,
+        elevation: widget.isPrimary ? 1 : 0,
         child: child,
       ),
     );

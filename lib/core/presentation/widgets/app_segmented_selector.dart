@@ -22,15 +22,11 @@ class AppSegmentedSelector<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = colorScheme.brightness == Brightness.dark;
     final palette =
         Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
     // White on a gray track: filled blue is kept for the screen's main action.
-    final selectionColor = isDark
-        ? const Color(0xFF3D424C)
-        : palette.cardSurface;
-    final foreground = isDark ? const Color(0xFFD9E9FB) : colorScheme.primary;
+    final selectionColor = palette.selectorThumb;
+    final foreground = palette.selectorForeground;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4),

@@ -68,9 +68,7 @@ class HomePanelHeading extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
-                      color: Theme.of(context).brightness == Brightness.light
-                          ? Theme.of(context).colorScheme.onSurface
-                          : null,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                 ),

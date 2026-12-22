@@ -87,6 +87,14 @@ final class HongikPalette extends ThemeExtension<HongikPalette> {
     required this.seatAvailable,
     required this.seatModerate,
     required this.seatCrowded,
+    this.tonalSurface = AppColor.hkTonalSurface,
+    this.onTonal = AppColor.hkOnTonal,
+    this.onDisabledTonal = const Color(0xFF6B6E76),
+    this.mutedCardOutline = Colors.transparent,
+    this.selectorThumb = AppColor.hkWhite,
+    this.selectorForeground = AppColor.hkActionBlue,
+    this.seatIcon = const Color(0xFF08783E),
+    this.menuIcon = AppColor.wowAutumn,
   });
 
   final Color brandNavy;
@@ -103,6 +111,14 @@ final class HongikPalette extends ThemeExtension<HongikPalette> {
   final Color seatAvailable;
   final Color seatModerate;
   final Color seatCrowded;
+  final Color tonalSurface;
+  final Color onTonal;
+  final Color onDisabledTonal;
+  final Color mutedCardOutline;
+  final Color selectorThumb;
+  final Color selectorForeground;
+  final Color seatIcon;
+  final Color menuIcon;
 
   static const light = HongikPalette(
     brandNavy: AppColor.hkMidnightBlue,
@@ -119,6 +135,14 @@ final class HongikPalette extends ThemeExtension<HongikPalette> {
     seatAvailable: Color(0xFF08783E),
     seatModerate: AppColor.hkMediumBlue,
     seatCrowded: Color(0xFFB3261E),
+    tonalSurface: AppColor.hkTonalSurface,
+    onTonal: AppColor.hkOnTonal,
+    onDisabledTonal: Color(0xFF6B6E76),
+    mutedCardOutline: Colors.transparent,
+    selectorThumb: AppColor.hkWhite,
+    selectorForeground: AppColor.hkActionBlue,
+    seatIcon: Color(0xFF08783E),
+    menuIcon: AppColor.wowAutumn,
   );
 
   static const dark = HongikPalette(
@@ -131,11 +155,19 @@ final class HongikPalette extends ThemeExtension<HongikPalette> {
     cardSurfaceMuted: AppColor.darkSurfaceMuted,
     cardOutline: AppColor.darkPanelOutline,
     controlOutline: AppColor.darkTextSecondary,
-    cardShadow: Color(0x40000000),
+    cardShadow: Colors.transparent,
     textSecondary: AppColor.darkTextSecondary,
     seatAvailable: AppColor.darkSuccess,
     seatModerate: AppColor.darkAccentMint,
     seatCrowded: AppColor.darkError,
+    tonalSurface: AppColor.darkAccentContainer,
+    onTonal: AppColor.darkOnAccentContainer,
+    onDisabledTonal: AppColor.darkTextSecondary,
+    mutedCardOutline: AppColor.darkPanelOutline,
+    selectorThumb: AppColor.darkCardOutline,
+    selectorForeground: AppColor.darkOnAccentContainer,
+    seatIcon: AppColor.darkSeatIcon,
+    menuIcon: AppColor.darkMenuIcon,
   );
 
   @override
@@ -154,6 +186,14 @@ final class HongikPalette extends ThemeExtension<HongikPalette> {
     Color? seatAvailable,
     Color? seatModerate,
     Color? seatCrowded,
+    Color? tonalSurface,
+    Color? onTonal,
+    Color? onDisabledTonal,
+    Color? mutedCardOutline,
+    Color? selectorThumb,
+    Color? selectorForeground,
+    Color? seatIcon,
+    Color? menuIcon,
   }) {
     return HongikPalette(
       brandNavy: brandNavy ?? this.brandNavy,
@@ -170,6 +210,14 @@ final class HongikPalette extends ThemeExtension<HongikPalette> {
       seatAvailable: seatAvailable ?? this.seatAvailable,
       seatModerate: seatModerate ?? this.seatModerate,
       seatCrowded: seatCrowded ?? this.seatCrowded,
+      tonalSurface: tonalSurface ?? this.tonalSurface,
+      onTonal: onTonal ?? this.onTonal,
+      onDisabledTonal: onDisabledTonal ?? this.onDisabledTonal,
+      mutedCardOutline: mutedCardOutline ?? this.mutedCardOutline,
+      selectorThumb: selectorThumb ?? this.selectorThumb,
+      selectorForeground: selectorForeground ?? this.selectorForeground,
+      seatIcon: seatIcon ?? this.seatIcon,
+      menuIcon: menuIcon ?? this.menuIcon,
     );
   }
 
@@ -197,6 +245,22 @@ final class HongikPalette extends ThemeExtension<HongikPalette> {
       seatAvailable: Color.lerp(seatAvailable, other.seatAvailable, t)!,
       seatModerate: Color.lerp(seatModerate, other.seatModerate, t)!,
       seatCrowded: Color.lerp(seatCrowded, other.seatCrowded, t)!,
+      tonalSurface: Color.lerp(tonalSurface, other.tonalSurface, t)!,
+      onTonal: Color.lerp(onTonal, other.onTonal, t)!,
+      onDisabledTonal: Color.lerp(onDisabledTonal, other.onDisabledTonal, t)!,
+      mutedCardOutline: Color.lerp(
+        mutedCardOutline,
+        other.mutedCardOutline,
+        t,
+      )!,
+      selectorThumb: Color.lerp(selectorThumb, other.selectorThumb, t)!,
+      selectorForeground: Color.lerp(
+        selectorForeground,
+        other.selectorForeground,
+        t,
+      )!,
+      seatIcon: Color.lerp(seatIcon, other.seatIcon, t)!,
+      menuIcon: Color.lerp(menuIcon, other.menuIcon, t)!,
     );
   }
 }

@@ -188,10 +188,26 @@ var darkThemeData = ThemeData(
 
 /// Secondary actions that must still read as buttons, such as the student card.
 /// Material's tonal button would take the filled theme's primary color instead.
-ButtonStyle tonalButtonStyle(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-    ? _darkButtons.tonal
-    : _lightButtons.tonal;
+/// Built from interpolated theme tokens so theme switches do not snap halfway.
+ButtonStyle tonalButtonStyle(BuildContext context) {
+  final theme = Theme.of(context);
+  final colorScheme = theme.colorScheme;
+  final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
+  return _ButtonStyles(
+    primaryColor: colorScheme.primary,
+    onPrimary: colorScheme.onPrimary,
+    tonalSurface: palette.tonalSurface,
+    onTonal: palette.onTonal,
+    onSurface: colorScheme.onSurface,
+    outline: palette.controlOutline,
+    focusRing: colorScheme.onPrimaryContainer,
+    disabledSurface: colorScheme.outlineVariant,
+    onDisabledSurface: palette.textSecondary,
+    disabledTonal: palette.cardSurfaceMuted,
+    onDisabledTonal: palette.onDisabledTonal,
+    disabledOutline: colorScheme.outlineVariant,
+  ).tonal;
+}
 
 const _lightButtons = _ButtonStyles(
   primaryColor: AppColor.hkActionBlue,

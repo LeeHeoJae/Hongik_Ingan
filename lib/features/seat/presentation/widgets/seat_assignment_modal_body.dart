@@ -261,7 +261,6 @@ class SeatAssignmentModalBody extends ConsumerWidget {
     SeatAssignmentState state,
   ) {
     final record = assignment.current!;
-    final isDark = theme.brightness == Brightness.dark;
     final expiryText = _formatRecordTime(
       record.checkOutAt,
       reference: assignment.fetchedAt,
@@ -294,12 +293,10 @@ class SeatAssignmentModalBody extends ConsumerWidget {
             color: palette.cardSurfaceMuted,
             borderRadius: BorderRadius.circular(14),
           ),
-          foregroundDecoration: isDark
-              ? BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: palette.cardOutline),
-                )
-              : null,
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: palette.mutedCardOutline),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -372,7 +369,6 @@ class SeatAssignmentModalBody extends ConsumerWidget {
     SeatAssignmentState state,
   ) {
     final last = assignment.lastRecord;
-    final isDark = theme.brightness == Brightness.dark;
     final message = switch (assignment.unassignedReason) {
       SeatUnassignedReason.returnedDetected => '이미 반납된 좌석으로 보여요.',
       SeatUnassignedReason.dismissedByUser => '반납 처리했어요.',
@@ -399,12 +395,10 @@ class SeatAssignmentModalBody extends ConsumerWidget {
               color: palette.cardSurfaceMuted,
               borderRadius: BorderRadius.circular(14),
             ),
-            foregroundDecoration: isDark
-                ? BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: palette.cardOutline),
-                  )
-                : null,
+            foregroundDecoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: palette.mutedCardOutline),
+            ),
             child: Text(
               '최근 기록 · ${last.roomName} ${last.seatNumber}번 (${_formatRecordRange(last)})',
               style: theme.textTheme.bodyMedium?.copyWith(
