@@ -1,14 +1,20 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hongik_ingan/features/attendance/data/timetable_service.dart';
 import 'package:hongik_ingan/features/attendance/domain/class_period.dart';
+import 'package:hongik_ingan/features/attendance/domain/timetable_term.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+// 학교 시간표 페이지의 구조를 따른 예시.
 const _grid = '''
+<h4>2026학년도 2학기 수강신청현황</h4>
 <table>
-  <tr><th>교시</th><th>월</th><th>화</th></tr>
-  <tr><td>2교시<br>10:00</td><td></td><td>자료구조<br>홍길동<br>(T101)</td></tr>
-  <tr><td>3교시<br>11:00</td><td>&nbsp;</td><td>자료구조<br>홍길동<br>(T101)</td></tr>
-  <tr><td>6교시<br>14:00</td><td><a href="#"><b>운영체제</b></a><br>(C)<br>(K201)</td><td></td></tr>
+  <tr><th>교시</th><th>월요일</th><th>화요일</th></tr>
+  <tr><td>2교시<br>(10:00)</td><td></td>
+    <td>자료구조<span class="red bold">(*)</span><br>(T101)</td></tr>
+  <tr><td>3교시<br>(11:00)</td><td>&nbsp;</td>
+    <td>자료구조<span class="red bold"></span><br>(T101)</td></tr>
+  <tr><td>6교시<br>(14:00)</td>
+    <td><a href="#"><b>운영체제</b></a><br>(C)<br>(K201)</td><td></td></tr>
 </table>''';
 
 // 2026-12-21은 월요일이다.
@@ -88,6 +94,15 @@ void main() {
       '다음 수업 월요일 14:00 · 운영체제 · K201',
     );
     expect(classScheduleLabel(const [], _monday(9, 0)), isNull);
+  });
+
+  test('학교 제목으로 어느 학기의 시간표인지 구분한다', () {
+    const title = '2026학년도 2학기 수강신청현황';
+    expect(TimetableTerm.values.where((term) => term.isShownIn(title)), [
+      TimetableTerm.second,
+    ]);
+    expect(TimetableTerm.winter.isShownIn('2026학년도 동계계절학기'), isTrue);
+    expect(TimetableTerm.summer.isShownIn('2026학년도 하계계절학기'), isTrue);
   });
 
   test('학번별로 저장하고 다시 읽는다', () async {

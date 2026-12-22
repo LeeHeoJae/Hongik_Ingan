@@ -6,9 +6,24 @@ import 'package:hongik_ingan/core/time/campus_clock.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
 
 import '../data/timetable_service.dart';
+import '../debug/sample_timetable.dart';
 import '../domain/class_period.dart';
+import '../domain/timetable_term.dart';
 import 'attendance_controller.dart';
 import 'attendance_data_source.dart';
+
+/// 디버그 모드에서 고른 학기. null이면 평소처럼 조회한다.
+final debugTimetableTermProvider =
+    NotifierProvider<DebugTimetableTerm, TimetableTerm?>(
+      DebugTimetableTerm.new,
+    );
+
+class DebugTimetableTerm extends Notifier<TimetableTerm?> {
+  @override
+  TimetableTerm? build() => null;
+
+  void select(TimetableTerm? term) => state = term;
+}
 
 /// 로그인한 학생의 주간 시간표. 비어 있으면 알 수 없는 상태다.
 final timetableProvider =
@@ -28,10 +43,16 @@ class TimetableController extends Notifier<List<ClassPeriod>> {
         (session) => session.isLoggedIn ? session.userId : null,
       ),
     );
+    final term = ref.watch(debugTimetableTermProvider);
     final generation = ++_generation;
     _fetched = false;
     _fetching = false;
     if (userId == null) return const [];
+    if (term != null) {
+      // 고른 학기는 저장한 시간표와 섞지 않는다.
+      unawaited(_loadTerm(term, generation));
+      return const [];
+    }
     final restored = _restore(userId, generation);
     // 수업 확인으로 학교 세션이 검증된 뒤에 조회한다.
     ref.listen(
@@ -53,6 +74,22 @@ class TimetableController extends Notifier<List<ClassPeriod>> {
   }
 
   bool _isCurrent(int generation) => ref.mounted && generation == _generation;
+
+  Future<void> _loadTerm(TimetableTerm term, int generation) async {
+    try {
+      final served = await TimetableService(
+        ref.read(attendanceTransportProvider),
+      ).fetchTerm(term);
+      if (!_isCurrent(generation)) return;
+      state = served ?? sampleTimetable(term);
+      logMsg(
+        '${term.label} 시간표: ${served == null ? '예시' : '학교'} ${state.length}교시',
+        level: LogLevel.info,
+      );
+    } catch (error) {
+      logMsg('시간표를 불러오지 못했어요.', level: LogLevel.warning, error: error);
+    }
+  }
 
   String get _today => campusDateKey(ref.read(campusClockProvider)());
 

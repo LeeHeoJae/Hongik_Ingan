@@ -9,6 +9,7 @@ import 'package:hongik_ingan/features/attendance/application/attendance_controll
 import 'package:hongik_ingan/features/attendance/application/timetable_provider.dart';
 import 'package:hongik_ingan/features/attendance/data/timetable_service.dart';
 import 'package:hongik_ingan/features/attendance/domain/class_period.dart';
+import 'package:hongik_ingan/features/attendance/domain/timetable_term.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -47,6 +48,30 @@ void main() {
       expect(container.read(timetableProvider).single.name, name);
     });
   }
+
+  for (final (label, term, name) in [
+    ('학교가 보여주는 학기는 실제 시간표를 쓴다', TimetableTerm.second, '새 수업'),
+    ('학교가 주지 않는 학기는 예시를 쓴다', TimetableTerm.first, '1학기 예시 자료구조'),
+  ]) {
+    test(label, () async {
+      SharedPreferences.setMockInitialValues({});
+      final container = ProviderContainer.test(
+        overrides: [
+          schoolTransportProvider.overrideWithValue(_Transport()),
+          homeControllerProvider.overrideWith(_Home.new),
+          attendanceProvider.overrideWithBuild(
+            (_, _) => const AttendanceState(),
+          ),
+        ],
+      );
+      container.read(debugTimetableTermProvider.notifier).select(term);
+      container.listen(timetableProvider, (_, _) {});
+      await pumpEventQueue();
+
+      expect(container.read(timetableProvider).first.name, name);
+      expect(await TimetableService.load('student'), isNull);
+    });
+  }
 }
 
 class _Home extends HomeController {
@@ -65,7 +90,7 @@ class _Transport implements SchoolTransport {
   }) async {
     requests++;
     const body =
-        '<table><tr><th>교시</th><th>월</th></tr>'
+        '<h4>2026학년도 2학기</h4><table><tr><th>교시</th><th>월</th></tr>'
         '<tr><td>1교시 09:00</td><td>새 수업</td></tr></table>';
     return Response<T>(
       data: body as T,

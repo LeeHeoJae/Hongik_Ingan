@@ -8,6 +8,7 @@ import 'package:hongik_ingan/core/network/school_transport.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/class_period.dart';
+import '../domain/timetable_term.dart';
 
 /// 클래스넷의 개인 주간 시간표를 조회하고 학번별로 보관한다.
 class TimetableService {
@@ -17,9 +18,22 @@ class TimetableService {
 
   static const _base = 'https://cn.hongik.ac.kr/stud';
 
-  Future<List<ClassPeriod>> fetch() async {
+  static const _regularPage = 'C/02000/02040.jsp';
+  static const _seasonalPage = 'C/03000/03040.jsp';
+
+  /// 학교가 보여주는 정규학기 시간표.
+  Future<List<ClassPeriod>> fetch() async => parse(await _get(_regularPage));
+
+  /// [term]의 시간표. 학교가 지금 그 학기를 보여주지 않으면 null이다.
+  Future<List<ClassPeriod>?> fetchTerm(TimetableTerm term) async {
+    final body = await _get(term.seasonal ? _seasonalPage : _regularPage);
+    final text = html.parse(body).body?.text ?? '';
+    return term.isShownIn(text) ? parse(body) : null;
+  }
+
+  Future<String> _get(String page) async {
     final response = await _transport.get<String>(
-      '$_base/C/02000/02040.jsp',
+      '$_base/$page',
       options: const SchoolRequestOptions(
         timeoutProfile: NetworkTimeoutProfile.lectureFetch,
         responseType: ResponseType.plain,
@@ -27,7 +41,7 @@ class TimetableService {
         allowProxyRetry: false,
       ),
     );
-    return parse(response.data ?? '');
+    return response.data ?? '';
   }
 
   // 한 행의 첫 칸에 교시와 시작 시각이 함께 있다. 예: `1교시 09:00`

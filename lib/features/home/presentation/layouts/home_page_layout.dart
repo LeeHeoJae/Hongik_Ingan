@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
 import 'package:hongik_ingan/core/presentation/widgets/debug_build_badge.dart';
+import 'package:hongik_ingan/features/attendance/debug/timetable_term_button.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/application/meal_choice_controller.dart';
 import 'package:hongik_ingan/features/attendance/debug/attendance_test_controls.dart';
 import 'package:hongik_ingan/features/attendance/presentation/attendance_auto_refresh.dart';
@@ -355,8 +356,16 @@ class _HomePageLayoutState extends ConsumerState<HomePageLayout> {
                     child: Row(
                       key: ValueKey('home-debug-tools'),
                       mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        AttendanceTestControls(),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            TimetableTermButton(),
+                            SizedBox(height: 8),
+                            AttendanceTestControls(),
+                          ],
+                        ),
                         SizedBox(width: 8),
                         DebugBuildBadge(),
                       ],
