@@ -27,7 +27,7 @@ test('Preview migrates before building against the injected database', () => {
   const result = build('preview');
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
-  assert.ok(result.stdout.startsWith('npm run db:migrate:votes\n'));
+  assert.ok(result.stdout.startsWith('npm run db:migrate:votes\nnpm run db:migrate:seats\n'));
   assert.match(result.stdout, /flutter build web --debug/);
 });
 

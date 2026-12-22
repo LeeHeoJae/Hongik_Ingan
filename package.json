@@ -9,6 +9,7 @@
     "test:server": "node --test test/static_server.test.js test/vercel_cache_headers.test.js test/vercel_build_environment.test.js",
     "test:votes": "node --test test/meal_votes.test.js test/meal_choices.test.js",
     "db:migrate:votes": "node scripts/migrate-meal-votes.js",
+    "db:migrate:seats": "node scripts/migrate-seat-history.js",
     "db:remove-legacy-votes": "node scripts/remove-legacy-meal-votes.js"
   },
   "engines": {

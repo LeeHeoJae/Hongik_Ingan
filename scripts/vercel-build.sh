@@ -5,6 +5,7 @@ set -euo pipefail
 # Stop the build if its schema cannot be updated.
 if [ "${VERCEL_ENV:-development}" = "preview" ]; then
   npm run db:migrate:votes
+  npm run db:migrate:seats
 fi
 
 if ! command -v flutter >/dev/null 2>&1; then
