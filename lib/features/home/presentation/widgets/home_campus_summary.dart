@@ -98,6 +98,24 @@ final class HomeCampusSummary {
     );
   }
 
+  static bool needsTomorrowMenu(List<DailyMenu> menus, DateTime now) {
+    if (now.weekday < DateTime.monday || now.weekday >= DateTime.friday) {
+      return false;
+    }
+    final day = _dayFor(menus, now);
+    if (day == null ||
+        day.refreshError != null ||
+        day.status == MenuDayStatus.networkError ||
+        day.status == MenuDayStatus.parseFailed) {
+      return false;
+    }
+    final meals = _dormitoryMeals(day);
+    if (meals.isEmpty) return false;
+    final minute = now.hour * 60 + now.minute;
+    if (meals.any((meal) => minute < _endMinute(meal))) return false;
+    return _dayFor(menus, DateTime(now.year, now.month, now.day + 1)) == null;
+  }
+
   static DailyMenu? _dayFor(List<DailyMenu> menus, DateTime date) {
     for (final candidate in menus) {
       if (MenuDateRange.isSameDate(candidate.date, date)) return candidate;

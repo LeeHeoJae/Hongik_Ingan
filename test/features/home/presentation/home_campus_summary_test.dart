@@ -273,6 +273,49 @@ void main() {
     expect(_menuSummary(stale, DateTime(2026, 10, 1, 19)).status, '오늘 식사 종료');
   });
 
+  test('평일(월~목) 석식 종료 후 내일 식단이 없을 때만 미리 조회한다', () {
+    final thursday = subject(menuDate: DateTime(2026, 10, 1));
+    final friday = subject(menuDate: DateTime(2026, 10, 2));
+    // Thursday (before/after dinner)
+    expect(
+      HomeCampusSummary.needsTomorrowMenu(
+        thursday.menus,
+        DateTime(2026, 10, 1, 18, 59),
+      ),
+      isFalse,
+    );
+    expect(
+      HomeCampusSummary.needsTomorrowMenu(
+        thursday.menus,
+        DateTime(2026, 10, 1, 19),
+      ),
+      isTrue,
+    );
+    // Already fetched (even if empty/error) -> do not refetch
+    expect(
+      HomeCampusSummary.needsTomorrowMenu([
+        ...thursday.menus,
+        DailyMenu.noMenu(date: DateTime(2026, 10, 2)),
+      ], DateTime(2026, 10, 1, 19)),
+      isFalse,
+    );
+    // Today refreshError -> do not prefetch tomorrow
+    expect(
+      HomeCampusSummary.needsTomorrowMenu([
+        thursday.menus.single.withRefreshError('실패'),
+      ], DateTime(2026, 10, 1, 19)),
+      isFalse,
+    );
+    // Friday evening -> do not prefetch Saturday
+    expect(
+      HomeCampusSummary.needsTomorrowMenu(
+        friday.menus,
+        DateTime(2026, 10, 2, 19),
+      ),
+      isFalse,
+    );
+  });
+
   test('주말 보조 메뉴는 다음 주 식단이 있어도 오늘 메뉴가 없다고 표시한다', () {
     final state = subject(menuDate: DateTime(2026, 10, 5));
     for (final day in [3, 4]) {

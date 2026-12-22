@@ -234,12 +234,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     });
   }
 
-  Future<void> _fetchSummaryMenu() {
+  Future<void> _fetchSummaryMenu() async {
     final now = ref.read(homeCampusTimeProvider);
-    return ref
+    await ref
         .read(cafeteriaMenuControllerProvider.notifier)
         .fetchMenuForDate(
           MenuDateRange.initialSelectedDateFor(now),
+          baseDate: now,
+        );
+    if (!mounted) return;
+    await _fetchTomorrowMenuIfNeeded(ref.read(homeCampusTimeProvider));
+  }
+
+  Future<void> _fetchTomorrowMenuIfNeeded(DateTime now) {
+    final menus = ref.read(cafeteriaMenuControllerProvider).menus;
+    if (!HomeCampusSummary.needsTomorrowMenu(menus, now)) {
+      return Future<void>.value();
+    }
+    return ref
+        .read(cafeteriaMenuControllerProvider.notifier)
+        .fetchMenuForDate(
+          DateTime(now.year, now.month, now.day + 1),
           baseDate: now,
         );
   }
@@ -278,10 +293,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       }
     });
     ref.listen(homeCampusTimeProvider, (previous, next) {
-      if (!_wasBackgrounded &&
-          previous != null &&
-          !MenuDateRange.isSameDate(previous, next)) {
-        unawaited(_fetchSummaryMenu());
+      if (!_wasBackgrounded && previous != null) {
+        if (!MenuDateRange.isSameDate(previous, next)) {
+          unawaited(_fetchSummaryMenu());
+        } else {
+          unawaited(_fetchTomorrowMenuIfNeeded(next));
+        }
       }
     });
     final home = ref.watch(
