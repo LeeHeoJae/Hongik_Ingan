@@ -96,7 +96,7 @@ void main() {
             await tester.pump();
             // Reverse mid-flight and reopen without jumping to either target.
             for (final inset in [
-              40.0,
+              60.0,
               100.0,
               180.0,
               100.0,
