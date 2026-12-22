@@ -4628,10 +4628,14 @@ void main() {
         if (size.width < 600) {
           expectInside(tester, find.byType(ElevatedButton).first, panel);
         } else {
-          expect(
-            tester.getRect(panel).center.dy,
-            closeTo(before.center.dy, 10),
-          );
+          // Centered on the side column until the card is taller than it.
+          final sideCenter = (seatBefore.top + menuBefore.bottom) / 2;
+          final rect = tester.getRect(panel);
+          if (rect.height <= menuBefore.bottom - seatBefore.top) {
+            expect(rect.center.dy, closeTo(sideCenter, 0.5));
+          } else {
+            expect(rect.top, closeTo(seatBefore.top, 0.5));
+          }
         }
         expect(tester.getRect(panel).width, before.width);
         expect(tester.getRect(body).left, bodyBefore.left);
