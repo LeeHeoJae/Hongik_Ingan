@@ -125,15 +125,15 @@ final homeServiceSummaryProvider = Provider.autoDispose
               facts: const [(label: '다음 동작', value: '출결 번호 입력')],
             );
           }
-          final scheduleLabel = classScheduleLabel(
+          final schedule = classScheduleFor(
             summaryRef.watch(timetableProvider),
             summaryRef.read(campusClockProvider)(),
           );
           return HomeServiceSummaryData(
             status: attendance.hasCheckedLecture ? '출결 가능한 수업 없음' : '수업 확인 전',
-            brief: attendance.hasCheckedLecture ? scheduleLabel : null,
+            schedule: attendance.hasCheckedLecture ? schedule : null,
             secondary: attendance.hasCheckedLecture
-                ? scheduleLabel ?? '새로고침으로 다시 확인할 수 있어요.'
+                ? schedule?.label ?? '새로고침으로 다시 확인할 수 있어요.'
                 : '조회된 수업 정보가 아직 없어요.',
           );
         case HomeService.seat:

@@ -246,6 +246,10 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
         (submissionResult == null && recoveryMessage == null
             ? attendance.error
             : null);
+    final schedule = classScheduleFor(
+      ref.watch(timetableProvider),
+      ref.read(campusClockProvider)(),
+    );
     final description =
         submissionResult?.message ??
         (recoveryMessage != null
@@ -258,10 +262,7 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
             ? '이전 조회 정보'
             : _statusDescription(
                 attendance,
-                scheduleLabel: classScheduleLabel(
-                  ref.watch(timetableProvider),
-                  ref.read(campusClockProvider)(),
-                ),
+                scheduleLabel: schedule?.label,
                 autoRefreshPaused: AttendanceAutoRefresh.isPausedOf(context),
               ));
     final hasConfirmedLecture =
@@ -286,6 +287,7 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
               ? '출결 진행 실패'
               : recoveryMessage ?? _statusTitle(attendance),
           description: description,
+          schedule: description == schedule?.label ? schedule : null,
           isProminent: !hasDisplayLecture,
           trailing: mobile && hasDisplayLecture
               ? const LocationStatusLine()

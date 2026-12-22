@@ -1024,6 +1024,25 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  test('식단은 음식 사이에서 줄을 바꾸고 남은 음식은 개수로 알린다', () {
+    // Ten characters per line.
+    int lineCount(String text) => text
+        .split('\n')
+        .fold(0, (sum, line) => sum + (line.length / 10).ceil());
+    String fit(String line, int maxLines, {bool labelled = false}) =>
+        fitMenuLine(
+          line,
+          maxLines: maxLines,
+          labelled: labelled,
+          lineCount: lineCount,
+        );
+    const line = '순두부찌개 · 돈까스 · 떡볶이 · 샐러드';
+    expect(fit(line, 4), '순두부찌개\n돈까스 · 떡볶이\n샐러드');
+    expect(fit(line, 2), '순두부찌개\n돈까스 · 외 2개');
+    expect(fit('$line · 외 2개', 3), '순두부찌개\n돈까스 · 떡볶이\n샐러드 · 외 2개');
+    expect(fit('A안 · 국 · 돈까스', 1, labelled: true), 'A안 · 국\n외 1개');
+  });
+
   testWidgets('320px와 큰 글자에서도 보조 버튼 이름을 표시한다', (tester) async {
     tester.view.physicalSize = const Size(320, 620);
     tester.view.devicePixelRatio = 1;

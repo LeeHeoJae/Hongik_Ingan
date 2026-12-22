@@ -6,6 +6,7 @@ class HomeServiceSummaryData {
     this.eyebrow,
     this.brief,
     this.secondary,
+    this.schedule,
     this.warning,
     this.compactWarning,
     this.attentionKey,
@@ -21,6 +22,9 @@ class HomeServiceSummaryData {
   /// Text for the one-line card, when [status] alone would say too little.
   final String? brief;
   final String? secondary;
+
+  /// Laid out line by line in place of [secondary], which still reads it out.
+  final ClassSchedule? schedule;
   final String? warning;
   final String? compactWarning;
   final String? attentionKey;
@@ -37,6 +41,7 @@ class HomeServiceSummaryData {
           eyebrow == other.eyebrow &&
           brief == other.brief &&
           secondary == other.secondary &&
+          schedule == other.schedule &&
           warning == other.warning &&
           compactWarning == other.compactWarning &&
           attentionKey == other.attentionKey &&
@@ -51,6 +56,7 @@ class HomeServiceSummaryData {
     eyebrow,
     brief,
     secondary,
+    schedule,
     warning,
     compactWarning,
     attentionKey,
@@ -59,6 +65,40 @@ class HomeServiceSummaryData {
     leadingMenuIndex,
     Object.hashAll(facts),
   );
+}
+
+/// Keeps each dish on one line when it can, and turns the dishes that do not
+/// fit into the "외 N개" count instead of cutting one in the middle.
+@visibleForTesting
+String fitMenuLine(
+  String line, {
+  required int maxLines,
+  required bool labelled,
+  required int Function(String text) lineCount,
+}) {
+  final dishes = line.split(' · ');
+  final counted = RegExp(r'^외 (\d+)개$').firstMatch(dishes.last);
+  final alreadyHidden = counted == null ? 0 : int.parse(counted.group(1)!);
+  if (counted != null) dishes.removeLast();
+
+  String pack(List<String> parts) {
+    var text = parts.first;
+    for (final (index, part) in parts.indexed.skip(1)) {
+      final sameLine = '$text · $part';
+      // A label always stays next to its first dish.
+      final keep =
+          (labelled && index == 1) || lineCount(sameLine) == lineCount(text);
+      text = keep ? sameLine : '$text\n$part';
+    }
+    return text;
+  }
+
+  final fewest = labelled ? 2 : 1;
+  for (var shown = dishes.length; ; shown--) {
+    final hidden = dishes.length - shown + alreadyHidden;
+    final text = pack([...dishes.take(shown), if (hidden > 0) '외 $hidden개']);
+    if (shown <= fewest || lineCount(text) <= maxLines) return text;
+  }
 }
 
 /// Auxiliary card: a full preview, or one line when the main card needs room.
@@ -170,10 +210,20 @@ class _SummaryContent extends StatelessWidget {
 
   /// The whole card in one line, for when the main card needs the room.
   Widget _buildLine(BuildContext context) {
-    final theme = Theme.of(context);
     final style = _bodyStyle(context);
     final seats = data.availableSeats;
-    final firstMenu = data.status.split('\n').first;
+    if (service == HomeService.menu) {
+      return LayoutBuilder(
+        builder: (context, constraints) => _buildMenuLine(
+          context,
+          data.status.split('\n').first,
+          index: 0,
+          width: constraints.maxWidth,
+          maxLines: 1,
+          style: style,
+        ),
+      );
+    }
     return Text.rich(
       seats != null
           ? TextSpan(
@@ -187,9 +237,7 @@ class _SummaryContent extends StatelessWidget {
                 const TextSpan(text: '석 남음'),
               ],
             )
-          : service == HomeService.menu
-          ? _menuSpan(firstMenu, 0, theme.colorScheme.primary)
-          : TextSpan(text: data.brief ?? data.status),
+          : TextSpan(text: data.brief ?? data.schedule?.when ?? data.status),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: style,
@@ -197,7 +245,6 @@ class _SummaryContent extends StatelessWidget {
   }
 
   Widget _buildCompactBody(BuildContext context) {
-    final theme = Theme.of(context);
     final style = _bodyStyle(context);
     if (data.availableSeats != null) {
       return LayoutBuilder(
@@ -236,10 +283,12 @@ class _SummaryContent extends StatelessWidget {
                     .take(constraints.maxWidth >= _roomRowsWidth - 22 ? 2 : 1)
                     .indexed)
               Flexible(
-                child: Text.rich(
-                  _menuSpan(line, index, theme.colorScheme.primary),
+                child: _buildMenuLine(
+                  context,
+                  line,
+                  index: index,
+                  width: constraints.maxWidth,
                   maxLines: lines.length > 1 ? 2 : 4,
-                  overflow: TextOverflow.ellipsis,
                   style: style,
                 ),
               ),
@@ -250,21 +299,25 @@ class _SummaryContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Flexible(
-          child: Text(
-            data.status,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: style?.copyWith(fontWeight: FontWeight.w600),
-          ),
+        Text(
+          data.status,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: style?.copyWith(fontWeight: FontWeight.w600),
         ),
         if (data.secondary != null)
-          Flexible(
-            child: Text(
-              data.secondary!,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: style?.copyWith(color: _secondaryColor(context)),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // Use every line the card has before cutting the text.
+                final lineHeight =
+                    MediaQuery.textScalerOf(context).scale(13) * 1.4;
+                final maxLines = math.max(
+                  1,
+                  (constraints.maxHeight / lineHeight + 0.05).floor(),
+                );
+                return _buildSecondary(context, style, maxLines);
+              },
             ),
           ),
       ],
@@ -315,11 +368,15 @@ class _SummaryContent extends StatelessWidget {
             for (final (index, line) in data.status.split('\n').indexed)
               Padding(
                 padding: EdgeInsets.only(top: index == 0 ? 0 : 5),
-                child: Text.rich(
-                  _menuSpan(line, index, theme.colorScheme.primary),
-                  maxLines: data.hasMenuChoices ? 2 : 4,
-                  overflow: TextOverflow.ellipsis,
-                  style: menuStyle,
+                child: LayoutBuilder(
+                  builder: (context, constraints) => _buildMenuLine(
+                    context,
+                    line,
+                    index: index,
+                    width: constraints.maxWidth,
+                    maxLines: data.hasMenuChoices ? 2 : 4,
+                    style: menuStyle,
+                  ),
                 ),
               )
           else
@@ -334,12 +391,7 @@ class _SummaryContent extends StatelessWidget {
           if (data.secondary != null)
             Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Text(
-                data.secondary!,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: menuStyle?.copyWith(color: palette.textSecondary),
-              ),
+              child: _buildSecondary(context, menuStyle, 3),
             ),
           if (data.warning != null)
             Padding(
@@ -355,6 +407,55 @@ class _SummaryContent extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+
+  Widget _buildSecondary(BuildContext context, TextStyle? style, int maxLines) {
+    final schedule = data.schedule;
+    if (schedule != null) {
+      return ClassScheduleText(schedule, style: style, maxLines: maxLines);
+    }
+    return Text(
+      data.secondary!,
+      maxLines: maxLines,
+      overflow: TextOverflow.ellipsis,
+      style: style?.copyWith(color: _secondaryColor(context)),
+    );
+  }
+
+  /// Breaks lines between dishes, and counts the ones that do not fit.
+  Widget _buildMenuLine(
+    BuildContext context,
+    String line, {
+    required int index,
+    required double width,
+    required int maxLines,
+    required TextStyle? style,
+  }) {
+    final fitted = fitMenuLine(
+      line,
+      maxLines: maxLines,
+      labelled: data.hasMenuChoices || line.startsWith(RegExp('[A-Z]안 · ')),
+      lineCount: (text) {
+        final painter = TextPainter(
+          text: TextSpan(
+            text: text,
+            style: DefaultTextStyle.of(context).style.merge(style),
+          ),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          // The bold label is slightly wider than it is measured here.
+        )..layout(maxWidth: math.max(0, width - 3));
+        final lines = painter.computeLineMetrics().length;
+        painter.dispose();
+        return lines;
+      },
+    );
+    return Text.rich(
+      _menuSpan(fitted, index, Theme.of(context).colorScheme.primary),
+      maxLines: maxLines,
+      overflow: TextOverflow.ellipsis,
+      style: style,
     );
   }
 

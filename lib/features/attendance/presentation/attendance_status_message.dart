@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/presentation/app_motion.dart';
+import 'package:hongik_ingan/features/attendance/domain/class_period.dart';
+
+import 'class_schedule_text.dart';
 
 /// A persistent status slot shared by login and attendance.
 class AttendanceStatusMessage extends StatelessWidget {
@@ -8,6 +11,7 @@ class AttendanceStatusMessage extends StatelessWidget {
     required this.title,
     required this.icon,
     this.description,
+    this.schedule,
     this.trailing,
     this.isError = false,
     this.isReady = false,
@@ -17,6 +21,9 @@ class AttendanceStatusMessage extends StatelessWidget {
   final String title;
   final IconData icon;
   final String? description;
+
+  /// Laid out line by line in place of [description], which still reads it out.
+  final ClassSchedule? schedule;
 
   /// Small control at the end of the title line. It wraps when it is long.
   final Widget? trailing;
@@ -68,6 +75,7 @@ class AttendanceStatusMessage extends StatelessWidget {
       ],
     );
     final trailing = this.trailing;
+    final schedule = this.schedule;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -93,7 +101,16 @@ class AttendanceStatusMessage extends StatelessWidget {
                     : AppMotion.contentDuration,
                 builder: (context, opacity, child) =>
                     Opacity(opacity: opacity, child: child),
-                child: Text(detail, style: descriptionStyle),
+                child: schedule == null
+                    ? Text(detail, style: descriptionStyle)
+                    : ClassScheduleText(
+                        schedule,
+                        style: descriptionStyle,
+                        nameStyle: TextStyle(
+                          fontSize: large ? 20 : 17,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
               ),
             ),
           ),
