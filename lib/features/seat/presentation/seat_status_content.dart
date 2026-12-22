@@ -7,8 +7,8 @@ import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/seat/application/seat_controller.dart';
 import 'package:hongik_ingan/features/seat/domain/seat.dart';
 import 'package:hongik_ingan/features/seat/presentation/widgets/my_seat_assignment_card.dart';
+import 'package:hongik_ingan/features/seat/presentation/widgets/seat_history_results.dart';
 import 'package:hongik_ingan/features/seat/presentation/widgets/seat_location_selector.dart';
-import 'package:hongik_ingan/features/seat/presentation/widgets/seat_status_cards.dart';
 
 class SeatStatusContent extends ConsumerWidget {
   const SeatStatusContent({
@@ -123,17 +123,12 @@ class SeatStatusContent extends ConsumerWidget {
                         ),
                       ),
               ),
-              Wrap(
+              SeatHistoryResults(
                 key: const ValueKey('seat-results'),
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final room in status.rooms)
-                    SizedBox(
-                      width: roomWidth,
-                      child: SeatCard(seat: room),
-                    ),
-                ],
+                location: state.selectedLocation,
+                rooms: status.rooms,
+                updatedAt: status.updatedAt,
+                roomWidth: roomWidth,
               ),
             ],
           ],

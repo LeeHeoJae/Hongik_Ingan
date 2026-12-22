@@ -5,6 +5,7 @@ const path = require('path');
 const proxyHandler = require('../api/proxy');
 const mealVoteHandler = require('./meal_vote_handler').createHandler();
 const mealChoiceHandler = require('./meal_choice_handler').createHandler();
+const seatHistoryHandler = require('./seat_history_handler').createHandler();
 const mealVoteRoutes = new Set(['vote-cleanup']);
 
 const rootDir = path.resolve(__dirname, '..');
@@ -29,6 +30,10 @@ const contentTypes = {
 
 const server = http.createServer((req, res) => {
   const pathname = req.url.split('?')[0];
+  if (pathname === '/api/seat-history') {
+    seatHistoryHandler(req, res);
+    return;
+  }
   if (pathname === '/api/meal-choice') {
     mealChoiceHandler(req, res);
     return;

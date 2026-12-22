@@ -1,0 +1,8 @@
+services:
+  seat-collector:
+    build:
+      context: .
+      dockerfile: Dockerfile.seat-collector
+    restart: unless-stopped
+    env_file:
+      - .env.seat-collector.local

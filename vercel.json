@@ -6,7 +6,7 @@
     { "path": "/api/vote-cleanup", "schedule": "0 18 * * *" }
   ],
   "functions": {
-    "api/{vote-cleanup,meal-choice}.js": {
+    "api/{vote-cleanup,meal-choice,seat-history}.js": {
       "maxDuration": 15,
       "regions": ["icn1"]
     },
