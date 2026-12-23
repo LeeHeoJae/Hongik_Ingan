@@ -41,7 +41,7 @@ Future<UpdateCheckResult> checkUpdate({
     if (currentVersion.trim().isEmpty ||
         latestVersion.trim().isEmpty ||
         updateUri == null ||
-        !['https', 'http'].contains(updateUri.scheme) ||
+        !updateUri.isScheme('https') ||
         updateUri.host.isEmpty) {
       throw const FormatException('Invalid update metadata');
     }

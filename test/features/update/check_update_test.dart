@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hongik_ingan/features/update/check_update.dart';
@@ -90,6 +91,7 @@ void main() {
     'invalid JSON',
     {'latest_version': '', 'update_url': 'https://example.com'},
     {'latest_version': '2.0', 'update_url': 'invalid'},
+    {'latest_version': '2.0', 'update_url': 'http://example.com'},
   ]) {
     test('invalid update response is a failed check: $data', () async {
       final client = Dio();
