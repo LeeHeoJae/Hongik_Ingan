@@ -1,4 +1,6 @@
-// Menu responses remain reusable until the next midnight in Korea.
+// Menu responses are served fresh for a short time, so a bad or corrected page
+// does not last all day. The saved copy stays an outage fallback until KST midnight.
+const MENU_FRESH_MS = 30 * 60 * 1000;
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SEAT_CACHE_TTL_MS = 2 * 1000;
@@ -81,9 +83,9 @@ function classifyPublicCachePolicy(req, targetUrl, proxyRequestUrl, now = new Da
       expiresAtMs,
       memoryTtlMs,
       cacheControl: 'public, max-age=0, must-revalidate',
-      // Manual refresh bypasses the CDN; ordinary requests cache until midnight.
+      // Manual refresh bypasses the CDN; ordinary requests cache while fresh.
       vercelCacheControl: cacheBust == null
-        ? `public, max-age=${Math.floor(memoryTtlMs / 1000)}`
+        ? `public, max-age=${Math.floor(Math.min(memoryTtlMs, MENU_FRESH_MS) / 1000)}`
         : 'no-store'
     };
   }
@@ -174,6 +176,11 @@ function isCacheablePublicResponse(policy, upstream) {
     !upstream.headers.location;
 }
 
+function menuFreshMsLeft(policy, upstream, nowMs = Date.now()) {
+  const freshUntilMs = Date.parse(upstream.fetchedAt) + MENU_FRESH_MS;
+  return Math.max(0, Math.min(policy.expiresAtMs, freshUntilMs) - nowMs);
+}
+
 function publicCacheKey(policy, targetUrl, requestHeaders, acceptEncoding) {
   return [
     policy.type,
@@ -190,6 +197,7 @@ module.exports = {
   currentKstCacheDay,
   isSeatTarget,
   isCacheablePublicResponse,
+  menuFreshMsLeft,
   publicCacheKey,
   shouldBypassPublicCache
 };

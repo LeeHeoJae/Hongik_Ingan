@@ -55,7 +55,7 @@ function mockUpstream(t, outcome) {
 }
 
 for (const instant of ['2026-10-22T00:00:00.000Z', '2026-12-31T14:59:59.500Z']) {
-  test(`menu cache expires exactly at KST midnight: ${instant}`, () => {
+  test(`saved menu expires exactly at KST midnight: ${instant}`, () => {
     const now = new Date(instant);
     const day = currentKstCacheDay(now);
     const url = new URL(`/api/proxy?url=${encodeURIComponent(target)}&cache-day=${day}`, 'https://local.invalid');
@@ -63,7 +63,7 @@ for (const instant of ['2026-10-22T00:00:00.000Z', '2026-12-31T14:59:59.500Z']) 
     const expiry = new Date(`${day}T00:00:00+09:00`).getTime() + 86400000;
     assert.equal(policy.expiresAtMs, expiry);
     assert.equal(policy.memoryTtlMs, expiry - now.getTime());
-    assert.equal(policy.vercelCacheControl, `public, max-age=${Math.floor((expiry - now.getTime()) / 1000)}`);
+    assert.equal(policy.vercelCacheControl, `public, max-age=${Math.floor(Math.min(expiry - now.getTime(), 1800000) / 1000)}`);
     const cache = new PublicResponseCache();
     cache.set('menu', 'saved', policy.memoryTtlMs, now.getTime());
     assert.equal(cache.get('menu', expiry - 1), 'saved');
@@ -72,19 +72,40 @@ for (const instant of ['2026-10-22T00:00:00.000Z', '2026-12-31T14:59:59.500Z']) 
   });
 }
 
-test('same-day hits outlive old TTLs, CDN TTL shrinks, and a new day fetches again', async (t) => {
+test('menu is fetched again after 30 minutes, CDN TTL shrinks, and a new day fetches again', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-10-22T01:00:00Z') });
   const calls = mockUpstream(t, () => ({}));
   const first = await callHandler(t.name);
-  assert.equal(first.headers['vercel-cdn-cache-control'], 'public, max-age=50400');
-  t.mock.timers.setTime(new Date('2026-10-22T14:59:59Z').getTime());
+  assert.equal(first.headers['vercel-cdn-cache-control'], 'public, max-age=1800');
+  t.mock.timers.setTime(new Date('2026-10-22T01:29:59Z').getTime());
   const cached = await callHandler(t.name);
   assert.equal(cached.headers['x-proxy-cache'], 'MEMORY_HIT');
   assert.equal(cached.headers['vercel-cdn-cache-control'], 'public, max-age=1');
   assert.equal(calls(), 1);
-  t.mock.timers.setTime(new Date('2026-10-22T15:00:00Z').getTime());
+  t.mock.timers.setTime(new Date('2026-10-22T01:30:00Z').getTime());
   assert.equal((await callHandler(t.name)).headers['x-proxy-cache'], 'MISS');
   assert.equal(calls(), 2);
+  t.mock.timers.setTime(new Date('2026-10-22T14:50:00Z').getTime());
+  const late = await callHandler(t.name);
+  assert.equal(late.headers['vercel-cdn-cache-control'], 'public, max-age=600');
+  t.mock.timers.setTime(new Date('2026-10-22T15:00:00Z').getTime());
+  assert.equal((await callHandler(t.name)).headers['x-proxy-cache'], 'MISS');
+  assert.equal(calls(), 4);
+});
+
+test('a saved menu older than 30 minutes still covers an outage the same day', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-10-22T01:00:00Z') });
+  let result = { body: 'saved menu' };
+  const calls = mockUpstream(t, () => result);
+  await callHandler(t.name);
+  t.mock.timers.setTime(new Date('2026-10-22T05:00:00Z').getTime());
+  result = { status: 503 };
+  const fallback = await callHandler(t.name);
+  assert.equal(calls(), 2);
+  assert.equal(fallback.statusCode, 200);
+  assert.equal(fallback.body, 'saved menu');
+  assert.equal(fallback.headers['x-proxy-cache'], 'FALLBACK');
+  assert.equal(fallback.headers['vercel-cdn-cache-control'], 'no-store');
 });
 
 for (const failure of [500, 503, 504, 'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'ENETUNREACH', 'EHOSTUNREACH']) {

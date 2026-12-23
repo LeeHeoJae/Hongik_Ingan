@@ -12,6 +12,7 @@ const {
   classifyPublicCachePolicy,
   isSeatTarget,
   isCacheablePublicResponse,
+  menuFreshMsLeft,
   publicCacheKey,
   shouldBypassPublicCache
 } = require('../server/proxy_cache');
@@ -146,6 +147,10 @@ module.exports = async function handler(req, res) {
     let upstream = cacheKey && !bypassPublicCache
       ? publicResponseCache.get(cacheKey)
       : null;
+    if (upstream && publicCachePolicy.type === 'menu' &&
+        menuFreshMsLeft(publicCachePolicy, upstream) === 0) {
+      upstream = null;
+    }
 
     if (upstream) {
       cacheStatus = 'MEMORY_HIT';
@@ -351,7 +356,7 @@ function applyProxyCacheHeaders(res, policy, upstream, cacheStatus) {
   res.setHeader('Cache-Control', cacheStatus === 'FALLBACK' ? 'no-store' : policy.cacheControl);
   const cdnCacheControl = policy.type === 'menu' &&
       policy.vercelCacheControl !== 'no-store'
-    ? `public, max-age=${Math.max(0, Math.floor((policy.expiresAtMs - Date.now()) / 1000))}`
+    ? `public, max-age=${Math.floor(menuFreshMsLeft(policy, upstream) / 1000)}`
     : policy.vercelCacheControl;
   res.setHeader('Vercel-CDN-Cache-Control', cacheStatus === 'FALLBACK' ? 'no-store' : cdnCacheControl);
   res.setHeader(PROXY_RESOURCE_HEADER, policy.type);
