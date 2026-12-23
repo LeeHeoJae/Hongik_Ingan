@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_content_fade.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_snack_bar.dart';
 import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/seat/domain/seat.dart';
@@ -136,9 +137,7 @@ class _SeatHistoryResultsState extends State<SeatHistoryResults> {
       setState(() => _failed = true);
       _syncRetryNotifier();
       if (manual) {
-        ScaffoldMessenger.maybeOf(context)
-          ?..hideCurrentSnackBar()
-          ..showSnackBar(const SnackBar(content: Text('좌석 추이를 불러오지 못했어요.')));
+        showAppSnackBar(context, '좌석 추이를 불러오지 못했어요.');
       }
     }
   }
@@ -323,20 +322,7 @@ void _showHistory(
   );
   if (isSheet) {
     unawaited(
-      showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        showDragHandle: true,
-        clipBehavior: Clip.antiAlias,
-        sheetAnimationStyle: media.disableAnimations
-            ? AnimationStyle.noAnimation
-            : null,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        builder: (context) => SafeArea(top: false, child: content),
-      ),
+      showAppBottomSheet<void>(context: context, builder: (context) => content),
     );
   } else {
     unawaited(

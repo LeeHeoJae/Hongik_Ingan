@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/haptics/app_haptics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_snack_bar.dart';
 import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
 import 'package:hongik_ingan/core/presentation/widgets/content_state_message.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/application/cafeteria_menu_controller.dart';
@@ -87,13 +88,7 @@ class CafeteriaMenuContent extends ConsumerWidget {
                                 updated!.date,
                                 selectedDate,
                               )) {
-                            ScaffoldMessenger.maybeOf(context)
-                              ?..hideCurrentSnackBar()
-                              ..showSnackBar(
-                                const SnackBar(
-                                  content: Text('새 메뉴를 불러오지 못했어요.'),
-                                ),
-                              );
+                            showAppSnackBar(context, '새 메뉴를 불러오지 못했어요.');
                           }
                         },
                         isCurrent: () =>

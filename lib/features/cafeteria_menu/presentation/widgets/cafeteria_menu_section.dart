@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:hongik_ingan/core/haptics/app_haptics.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/domain/cafeteria_menu.dart';
@@ -98,22 +99,14 @@ class _MealSection extends StatelessWidget {
     }
     if (copied) AppHaptics.instance.complete();
     if (!context.mounted) return;
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    if (messenger == null) return;
     final label = CafeteriaMenuDisplayFormatter.mealLabel(
       meal,
       optionLabel: optionLabel,
     );
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(copied ? '$label 메뉴를 복사했어요.' : '메뉴를 복사하지 못했어요.'),
-        behavior: SnackBarBehavior.floating,
-        width: screenWidth >= 480 ? 320 : null,
-        duration: const Duration(seconds: 2),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
+    showAppSnackBar(
+      context,
+      copied ? '$label 메뉴를 복사했어요.' : '메뉴를 복사하지 못했어요.',
+      duration: const Duration(seconds: 2),
     );
   }
 

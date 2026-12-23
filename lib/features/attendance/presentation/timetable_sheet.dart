@@ -43,22 +43,14 @@ Future<void> showTimetableSheet(
     sheetPresentation: isSheet,
   );
   if (isSheet) {
-    await showModalBottomSheet<void>(
+    await showAppBottomSheet<void>(
       context: context,
-      sheetAnimationStyle: media.disableAnimations
-          ? AnimationStyle.noAnimation
-          : null,
-      isScrollControlled: true,
-      useSafeArea: true,
       showDragHandle: media.size.height >= 600,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (modalContext) {
         final height = MediaQuery.sizeOf(modalContext).height;
         return FractionallySizedBox(
           heightFactor: height < 600 ? 1 : 0.85,
-          child: SafeArea(top: false, child: view),
+          child: view,
         );
       },
     );

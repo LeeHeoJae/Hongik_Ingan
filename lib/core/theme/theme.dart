@@ -77,6 +77,24 @@ var themeData = ThemeData(
       color: Colors.black87,
     ),
   ),
+  bottomSheetTheme: const BottomSheetThemeData(
+    backgroundColor: AppColor.hkWhite,
+    surfaceTintColor: Colors.transparent,
+    clipBehavior: Clip.antiAlias,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+  ),
+  snackBarTheme: SnackBarThemeData(
+    backgroundColor: AppColor.hkStoneGray,
+    contentTextStyle: const TextStyle(
+      fontFamily: 'Pretendard',
+      fontSize: 14,
+      color: AppColor.hkWhite,
+    ),
+    behavior: SnackBarBehavior.floating,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+  ),
   textButtonTheme: TextButtonThemeData(
     style: TextButton.styleFrom(
       foregroundColor: AppColor.hkActionBlue,
@@ -172,6 +190,24 @@ var darkThemeData = ThemeData(
       fontSize: 15,
       color: AppColor.darkTextSecondary,
     ),
+  ),
+  bottomSheetTheme: const BottomSheetThemeData(
+    backgroundColor: AppColor.darkSurface,
+    surfaceTintColor: Colors.transparent,
+    clipBehavior: Clip.antiAlias,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+  ),
+  snackBarTheme: SnackBarThemeData(
+    backgroundColor: AppColor.darkSurfaceRaised,
+    contentTextStyle: const TextStyle(
+      fontFamily: 'Pretendard',
+      fontSize: 14,
+      color: AppColor.darkTextPrimary,
+    ),
+    behavior: SnackBarBehavior.floating,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
   ),
   textButtonTheme: TextButtonThemeData(
     style: TextButton.styleFrom(
@@ -318,6 +354,7 @@ final class _ButtonStyles {
       EdgeInsets.symmetric(horizontal: 16, vertical: 8),
     ),
     elevation: const WidgetStatePropertyAll(0),
+    animationDuration: Duration.zero,
     // Colour alone shows the state, so the ink effects stay out of the way.
     splashFactory: NoSplash.splashFactory,
     overlayColor: const WidgetStatePropertyAll(Colors.transparent),

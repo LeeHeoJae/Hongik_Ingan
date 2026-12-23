@@ -30,6 +30,25 @@ Future<T?> showAppDialog<T>({
   );
 }
 
+Future<T?> showAppBottomSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool? showDragHandle,
+}) {
+  final media = MediaQuery.of(context);
+  return showModalBottomSheet<T>(
+    context: context,
+    sheetAnimationStyle: media.disableAnimations
+        ? AnimationStyle.noAnimation
+        : null,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: showDragHandle ?? true,
+    builder: (sheetContext) =>
+        SafeArea(top: false, child: Builder(builder: builder)),
+  );
+}
+
 class _AppDialogRoute<T> extends DialogRoute<T> {
   _AppDialogRoute({
     required super.context,
