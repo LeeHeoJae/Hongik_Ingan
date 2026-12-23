@@ -13,7 +13,7 @@ import 'package:material_ui/material_ui.dart';
 const _campusLatitude = 37.55036;
 const _campusLongitude = 126.92543;
 
-/// 오차가 이보다 크면 확인됨 대신 부정확하다고 알린다.
+/// 오차가 이보다 크면 부정확하다고 알린다.
 const _inaccurateAccuracyMeters = 500;
 
 final locationPermissionProvider =
@@ -208,17 +208,16 @@ class LocationStatusLine extends ConsumerWidget {
   const LocationStatusLine({super.key});
 
   String _describe(Position position) {
+    if (position.accuracy > _inaccurateAccuracyMeters) {
+      return '위치 부정확';
+    }
     final meters = Geolocator.distanceBetween(
       position.latitude,
       position.longitude,
       _campusLatitude,
       _campusLongitude,
     );
-    final title = position.accuracy > _inaccurateAccuracyMeters
-        ? '위치가 부정확해요'
-        : '위치 확인됨';
-    return '$title · 홍익대에서 약 ${_formatDistance(meters)} '
-        '(오차 ${_formatDistance(position.accuracy)})';
+    return '홍익대로부터 ${_formatDistance(meters)}';
   }
 
   String _formatDistance(double meters) => meters < 1000
@@ -231,7 +230,7 @@ class LocationStatusLine extends ConsumerWidget {
     final status = loading
         ? '위치 확인 중'
         : failed
-        ? '위치를 확인하지 못했어요 · 다시 확인'
+        ? '위치 실패'
         : position == null
         ? '위치 확인'
         : _describe(position);
@@ -255,24 +254,14 @@ class LocationStatusLine extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 4),
         alignment: Alignment.centerLeft,
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            child: Text(
-              status,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: statusColor,
-                fontSize: 13,
-              ),
-            ),
-          ),
-          // 누르면 다시 확인할 수 있음을 알린다.
-          if (!loading) ...[
-            const SizedBox(width: 4),
-            Icon(Icons.refresh_rounded, size: 14, color: statusColor),
-          ],
-        ],
+      child: Text(
+        status,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: statusColor,
+          fontSize: 13,
+        ),
       ),
     );
   }

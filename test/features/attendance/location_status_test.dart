@@ -24,8 +24,8 @@ void main() {
     home.signIn();
     await tester.pumpAndSettle();
     expect(attendance.requests, 1);
-    expect(find.text('위치 확인됨 · 홍익대에서 약 100m (오차 79m)'), findsOneWidget);
-    expect(find.byIcon(Icons.refresh_rounded), findsOneWidget);
+    expect(find.text('홍익대로부터 100m'), findsOneWidget);
+    expect(find.byIcon(Icons.refresh_rounded), findsNothing);
 
     attendance.showLecture();
     await tester.pumpAndSettle();
@@ -60,7 +60,7 @@ void main() {
     home.signIn();
     await tester.pumpAndSettle();
     expect(attendance.requests, 2);
-    expect(find.textContaining('위치 확인됨'), findsOneWidget);
+    expect(find.text('홍익대로부터 100m'), findsOneWidget);
   });
 
   testWidgets('explains and asks for an undecided permission only on login', (
@@ -151,11 +151,11 @@ void main() {
     expect(attendance.requests, 1);
 
     attendance.fails = false;
-    expect(find.text('위치를 확인하지 못했어요 · 다시 확인'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.refresh_rounded));
+    expect(find.text('위치 실패'), findsOneWidget);
+    await tester.tap(find.text('위치 실패'));
     await tester.pumpAndSettle();
     expect(attendance.requests, 2);
-    expect(find.textContaining('위치 확인됨'), findsOneWidget);
+    expect(find.text('홍익대로부터 100m'), findsOneWidget);
   });
 
   testWidgets(
@@ -170,18 +170,18 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('위치 확인'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('위치 확인됨'), findsOneWidget);
+      expect(find.text('홍익대로부터 100m'), findsOneWidget);
 
       home.signIn('other');
       await tester.pumpAndSettle();
-      expect(find.textContaining('위치 확인됨'), findsNothing);
+      expect(find.text('홍익대로부터 100m'), findsNothing);
       expect(find.text('위치 확인'), findsOneWidget);
     },
   );
 
   for (final (accuracy, expected) in [
-    (500.0, '위치 확인됨 · 홍익대에서 약 100m (오차 500m)'),
-    (5000.0, '위치가 부정확해요 · 홍익대에서 약 100m (오차 5.0km)'),
+    (500.0, '홍익대로부터 100m'),
+    (5000.0, '위치 부정확'),
   ]) {
     testWidgets('warns only above 500m accuracy: $accuracy', (tester) async {
       _useScreenHeight(tester, 900);
