@@ -24,10 +24,19 @@ From the repository root on this Windows development environment:
 & 'C:/flutter/bin/flutter.bat' analyze --no-pub
 & 'C:/flutter/bin/flutter.bat' test --no-pub
 & 'C:/flutter/bin/flutter.bat' build apk --debug --flavor dev --no-pub
-& 'C:/flutter/bin/flutter.bat' build apk --release --flavor prod --no-pub
 ```
 
-Use the intended release build number when preparing a distribution APK.
+Build distribution APKs with an explicit build number:
+
+```powershell
+& 'C:/flutter/bin/flutter.bat' build apk --release --flavor prod --no-pub --split-per-abi --build-number=<N> --dart-define=APP_ENV=production
+```
+
+Android refuses to install an APK over one with a higher `versionCode`.
+`pubspec.yaml` has no build number, so omitting `--build-number` uses 1.
+`--split-per-abi` adds 2000 for arm64-v8a, the published APK. Version 1.4.0 used
+build number 2002 (`versionCode` 4002), so use at least 2003 and increase it for
+every release.
 Build success does not verify Android 17 runtime behavior: check startup,
 login and saved credentials, location permissions, attendance, seat requests,
 log sharing, back navigation, and tablet/window resizing on a test device.
