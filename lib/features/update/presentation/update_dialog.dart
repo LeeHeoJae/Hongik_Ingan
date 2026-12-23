@@ -1,3 +1,5 @@
+import 'package:hongik_ingan/core/presentation/app_motion.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_animated_switcher.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:material_ui/material_ui.dart';
@@ -64,74 +66,111 @@ class UpdateDialog extends StatelessWidget {
                 version: info.latestVersion,
                 highlighted: true,
               );
+        final reduceMotion = MediaQuery.disableAnimationsOf(context);
         return AppDialog(
-          leading: AppDialogIcon(icon),
-          title: Text(title),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                description,
-                style: TextStyle(
-                  color: colorScheme.onSurfaceVariant,
-                  height: 1.5,
-                ),
-              ),
-              if (checking) ...[
-                const SizedBox(height: 12),
-                const LinearProgressIndicator(semanticsLabel: '업데이트 확인 중'),
+          leading: AppAnimatedSwitcher(
+            child: AppDialogIcon(icon, key: ValueKey(icon)),
+          ),
+          title: AppAnimatedSwitcher(
+            layoutBuilder: (current, previous) => Stack(
+              alignment: Alignment.centerLeft,
+              children: [
+                for (final outgoing in previous) outgoing,
+                ?current,
               ],
-              const SizedBox(height: 12),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
+            ),
+            child: Text(title, key: ValueKey(title)),
+          ),
+          content: LayoutBuilder(
+            builder: (context, contentConstraints) => AnimatedSize(
+              duration: reduceMotion
+                  ? Duration.zero
+                  : AppMotion.contentDuration,
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: AppAnimatedSwitcher(
+                layoutBuilder: AppAnimatedSwitcher.layoutForCurrentChild(
+                  contentConstraints.maxWidth,
                 ),
-                decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: latest == null
-                    ? current
-                    : stackedVersions
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [current, const SizedBox(height: 12), latest],
-                      )
-                    : Row(
-                        children: [
-                          Expanded(child: current),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: Icon(
-                              Icons.arrow_forward_rounded,
-                              color: colorScheme.onSurfaceVariant,
-                              size: 18,
-                            ),
-                          ),
-                          Expanded(child: latest),
-                        ],
+                child: Column(
+                  key: ValueKey(result.status),
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      description,
+                      style: TextStyle(
+                        color: colorScheme.onSurfaceVariant,
+                        height: 1.5,
                       ),
+                    ),
+                    if (checking) ...[
+                      const SizedBox(height: 12),
+                      const LinearProgressIndicator(
+                        semanticsLabel: '업데이트 확인 중',
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: latest == null
+                          ? current
+                          : stackedVersions
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                current,
+                                const SizedBox(height: 12),
+                                latest,
+                              ],
+                            )
+                          : Row(
+                              children: [
+                                Expanded(child: current),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                  ),
+                                  child: Icon(
+                                    Icons.arrow_forward_rounded,
+                                    color: colorScheme.onSurfaceVariant,
+                                    size: 18,
+                                  ),
+                                ),
+                                Expanded(child: latest),
+                              ],
+                            ),
+                    ),
+                    if (info != null) ...[
+                      const SizedBox(height: 16),
+                      Text(
+                        '업데이트 내역',
+                        style: Theme.of(context).textTheme.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        releaseNotes.isEmpty
+                            ? '업데이트 내역이 제공되지 않았어요.'
+                            : releaseNotes,
+                        style: TextStyle(
+                          color: colorScheme.onSurfaceVariant,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-              if (info != null) ...[
-                const SizedBox(height: 16),
-                Text(
-                  '업데이트 내역',
-                  style: Theme.of(context).textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  releaseNotes.isEmpty ? '업데이트 내역이 제공되지 않았어요.' : releaseNotes,
-                  style: TextStyle(
-                    color: colorScheme.onSurfaceVariant,
-                    height: 1.5,
-                  ),
-                ),
-              ],
-            ],
+            ),
           ),
           secondaryAction:
               info == null && result.status != UpdateCheckStatus.failed

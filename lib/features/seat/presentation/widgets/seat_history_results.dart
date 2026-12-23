@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_content_fade.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
@@ -671,59 +672,64 @@ class _SeatHistoryChartState extends State<_SeatHistoryChart> {
       left: onRight ? x + 10 : null,
       right: onRight ? null : (chartWidth - x) + 10,
       child: IgnorePointer(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: palette.cardSurface,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: palette.cardOutline),
-            boxShadow: [
-              BoxShadow(
-                color: palette.cardShadow,
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _slotClock(slot),
-                  style: widget.meta.copyWith(
-                    color: theme.colorScheme.onSurface,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
+        child: AppContentFade(
+          changeKey: true,
+          animateInitially: true,
+          duration: const Duration(milliseconds: 140),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: palette.cardSurface,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: palette.cardOutline),
+              boxShadow: [
+                BoxShadow(
+                  color: palette.cardShadow,
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
                 ),
-                const SizedBox(height: 2),
-                for (final (label, value, color, dashed) in entries)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        width: 10,
-                        height: 2.5,
-                        child: CustomPaint(
-                          painter: _LinePainter(color, dashed),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(label, style: widget.meta),
-                      const SizedBox(width: 6),
-                      Text(
-                        '$value%',
-                        style: widget.meta.copyWith(
-                          color: theme.colorScheme.onSurface,
-                          fontWeight: FontWeight.w600,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ],
-                  ),
               ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _slotClock(slot),
+                    style: widget.meta.copyWith(
+                      color: theme.colorScheme.onSurface,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  for (final (label, value, color, dashed) in entries)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 10,
+                          height: 2.5,
+                          child: CustomPaint(
+                            painter: _LinePainter(color, dashed),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(label, style: widget.meta),
+                        const SizedBox(width: 6),
+                        Text(
+                          '$value%',
+                          style: widget.meta.copyWith(
+                            color: theme.colorScheme.onSurface,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
             ),
           ),
         ),

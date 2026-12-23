@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/haptics/app_haptics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_content_fade.dart';
 import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
 import 'package:hongik_ingan/core/presentation/widgets/content_state_message.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
@@ -144,20 +145,27 @@ class _SeatStatusContentState extends ConsumerState<SeatStatusContent> {
           children: [
             headerRow,
             const SizedBox(height: 8),
-            if (!hasRooms)
-              KeyedSubtree(
-                key: const ValueKey('seat-compact-state'),
-                child: _buildCompactStatus(context, ref, state, controller),
-              )
-            else
-              SeatHistoryResults(
-                key: const ValueKey('seat-results'),
-                location: state.selectedLocation,
-                rooms: status.rooms,
-                updatedAt: status.updatedAt,
-                roomWidth: roomWidth,
-                retryNotifier: _historyRetry,
-              ),
+            AppContentFade(
+              changeKey: hasRooms,
+              child: !hasRooms
+                  ? KeyedSubtree(
+                      key: const ValueKey('seat-compact-state'),
+                      child: _buildCompactStatus(
+                        context,
+                        ref,
+                        state,
+                        controller,
+                      ),
+                    )
+                  : SeatHistoryResults(
+                      key: const ValueKey('seat-results'),
+                      location: state.selectedLocation,
+                      rooms: status.rooms,
+                      updatedAt: status.updatedAt,
+                      roomWidth: roomWidth,
+                      retryNotifier: _historyRetry,
+                    ),
+            ),
           ],
         );
         return widget.naturalHeight
