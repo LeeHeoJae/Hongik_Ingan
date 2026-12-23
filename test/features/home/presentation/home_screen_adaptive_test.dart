@@ -1146,7 +1146,7 @@ void main() {
         );
     await tester.pump();
     expect(find.byType(CircularProgressIndicator), findsWidgets);
-    expect(find.text('T동 좌석을 확인하고 있어요.'), findsWidgets);
+    expect(find.text('T동 좌석을 확인하고 있어요.'), findsOneWidget);
     (container.read(seatControllerProvider.notifier) as _PreviewSeatController)
         .show(
           container.read(seatControllerProvider).copyWith(loadingLocations: {}),

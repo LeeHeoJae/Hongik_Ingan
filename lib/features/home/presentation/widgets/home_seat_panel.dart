@@ -60,7 +60,8 @@ class _HomeSeatPanelState extends ConsumerState<HomeSeatPanel> {
         state.isSelectedLocationLoading &&
         (!state.hasStatus ||
             _manualSeatRefreshLocations.contains(state.selectedLocation));
-    final seatSubtitle = showProgress
+    // Without a status, the content below already explains the first load.
+    final seatSubtitle = showProgress && state.hasStatus
         ? '${state.selectedLocation.label} 좌석을 확인하고 있어요.'
         : updatedAt == null
         ? '건물을 선택해 좌석 현황을 확인해요.'

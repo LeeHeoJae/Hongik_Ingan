@@ -22,9 +22,8 @@ class HomeMenuPanel extends ConsumerWidget {
       ),
     );
     final controller = ref.read(cafeteriaMenuControllerProvider.notifier);
-    final menuSubtitle = state.isLoading
-        ? '선택한 날짜의 메뉴를 확인하고 있어요.'
-        : '${MenuDateRange.monthDayLabel(state.selectedDate)} (${MenuDateRange.weekdayLabel(state.selectedDate)}요일)';
+    final menuSubtitle =
+        '${MenuDateRange.monthDayLabel(state.selectedDate)} (${MenuDateRange.weekdayLabel(state.selectedDate)}요일)';
     return Padding(
       padding: homePanelPadding(context),
       child: Column(
