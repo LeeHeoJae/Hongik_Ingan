@@ -25,35 +25,33 @@ class HomeMenuPanel extends ConsumerWidget {
     final menuSubtitle = state.isLoading
         ? '선택한 날짜의 메뉴를 확인하고 있어요.'
         : '${MenuDateRange.monthDayLabel(state.selectedDate)} (${MenuDateRange.weekdayLabel(state.selectedDate)}요일)';
-    return SelectionArea(
-      child: Padding(
-        padding: homePanelPadding(context),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            HomePanelHeading(
-              service: HomeService.menu,
-              title: '주간 식당 메뉴',
-              subtitle: menuSubtitle,
-              onRefresh: state.isLoading
-                  ? null
-                  : () {
-                      unawaited(
-                        AppHaptics.instance.runAction(
-                          controller.refresh,
-                          isCurrent: () => context.mounted,
-                          hasError: () => ref
-                              .read(cafeteriaMenuControllerProvider)
-                              .hasSelectedError,
-                        ),
-                      );
-                    },
-              isRefreshing: state.isLoading,
-            ),
-            const SizedBox(height: 8),
-            const CafeteriaMenuContent(naturalHeight: true),
-          ],
-        ),
+    return Padding(
+      padding: homePanelPadding(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          HomePanelHeading(
+            service: HomeService.menu,
+            title: '주간 식당 메뉴',
+            subtitle: menuSubtitle,
+            onRefresh: state.isLoading
+                ? null
+                : () {
+                    unawaited(
+                      AppHaptics.instance.runAction(
+                        controller.refresh,
+                        isCurrent: () => context.mounted,
+                        hasError: () => ref
+                            .read(cafeteriaMenuControllerProvider)
+                            .hasSelectedError,
+                      ),
+                    );
+                  },
+            isRefreshing: state.isLoading,
+          ),
+          const SizedBox(height: 8),
+          const CafeteriaMenuContent(naturalHeight: true),
+        ],
       ),
     );
   }

@@ -54,12 +54,10 @@ void main() {
         child: MaterialApp(
           theme: themeData,
           home: Scaffold(
-            body: SelectionArea(
-              child: SingleChildScrollView(
-                child: CafeteriaMenuSection(
-                  cafeteria: cafeteria,
-                  voteDate: DateTime(2026, 12, 7),
-                ),
+            body: SingleChildScrollView(
+              child: CafeteriaMenuSection(
+                cafeteria: cafeteria,
+                voteDate: DateTime(2026, 12, 7),
               ),
             ),
           ),

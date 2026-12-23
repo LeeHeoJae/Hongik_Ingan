@@ -65,36 +65,34 @@ class _HomeSeatPanelState extends ConsumerState<HomeSeatPanel> {
         : updatedAt == null
         ? '건물을 선택해 좌석 현황을 확인해요.'
         : '${state.selectedLocation.label} · ${updatedAt.hour.toString().padLeft(2, '0')}:${updatedAt.minute.toString().padLeft(2, '0')} 기준';
-    return SelectionArea(
-      child: Padding(
-        padding: homePanelPadding(context),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            HomePanelHeading(
-              service: HomeService.seat,
-              title: '열람실 좌석 현황',
-              subtitle: seatSubtitle,
-              onRefresh: showProgress
-                  ? null
-                  : () => unawaited(_refreshSeatsManually()),
-              isRefreshing: showProgress,
-            ),
-            const SizedBox(height: 8),
-            SeatAutoRefresh(
-              enabled: widget.isPrimary,
-              onRefresh: controller.fetchSelectedStatus,
-              child: HomeHeldHeight(
-                hold: state.isSelectedLocationLoading && !state.hasStatus,
-                child: SeatStatusContent(
-                  naturalHeight: true,
-                  showMySeatAssignment: true,
-                  autoCheckMySeatAssignment: widget.isPrimary,
-                ),
+    return Padding(
+      padding: homePanelPadding(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          HomePanelHeading(
+            service: HomeService.seat,
+            title: '열람실 좌석 현황',
+            subtitle: seatSubtitle,
+            onRefresh: showProgress
+                ? null
+                : () => unawaited(_refreshSeatsManually()),
+            isRefreshing: showProgress,
+          ),
+          const SizedBox(height: 8),
+          SeatAutoRefresh(
+            enabled: widget.isPrimary,
+            onRefresh: controller.fetchSelectedStatus,
+            child: HomeHeldHeight(
+              hold: state.isSelectedLocationLoading && !state.hasStatus,
+              child: SeatStatusContent(
+                naturalHeight: true,
+                showMySeatAssignment: true,
+                autoCheckMySeatAssignment: widget.isPrimary,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

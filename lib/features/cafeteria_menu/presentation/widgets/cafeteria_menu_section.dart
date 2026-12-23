@@ -287,35 +287,33 @@ class _MealSection extends StatelessWidget {
           MealOptionsLayout(
             children: [
               for (var i = 0; i < meals.length; i++)
-                SelectionContainer.disabled(
-                  child: Semantics(
-                    onLongPress: () {
-                      unawaited(
-                        _copyMeal(
-                          context,
-                          meal: meals[i],
-                          optionLabel: _optionLabelFor(i),
-                        ),
-                      );
-                    },
-                    onLongPressHint: '메뉴 복사',
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        key: ValueKey('meal-copy-${meals[i].type.name}-$i'),
-                        excludeFromSemantics: true,
-                        onLongPress: () {
-                          unawaited(
-                            _copyMeal(
-                              context,
-                              meal: meals[i],
-                              optionLabel: _optionLabelFor(i),
-                            ),
-                          );
-                        },
-                        borderRadius: BorderRadius.circular(8),
-                        child: mealContent(meals[i]),
+                Semantics(
+                  onLongPress: () {
+                    unawaited(
+                      _copyMeal(
+                        context,
+                        meal: meals[i],
+                        optionLabel: _optionLabelFor(i),
                       ),
+                    );
+                  },
+                  onLongPressHint: '메뉴 복사',
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      key: ValueKey('meal-copy-${meals[i].type.name}-$i'),
+                      excludeFromSemantics: true,
+                      onLongPress: () {
+                        unawaited(
+                          _copyMeal(
+                            context,
+                            meal: meals[i],
+                            optionLabel: _optionLabelFor(i),
+                          ),
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(8),
+                      child: mealContent(meals[i]),
                     ),
                   ),
                 ),

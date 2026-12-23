@@ -50,84 +50,80 @@ class _SeatAssignmentDebugPanelState
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SelectionContainer.disabled(
-            child: TextButton.icon(
-              key: const ValueKey('seat-debug-toggle'),
-              onPressed: () => setState(() => _expanded = !_expanded),
-              style: TextButton.styleFrom(
-                minimumSize: const Size(0, 32),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                foregroundColor: palette.textSecondary,
-                textStyle: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
-              ),
-              icon: Icon(
-                _expanded
-                    ? Icons.keyboard_arrow_up_rounded
-                    : Icons.keyboard_arrow_down_rounded,
-                size: 16,
-              ),
-              label: const Text('개발용 알림 테스트'),
+          TextButton.icon(
+            key: const ValueKey('seat-debug-toggle'),
+            onPressed: () => setState(() => _expanded = !_expanded),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 32),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              foregroundColor: palette.textSecondary,
+              textStyle: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
             ),
+            icon: Icon(
+              _expanded
+                  ? Icons.keyboard_arrow_up_rounded
+                  : Icons.keyboard_arrow_down_rounded,
+              size: 16,
+            ),
+            label: const Text('개발용 알림 테스트'),
           ),
           if (_expanded) ...[
             const SizedBox(height: 4),
-            SelectionContainer.disabled(
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  OutlinedButton(
-                    key: const ValueKey('seat-debug-preview-button'),
-                    onPressed: _running
-                        ? null
-                        : () => unawaited(
-                            ref
-                                .read(seatAssignmentProvider.notifier)
-                                .debugLoadPreviewAssignment(),
-                          ),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 32),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      textStyle: theme.textTheme.bodySmall?.copyWith(
-                        fontSize: 12,
-                      ),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                OutlinedButton(
+                  key: const ValueKey('seat-debug-preview-button'),
+                  onPressed: _running
+                      ? null
+                      : () => unawaited(
+                          ref
+                              .read(seatAssignmentProvider.notifier)
+                              .debugLoadPreviewAssignment(),
+                        ),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    textStyle: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 12,
                     ),
-                    child: const Text('배정 UI 미리보기'),
                   ),
-                  OutlinedButton(
-                    key: const ValueKey('seat-debug-occupied-button'),
-                    onPressed: _running
-                        ? null
-                        : () => unawaited(_runTest(expectOccupied: true)),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 32),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      textStyle: theme.textTheme.bodySmall?.copyWith(
-                        fontSize: 12,
-                      ),
+                  child: const Text('배정 UI 미리보기'),
+                ),
+                OutlinedButton(
+                  key: const ValueKey('seat-debug-occupied-button'),
+                  onPressed: _running
+                      ? null
+                      : () => unawaited(_runTest(expectOccupied: true)),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    textStyle: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 12,
                     ),
-                    child: const Text('5초 뒤 알림 (사용 중)'),
                   ),
-                  OutlinedButton(
-                    key: const ValueKey('seat-debug-empty-button'),
-                    onPressed: _running
-                        ? null
-                        : () => unawaited(_runTest(expectOccupied: false)),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 32),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      textStyle: theme.textTheme.bodySmall?.copyWith(
-                        fontSize: 12,
-                      ),
+                  child: const Text('5초 뒤 알림 (사용 중)'),
+                ),
+                OutlinedButton(
+                  key: const ValueKey('seat-debug-empty-button'),
+                  onPressed: _running
+                      ? null
+                      : () => unawaited(_runTest(expectOccupied: false)),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    textStyle: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 12,
                     ),
-                    child: const Text('5초 뒤 억제 (빈 좌석)'),
                   ),
-                ],
-              ),
+                  child: const Text('5초 뒤 억제 (빈 좌석)'),
+                ),
+              ],
             ),
             if (_statusMessage != null && _statusMessage!.isNotEmpty) ...[
               const SizedBox(height: 6),

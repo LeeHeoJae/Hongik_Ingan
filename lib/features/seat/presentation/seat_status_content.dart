@@ -80,11 +80,9 @@ class _SeatStatusContentState extends ConsumerState<SeatStatusContent> {
                   ),
                   if (warningMessage != null) ...[
                     const SizedBox(width: 2),
-                    SelectionContainer.disabled(
-                      child: CompactWarningIcon(
-                        message: warningMessage,
-                        onRetry: onRetry,
-                      ),
+                    CompactWarningIcon(
+                      message: warningMessage,
+                      onRetry: onRetry,
                     ),
                   ],
                 ],
@@ -113,14 +111,10 @@ class _SeatStatusContentState extends ConsumerState<SeatStatusContent> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Flexible(
-                        child: SelectionContainer.disabled(child: selector),
-                      ),
+                      Flexible(child: selector),
                       const SizedBox(width: 8),
-                      SelectionContainer.disabled(
-                        child: MySeatAssignmentCard(
-                          autoCheckEnabled: widget.autoCheckMySeatAssignment,
-                        ),
+                      MySeatAssignmentCard(
+                        autoCheckEnabled: widget.autoCheckMySeatAssignment,
                       ),
                     ],
                   ),
@@ -135,12 +129,10 @@ class _SeatStatusContentState extends ConsumerState<SeatStatusContent> {
                 runSpacing: 10,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  SelectionContainer.disabled(child: selector),
+                  selector,
                   if (widget.showMySeatAssignment)
-                    SelectionContainer.disabled(
-                      child: MySeatAssignmentCard(
-                        autoCheckEnabled: widget.autoCheckMySeatAssignment,
-                      ),
+                    MySeatAssignmentCard(
+                      autoCheckEnabled: widget.autoCheckMySeatAssignment,
                     ),
                   ?summaryLabel,
                 ],
@@ -153,7 +145,7 @@ class _SeatStatusContentState extends ConsumerState<SeatStatusContent> {
             headerRow,
             const SizedBox(height: 8),
             if (!hasRooms)
-              SelectionContainer.disabled(
+              KeyedSubtree(
                 key: const ValueKey('seat-compact-state'),
                 child: _buildCompactStatus(context, ref, state, controller),
               )

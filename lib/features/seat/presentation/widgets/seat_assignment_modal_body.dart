@@ -100,12 +100,7 @@ class SeatAssignmentModalBody extends ConsumerWidget {
           ],
           if (canRetry) ...[
             const SizedBox(height: 16),
-            SelectionContainer.disabled(
-              child: FilledButton(
-                onPressed: checkCallback,
-                child: const Text('다시 시도'),
-              ),
-            ),
+            FilledButton(onPressed: checkCallback, child: const Text('다시 시도')),
           ],
         ],
       );
@@ -125,21 +120,19 @@ class SeatAssignmentModalBody extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: 8),
-          SelectionContainer.disabled(
-            child: TextButton(
-              key: const ValueKey('check-my-seat-button'),
-              onPressed: checkCallback,
-              style: TextButton.styleFrom(
-                minimumSize: const Size(48, 36),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                textStyle: theme.textTheme.bodySmall?.copyWith(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
+          TextButton(
+            key: const ValueKey('check-my-seat-button'),
+            onPressed: checkCallback,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 36),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              textStyle: theme.textTheme.bodySmall?.copyWith(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
               ),
-              child: const Text('확인'),
             ),
+            child: const Text('확인'),
           ),
         ],
       );
@@ -167,12 +160,10 @@ class SeatAssignmentModalBody extends ConsumerWidget {
                   ),
                   if (state.isStale) ...[
                     const SizedBox(width: 2),
-                    SelectionContainer.disabled(
-                      child: CompactWarningIcon(
-                        message: '새 정보를 불러오지 못해 이전 배정을 보여드려요. 눌러서 다시 시도해요.',
-                        semanticLabel: '새 정보를 불러오지 못해 이전 배정을 보여드려요. 다시 시도',
-                        onRetry: checkCallback,
-                      ),
+                    CompactWarningIcon(
+                      message: '새 정보를 불러오지 못해 이전 배정을 보여드려요. 눌러서 다시 시도해요.',
+                      semanticLabel: '새 정보를 불러오지 못해 이전 배정을 보여드려요. 다시 시도',
+                      onRetry: checkCallback,
                     ),
                   ],
                 ],
@@ -187,44 +178,42 @@ class SeatAssignmentModalBody extends ConsumerWidget {
             ],
           ),
         ),
-        SelectionContainer.disabled(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: 44,
-                height: 44,
-                child: state.isLoading
-                    ? const Center(
-                        child: SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      )
-                    : IconButton(
-                        key: const ValueKey('refresh-my-seat-button'),
-                        tooltip: '내 좌석 새로고침',
-                        onPressed: checkCallback,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: 44,
-                          minHeight: 44,
-                        ),
-                        color: palette.textSecondary,
-                        icon: const Icon(Icons.refresh_rounded, size: 22),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 44,
+              height: 44,
+              child: state.isLoading
+                  ? const Center(
+                      child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
                       ),
-              ),
-              IconButton(
-                tooltip: '닫기',
-                onPressed: () => Navigator.of(context).pop(),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                color: palette.textSecondary,
-                icon: const Icon(Icons.close_rounded, size: 22),
-              ),
-            ],
-          ),
+                    )
+                  : IconButton(
+                      key: const ValueKey('refresh-my-seat-button'),
+                      tooltip: '내 좌석 새로고침',
+                      onPressed: checkCallback,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 44,
+                        minHeight: 44,
+                      ),
+                      color: palette.textSecondary,
+                      icon: const Icon(Icons.refresh_rounded, size: 22),
+                    ),
+            ),
+            IconButton(
+              tooltip: '닫기',
+              onPressed: () => Navigator.of(context).pop(),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              color: palette.textSecondary,
+              icon: const Icon(Icons.close_rounded, size: 22),
+            ),
+          ],
         ),
       ],
     );
@@ -323,26 +312,22 @@ class SeatAssignmentModalBody extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 16),
-        SelectionContainer.disabled(
-          child: _buildReminderSwitch(
-            ref,
-            theme,
-            palette,
-            state,
-            helperText: helperText,
-          ),
+        _buildReminderSwitch(
+          ref,
+          theme,
+          palette,
+          state,
+          helperText: helperText,
         ),
         const SizedBox(height: 16),
-        SelectionContainer.disabled(
-          child: OutlinedButton(
-            key: const ValueKey('mark-seat-returned-button'),
-            onPressed: state.isLoading
-                ? null
-                : () => unawaited(
-                    ref.read(seatAssignmentProvider.notifier).markReturned(),
-                  ),
-            child: const Text('반납했어요'),
-          ),
+        OutlinedButton(
+          key: const ValueKey('mark-seat-returned-button'),
+          onPressed: state.isLoading
+              ? null
+              : () => unawaited(
+                  ref.read(seatAssignmentProvider.notifier).markReturned(),
+                ),
+          child: const Text('반납했어요'),
         ),
       ],
     );
@@ -397,14 +382,12 @@ class SeatAssignmentModalBody extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: 16),
-        SelectionContainer.disabled(
-          child: _buildReminderSwitch(
-            ref,
-            theme,
-            palette,
-            state,
-            helperText: helperText,
-          ),
+        _buildReminderSwitch(
+          ref,
+          theme,
+          palette,
+          state,
+          helperText: helperText,
         ),
       ],
     );

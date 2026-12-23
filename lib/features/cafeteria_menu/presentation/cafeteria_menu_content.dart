@@ -47,75 +47,73 @@ class CafeteriaMenuContent extends ConsumerWidget {
                 ),
               const SizedBox(height: 8),
             ],
-            SelectionContainer.disabled(
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SizedBox(
+                  width: dateWidth,
+                  child: CafeteriaMenuDateSelector(
+                    dates: state.dates,
+                    selectedDate: state.selectedDate,
+                    onSelected: controller.selectDate,
+                  ),
+                ),
+                if (_shouldShowCafeteriaSelector(menu))
                   SizedBox(
-                    width: dateWidth,
-                    child: CafeteriaMenuDateSelector(
-                      dates: state.dates,
-                      selectedDate: state.selectedDate,
-                      onSelected: controller.selectDate,
+                    width: cafeteriaWidth,
+                    child: CafeteriaSelector(
+                      cafeterias: menu!.cafeterias,
+                      selectedName: cafeteria?.name,
+                      onSelected: controller.selectCafeteria,
                     ),
                   ),
-                  if (_shouldShowCafeteriaSelector(menu))
-                    SizedBox(
-                      width: cafeteriaWidth,
-                      child: CafeteriaSelector(
-                        cafeterias: menu!.cafeterias,
-                        selectedName: cafeteria?.name,
-                        onSelected: controller.selectCafeteria,
-                      ),
-                    ),
-                  if (menu?.refreshError != null)
-                    CompactWarningIcon(
-                      message: '새 메뉴를 불러오지 못해 이전 정보를 보여드려요. 눌러서 다시 시도해요.',
-                      semanticLabel: '새 메뉴를 불러오지 못해 이전 정보를 보여드려요. 다시 시도',
-                      onRetry: () {
-                        final selectedDate = state.selectedDate;
-                        AppHaptics.instance.runAction(
-                          () async {
-                            await controller.refresh();
-                            if (!context.mounted) return;
-                            final updated = ref
-                                .read(cafeteriaMenuControllerProvider)
-                                .selectedMenu;
-                            if (updated?.refreshError != null &&
-                                MenuDateRange.isSameDate(
-                                  updated!.date,
-                                  selectedDate,
-                                )) {
-                              ScaffoldMessenger.maybeOf(context)
-                                ?..hideCurrentSnackBar()
-                                ..showSnackBar(
-                                  const SnackBar(
-                                    content: Text('새 메뉴를 불러오지 못했어요.'),
-                                  ),
-                                );
-                            }
-                          },
-                          isCurrent: () =>
-                              context.mounted &&
+                if (menu?.refreshError != null)
+                  CompactWarningIcon(
+                    message: '새 메뉴를 불러오지 못해 이전 정보를 보여드려요. 눌러서 다시 시도해요.',
+                    semanticLabel: '새 메뉴를 불러오지 못해 이전 정보를 보여드려요. 다시 시도',
+                    onRetry: () {
+                      final selectedDate = state.selectedDate;
+                      AppHaptics.instance.runAction(
+                        () async {
+                          await controller.refresh();
+                          if (!context.mounted) return;
+                          final updated = ref
+                              .read(cafeteriaMenuControllerProvider)
+                              .selectedMenu;
+                          if (updated?.refreshError != null &&
                               MenuDateRange.isSameDate(
-                                ref
-                                    .read(cafeteriaMenuControllerProvider)
-                                    .selectedDate,
+                                updated!.date,
                                 selectedDate,
-                              ),
-                          hasError: () =>
+                              )) {
+                            ScaffoldMessenger.maybeOf(context)
+                              ?..hideCurrentSnackBar()
+                              ..showSnackBar(
+                                const SnackBar(
+                                  content: Text('새 메뉴를 불러오지 못했어요.'),
+                                ),
+                              );
+                          }
+                        },
+                        isCurrent: () =>
+                            context.mounted &&
+                            MenuDateRange.isSameDate(
                               ref
                                   .read(cafeteriaMenuControllerProvider)
-                                  .selectedMenu
-                                  ?.refreshError !=
-                              null,
-                        );
-                      },
-                    ),
-                ],
-              ),
+                                  .selectedDate,
+                              selectedDate,
+                            ),
+                        hasError: () =>
+                            ref
+                                .read(cafeteriaMenuControllerProvider)
+                                .selectedMenu
+                                ?.refreshError !=
+                            null,
+                      );
+                    },
+                  ),
+              ],
             ),
             const SizedBox(height: 8),
             if (cafeteria != null && !_shouldShowCafeteriaSelector(menu)) ...[
@@ -135,14 +133,7 @@ class CafeteriaMenuContent extends ConsumerWidget {
                       cafeteria: cafeteria!,
                       voteDate: state.selectedDate,
                     )
-                  : SelectionContainer.disabled(
-                      child: _buildCompactStatus(
-                        context,
-                        ref,
-                        state,
-                        controller,
-                      ),
-                    ),
+                  : _buildCompactStatus(context, ref, state, controller),
             ),
           ],
         );

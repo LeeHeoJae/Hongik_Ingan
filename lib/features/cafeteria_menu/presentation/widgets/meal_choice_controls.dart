@@ -253,56 +253,54 @@ class _MealChoiceControlsState extends ConsumerState<MealChoiceControls> {
     final longPressAction = widget.onLongPressMeal == null
         ? null
         : () => widget.onLongPressMeal!(meal, index);
-    final option = SelectionContainer.disabled(
-      child: Semantics(
-        container: true,
-        button: true,
-        selected: selected,
-        enabled: action != null,
-        label:
-            '$label, ${countLabel == '—' ? '집계 확인 불가' : countLabel}${leading ? ', 투표 수 우세' : ''}',
-        hint: action == null
-            ? notice ?? (_closed ? '마감된 투표예요.' : null)
-            : selected
-            ? '다시 누르면 선택 취소'
-            : '이 식단 선택',
-        onTap: action,
-        onLongPress: longPressAction,
-        onLongPressHint: longPressAction != null ? '메뉴 복사' : null,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            key: ValueKey('meal-choice-${meal.option ?? index}'),
-            onTap: action,
-            onLongPress: longPressAction,
-            excludeFromSemantics: true,
-            borderRadius: BorderRadius.circular(8),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ExcludeSemantics(
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 2),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 24),
-                        child: Wrap(
-                          alignment: wide && index == 0
-                              ? WrapAlignment.end
-                              : WrapAlignment.start,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 6,
-                          children: wide && index == 0
-                              ? headerItems.reversed.toList()
-                              : headerItems,
-                        ),
+    final option = Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      enabled: action != null,
+      label:
+          '$label, ${countLabel == '—' ? '집계 확인 불가' : countLabel}${leading ? ', 투표 수 우세' : ''}',
+      hint: action == null
+          ? notice ?? (_closed ? '마감된 투표예요.' : null)
+          : selected
+          ? '다시 누르면 선택 취소'
+          : '이 식단 선택',
+      onTap: action,
+      onLongPress: longPressAction,
+      onLongPressHint: longPressAction != null ? '메뉴 복사' : null,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: ValueKey('meal-choice-${meal.option ?? index}'),
+          onTap: action,
+          onLongPress: longPressAction,
+          excludeFromSemantics: true,
+          borderRadius: BorderRadius.circular(8),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ExcludeSemantics(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 24),
+                      child: Wrap(
+                        alignment: wide && index == 0
+                            ? WrapAlignment.end
+                            : WrapAlignment.start,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 6,
+                        children: wide && index == 0
+                            ? headerItems.reversed.toList()
+                            : headerItems,
                       ),
                     ),
                   ),
-                  widget.itemBuilder(meal),
-                ],
-              ),
+                ),
+                widget.itemBuilder(meal),
+              ],
             ),
           ),
         ),
