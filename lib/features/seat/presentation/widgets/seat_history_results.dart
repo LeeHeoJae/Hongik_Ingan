@@ -258,7 +258,8 @@ int _slot(String value) {
   return time.hour * 2 + time.minute ~/ 30;
 }
 
-String _slotClock(int slot) => '${slot ~/ 2}:${slot.isOdd ? '30' : '00'}';
+String _slotClock(int slot) =>
+    '${(slot ~/ 2).toString().padLeft(2, '0')}:${slot.isOdd ? '30' : '00'}';
 
 _ChartPainter _chartPainter(
   BuildContext context,
@@ -311,13 +312,15 @@ void _showHistory(
   Seat seat,
   Map<String, dynamic> data,
 ) {
+  final media = MediaQuery.of(context);
+  final isSheet = media.size.width < 600;
   final content = _SeatHistoryDetail(
     location: location,
     seat: seat,
     data: data,
+    sheetPresentation: isSheet,
   );
-  final media = MediaQuery.of(context);
-  if (media.size.width < 600) {
+  if (isSheet) {
     unawaited(
       showModalBottomSheet<void>(
         context: context,
@@ -338,8 +341,14 @@ void _showHistory(
     unawaited(
       showAppDialog<void>(
         context: context,
-        builder: (context) =>
-            Dialog(clipBehavior: Clip.antiAlias, child: content),
+        builder: (context) => Dialog(
+          clipBehavior: Clip.antiAlias,
+          child: Semantics(
+            scopesRoute: true,
+            explicitChildNodes: true,
+            child: content,
+          ),
+        ),
       ),
     );
   }
@@ -350,10 +359,12 @@ class _SeatHistoryDetail extends StatelessWidget {
     required this.location,
     required this.seat,
     required this.data,
+    required this.sheetPresentation,
   });
   final SeatLocation location;
   final Seat seat;
   final Map<String, dynamic> data;
+  final bool sheetPresentation;
 
   @override
   Widget build(BuildContext context) {
@@ -369,7 +380,8 @@ class _SeatHistoryDetail extends StatelessWidget {
     final observed = _kst(data['observedAt'] as String);
     final date = stale ? '${observed.month}/${observed.day} ' : '';
     final stamp =
-        '$date${observed.hour}:${observed.minute.toString().padLeft(2, '0')} 기준'
+        '$date${observed.hour.toString().padLeft(2, '0')}:'
+        '${observed.minute.toString().padLeft(2, '0')} 기준'
         '${stale ? ' · 이전 정보' : ''}';
 
     final String headline;
@@ -396,7 +408,12 @@ class _SeatHistoryDetail extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 8, 0),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              sheetPresentation ? 0 : 16,
+              sheetPresentation ? 16 : 8,
+              0,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -408,18 +425,28 @@ class _SeatHistoryDetail extends StatelessWidget {
                         style: meta,
                       ),
                     ),
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      tooltip: '닫기',
-                      icon: const Icon(Icons.close),
-                    ),
+                    if (!sheetPresentation)
+                      IconButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          semanticLabel: '닫기',
+                        ),
+                      ),
                   ],
                 ),
-                Text(
-                  headline,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    height: 1.35,
+                Padding(
+                  padding: EdgeInsets.only(right: sheetPresentation ? 0 : 8),
+                  child: Semantics(
+                    namesRoute: true,
+                    container: true,
+                    child: Text(
+                      headline,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        height: 1.35,
+                      ),
+                    ),
                   ),
                 ),
                 if (usual != null) ...[
@@ -443,7 +470,12 @@ class _SeatHistoryDetail extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16,
+              16,
+              sheetPresentation ? 20 : 16,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -642,13 +674,13 @@ class _SeatHistoryChartState extends State<_SeatHistoryChart> {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: palette.cardSurface,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(color: palette.cardOutline),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
-                color: Color(0x18000000),
-                blurRadius: 6,
-                offset: Offset(0, 2),
+                color: palette.cardShadow,
+                blurRadius: 12,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
@@ -663,6 +695,7 @@ class _SeatHistoryChartState extends State<_SeatHistoryChart> {
                   style: widget.meta.copyWith(
                     color: theme.colorScheme.onSurface,
                     fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -685,6 +718,7 @@ class _SeatHistoryChartState extends State<_SeatHistoryChart> {
                         style: widget.meta.copyWith(
                           color: theme.colorScheme.onSurface,
                           fontWeight: FontWeight.w600,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
