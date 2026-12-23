@@ -58,6 +58,8 @@ test('history API validates inputs and isolates database failures', async () => 
   await handler({ method: 'GET', url: '/api/seat-history?location=tBuilding' }, res);
   assert.equal(res.statusCode, 503);
   assert.equal(res.body.error, 'HISTORY_UNAVAILABLE');
+  assert.equal(res.headers['Cache-Control'], 'no-store');
+  assert.equal(res.headers['Vercel-CDN-Cache-Control'], undefined);
 });
 test('history schema persists observations and rejects duplicate slots', async () => {
   const db = new PGlite();
@@ -95,9 +97,11 @@ test('collector writes an actual parsed response and API reads it', async () => 
     const result = await db.query('SELECT total, used, available FROM seat_observations');
     assert.deepEqual(result.rows, [{ total: 80, used: 48, available: 32 }]);
     const handler = createHandler({ query: sql, clock: () => new Date(Date.now() + 1000) });
-    const res = { setHeader() {}, end(body) { this.body = JSON.parse(body); } };
+    const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(body) { this.body = JSON.parse(body); } };
     await handler({ method: 'GET', url: '/api/seat-history?location=tBuilding' }, res);
     assert.equal(res.statusCode, 200);
     assert.equal(res.body.rooms['노트북'].observedAt.length, 24);
+    assert.equal(res.headers['Cache-Control'], 'no-store');
+    assert.equal(res.headers['Vercel-CDN-Cache-Control'], 'public, max-age=60');
   } finally { await db.close(); }
 });

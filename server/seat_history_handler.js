@@ -119,6 +119,8 @@ function createHandler({ query, clock = () => new Date(), env = process.env } = 
         WHERE o.location = ${location} AND o.observed_at >= ${start.toISOString()} AND o.observed_at <= ${now.toISOString()}
         AND (o.observed_at >= ${todayStart.toISOString()} OR EXTRACT(MINUTE FROM o.slot_at)::int % 30 = 0) ORDER BY o.observed_at`;
       res.statusCode = 200;
+      // 수집은 15분 간격이므로 CDN에서만 잠시 공유한다. 오류는 캐시하지 않는다.
+      res.setHeader('Vercel-CDN-Cache-Control', 'public, max-age=60');
       return res.end(JSON.stringify({ rooms: summarize(rows, now) }));
     } catch (error) {
       console.error('Seat history unavailable:', error.name);
