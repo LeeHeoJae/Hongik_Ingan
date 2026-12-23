@@ -23,6 +23,11 @@ class SeatAssignmentStore {
     await prefs.setBool(_noticeKey(userId), true);
   }
 
+  Future<void> clearNotice(String userId) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_noticeKey(userId));
+  }
+
   Future<bool> isReminderEnabled(String userId) async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool(_reminderKey(userId)) ?? false;

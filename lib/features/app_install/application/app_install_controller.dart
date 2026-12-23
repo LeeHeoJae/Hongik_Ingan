@@ -108,6 +108,15 @@ class AppInstallController extends Notifier<AppInstallState> {
     await preferences.remove(_legacyPromoDismissedKey);
   }
 
+  Future<void> debugResetPromoDismissed() async {
+    _dismissRevision++;
+    _promoResetTimer?.cancel();
+    state = state.copyWith(promoDismissed: false);
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.remove(_promoDismissedUntilKey);
+    await preferences.remove(_legacyPromoDismissedKey);
+  }
+
   void _schedulePromoReset(Duration delay) {
     _promoResetTimer?.cancel();
     _promoResetTimer = Timer(delay, () {

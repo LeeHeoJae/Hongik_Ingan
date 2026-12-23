@@ -36,6 +36,11 @@ class StudentCardDeviceStore {
     await prefs.setBool('$_noticePrefix${userId.toUpperCase()}', true);
   }
 
+  Future<void> clearNotice(String userId) async {
+    final prefs = await _loadPreferences();
+    await prefs.remove('$_noticePrefix${userId.toUpperCase()}');
+  }
+
   static String _generateUuidV4() {
     final random = Random.secure();
     final bytes = List<int>.generate(16, (_) => random.nextInt(256));

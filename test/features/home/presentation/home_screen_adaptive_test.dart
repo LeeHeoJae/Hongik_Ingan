@@ -4226,10 +4226,11 @@ void main() {
       expect(find.text('출결 화면 테스트'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('debug-tools-toggle')));
       await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('attendance-test-toggle')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const ValueKey('debug-tools-sheet')), findsOneWidget);
+      Navigator.of(
+        tester.element(find.byKey(const ValueKey('debug-tools-sheet'))),
+      ).pop();
+      await tester.pumpAndSettle();
       await tester.tap(find.text('로그아웃'));
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsNWidgets(2));
@@ -4243,10 +4244,13 @@ void main() {
               as _PreviewHomeController)
           .show(const HomeState(isLoggedIn: true, userId: 'C211136'));
       await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('attendance-test-toggle')),
-        findsOneWidget,
-      );
+      await tester.tap(find.byKey(const ValueKey('debug-tools-toggle')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('debug-tools-sheet')), findsOneWidget);
+      Navigator.of(
+        tester.element(find.byKey(const ValueKey('debug-tools-sheet'))),
+      ).pop();
+      await tester.pumpAndSettle();
       await tester.tap(find.text('로그아웃'));
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsNWidgets(2));
