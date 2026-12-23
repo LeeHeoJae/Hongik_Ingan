@@ -106,11 +106,21 @@ class SeatAssignmentModalBody extends ConsumerWidget {
       );
     }
 
+    final seatIcon = Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Icon(Icons.event_seat_rounded, size: 20, color: palette.seatIcon),
+    );
+
     if (assignment == null) {
       return Row(
         children: [
-          Icon(Icons.event_seat_rounded, size: 18, color: palette.brandBlue),
-          const SizedBox(width: 8),
+          seatIcon,
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               '내 좌석 배정 정보',
@@ -140,8 +150,8 @@ class SeatAssignmentModalBody extends ConsumerWidget {
 
     final header = Row(
       children: [
-        Icon(Icons.event_seat_rounded, size: 22, color: palette.brandBlue),
-        const SizedBox(width: 10),
+        seatIcon,
+        const SizedBox(width: 12),
         Expanded(
           child: Column(
             mainAxisSize: MainAxisSize.min,
