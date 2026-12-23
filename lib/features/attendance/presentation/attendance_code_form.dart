@@ -505,7 +505,6 @@ class _AttendanceCodeFormState extends State<AttendanceCodeForm> {
             ),
             AttendanceDialogStage.result => AttendanceResultDialog(
               result: flow!.result!,
-              bodyOnly: true,
             ),
           },
         );

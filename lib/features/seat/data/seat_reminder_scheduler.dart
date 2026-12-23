@@ -28,20 +28,6 @@ class SeatReminderScheduler {
   bool get isSupported =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-  Future<bool> hasPermission() async {
-    if (!isSupported) return false;
-    try {
-      final result = await _channel.invokeMethod<bool>(
-        'hasNotificationPermission',
-      );
-      return result ?? false;
-    } on PlatformException {
-      return false;
-    } on MissingPluginException {
-      return false;
-    }
-  }
-
   Future<bool> requestPermission() async {
     if (!isSupported) return false;
     try {

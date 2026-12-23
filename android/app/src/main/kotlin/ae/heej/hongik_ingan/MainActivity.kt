@@ -36,10 +36,6 @@ class MainActivity : FlutterActivity() {
         reminderChannel
             .setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "hasNotificationPermission" -> {
-                        result.success(hasNotificationPermission())
-                    }
-
                     "requestNotificationPermission" -> {
                         if (hasNotificationPermission()) {
                             result.success(true)

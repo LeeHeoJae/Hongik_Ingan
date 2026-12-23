@@ -94,10 +94,6 @@ class DailyMenu {
     return cafeterias.any((cafeteria) => cafeteria.hasMenu);
   }
 
-  bool get isWeekend {
-    return date.weekday == DateTime.saturday || date.weekday == DateTime.sunday;
-  }
-
   DailyMenu asNoMenu() {
     return DailyMenu(
       date: date,

@@ -29,13 +29,6 @@ class Seat {
   final double usageRate;
 
   bool get isSummary => name == '계';
-
-  double get availableRate {
-    if (totalSeats <= 0) {
-      return 0;
-    }
-    return availableSeats / totalSeats;
-  }
 }
 
 @immutable

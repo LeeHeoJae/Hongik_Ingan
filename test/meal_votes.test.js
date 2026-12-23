@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { PGlite } = require('@electric-sql/pglite');
 const { createHandler } = require('../server/meal_vote_handler');
-const { parseStudentLunch } = require('../server/meal_vote_feed');
+const { validateLunchFeed, parseStudentLunchRow } = require('../server/meal_vote_feed');
 
 async function request(kind, { method = 'GET', authorization, secret = 's'.repeat(32), repository } = {}) {
   const res = { headers: {}, setHeader(key, value) { this.headers[key] = value; },
@@ -42,14 +42,15 @@ test('shared lunch parser keeps only student lunch menus', () => {
   const date = '2026-10-15';
   const row = (restaurant, level, menu) => ({ REST_NO: restaurant, PRICELEVEL: level,
     MENU_DATE: '20261015', MENU: encodeURIComponent(menu) });
-  const meals = parseStudentLunch({ result: 'Y', RESTDATA: [
+  const parse = (feed) => validateLunchFeed(feed).map((item) => parseStudentLunchRow(item, date)).filter(Boolean);
+  const meals = parse({ result: 'Y', RESTDATA: [
     row('2', '1', '교직원 메뉴'), row('3', '0', '조식'), row('3', '3', '석식'),
     row('3', '1', '밥<br>국&amp;소스'), row('3', '2', '면\r\n김치')
-  ] }, date);
+  ] });
   assert.equal(meals.length, 2);
-  assert.deepEqual(meals[0].items, ['밥', '국&소스']);
-  assert.deepEqual(parseStudentLunch({ result: 'Y', RESTDATA: [row('3', '1', '한글날<br>운영X')] }, date), []);
-  assert.throws(() => parseStudentLunch({ result: 'N' }, date), /INVALID_FEED/);
+  assert.deepEqual(meals[0], ['밥', '국&소스']);
+  assert.deepEqual(parse({ result: 'Y', RESTDATA: [row('3', '1', '한글날<br>운영X')] }), []);
+  assert.throws(() => parse({ result: 'N' }), /INVALID_FEED/);
 });
 
 test('legacy removal preserves A/B data and is repeatable on existing and fresh schemas', async () => {

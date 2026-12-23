@@ -1,12 +1,6 @@
-const { createHash } = require('node:crypto');
-
 function normalizeItems(items) {
   return items.map((item) => item.normalize('NFC').replace(/\s+/gu, ' ').trim())
     .filter(Boolean);
-}
-
-function menuId(date, items) {
-  return createHash('sha256').update(JSON.stringify([date, normalizeItems(items)])).digest('hex');
 }
 
 function campusDay(now = new Date()) {
@@ -20,4 +14,4 @@ function validDate(date, now = new Date()) {
     Math.abs(parsed - new Date(`${campusDay(now)}T00:00:00Z`)) <= 7 * 86400000;
 }
 
-module.exports = { normalizeItems, menuId, campusDay, validDate };
+module.exports = { normalizeItems, campusDay, validDate };

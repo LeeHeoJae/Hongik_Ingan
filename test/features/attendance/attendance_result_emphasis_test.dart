@@ -20,9 +20,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: themeData,
-          home: Scaffold(
-            body: AttendanceResultDialog(result: result, bodyOnly: true),
-          ),
+          home: Scaffold(body: AttendanceResultDialog(result: result)),
         ),
       );
       return tester.widget<Text>(find.text(result.message)).style!;

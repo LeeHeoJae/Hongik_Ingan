@@ -1,5 +1,5 @@
 const { load } = require('cheerio');
-const { normalizeItems, menuId } = require('./meal_vote_identity');
+const { normalizeItems } = require('./meal_vote_identity');
 
 const noMenu = new Set([
   '등록된 식단이 없습니다.', '운영X', '신정', '설날', '삼일절', '3.1절',
@@ -38,14 +38,4 @@ function parseStudentLunchRow(row, date) {
   return items.length ? items : null;
 }
 
-function parseStudentLunch(feed, date) {
-  const rows = validateLunchFeed(feed);
-  const result = [];
-  for (const row of rows) {
-    const items = parseStudentLunchRow(row, date);
-    if (items) result.push({ id: menuId(date, items), items });
-  }
-  return [...new Map(result.map((meal) => [meal.id, meal])).values()];
-}
-
-module.exports = { parseStudentLunch, validateLunchFeed, parseStudentLunchRow };
+module.exports = { validateLunchFeed, parseStudentLunchRow };
