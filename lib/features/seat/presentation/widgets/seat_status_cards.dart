@@ -68,6 +68,7 @@ class SeatCard extends StatelessWidget {
 
     return Material(
       color: palette.cardSurface,
+      animationDuration: Duration.zero,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),

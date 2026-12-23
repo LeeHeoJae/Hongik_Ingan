@@ -2,6 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_segmented_selector.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
+import 'package:hongik_ingan/features/home/presentation/layouts/home_service_effects.dart';
+import 'package:hongik_ingan/features/seat/domain/seat.dart';
+import 'package:hongik_ingan/features/seat/presentation/widgets/seat_status_cards.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -118,6 +121,139 @@ void main() {
       expectNoMidpointJump(before.brandNavy, after.brandNavy, 'brand navy');
       expectNoMidpointJump(before.seatIcon, after.seatIcon, 'seat icon');
       expectNoMidpointJump(before.menuIcon, after.menuIcon, 'menu icon');
+    },
+  );
+
+  testWidgets(
+    'service cards, seat cards, and buttons keep outlines in lockstep with AnimatedTheme',
+    (tester) async {
+      final mode = ValueNotifier<ThemeMode>(ThemeMode.dark);
+      addTearDown(mode.dispose);
+
+      late HongikPalette currentPalette;
+      late ColorScheme currentScheme;
+
+      await tester.pumpWidget(
+        ValueListenableBuilder<ThemeMode>(
+          valueListenable: mode,
+          builder: (context, themeMode, _) => MaterialApp(
+            theme: themeData,
+            darkTheme: darkThemeData,
+            themeMode: themeMode,
+            home: Scaffold(
+              body: Builder(
+                builder: (context) {
+                  final theme = Theme.of(context);
+                  currentPalette =
+                      theme.extension<HongikPalette>() ?? HongikPalette.light;
+                  currentScheme = theme.colorScheme;
+                  return SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        const HomeServiceAttentionSurface(
+                          serviceName: 'attendance',
+                          attentionKey: null,
+                          attentionScope: null,
+                          isPrimary: true,
+                          child: SizedBox(height: 60),
+                        ),
+                        const HomeServiceAttentionSurface(
+                          serviceName: 'seat',
+                          attentionKey: null,
+                          attentionScope: null,
+                          isPrimary: false,
+                          child: SizedBox(height: 60),
+                        ),
+                        const SeatCard(
+                          seat: Seat(
+                            name: '제1열람실',
+                            totalSeats: 100,
+                            usedSeats: 30,
+                            availableSeats: 70,
+                            usageRate: 30,
+                          ),
+                        ),
+                        FilledButton(
+                          key: const ValueKey('tonal-btn'),
+                          style: tonalButtonStyle(context),
+                          onPressed: () {},
+                          child: const Text('닫기'),
+                        ),
+                        OutlinedButton(
+                          key: const ValueKey('outlined-btn'),
+                          onPressed: () {},
+                          child: const Text('새로고침'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      PhysicalShape physicalShapeOf(Finder ancestor) {
+        return tester.widget<PhysicalShape>(
+          find
+              .descendant(of: ancestor, matching: find.byType(PhysicalShape))
+              .first,
+        );
+      }
+
+      Color paintedOutlineColor(Finder ancestor) {
+        final shape = physicalShapeOf(ancestor);
+        final clipper = shape.clipper as ShapeBorderClipper;
+        final border = clipper.shape as RoundedRectangleBorder;
+        return border.side.color;
+      }
+
+      final primaryCard = find.byKey(const ValueKey('home-service-attendance'));
+      final secondaryCard = find.byKey(const ValueKey('home-service-seat'));
+      final seatCard = find.byType(SeatCard);
+      final tonalBtn = find.byKey(const ValueKey('tonal-btn'));
+      final outlinedBtn = find.byKey(const ValueKey('outlined-btn'));
+
+      for (final nextMode in [ThemeMode.light, ThemeMode.dark]) {
+        mode.value = nextMode;
+        await tester.pump();
+        for (var elapsed = 16; elapsed <= 208; elapsed += 16) {
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(
+            paintedOutlineColor(primaryCard),
+            currentPalette.cardOutline,
+            reason: 'primary card outline lagged at ${elapsed}ms ($nextMode)',
+          );
+          expect(
+            physicalShapeOf(primaryCard).shadowColor,
+            currentPalette.cardShadow,
+            reason: 'primary card shadow lagged at ${elapsed}ms ($nextMode)',
+          );
+          expect(
+            paintedOutlineColor(secondaryCard),
+            currentPalette.cardOutline,
+            reason: 'secondary card outline lagged at ${elapsed}ms ($nextMode)',
+          );
+          expect(
+            paintedOutlineColor(seatCard),
+            currentPalette.cardOutline,
+            reason: 'seat card outline lagged at ${elapsed}ms ($nextMode)',
+          );
+          expect(
+            paintedOutlineColor(tonalBtn),
+            currentScheme.primary,
+            reason: 'tonal button outline lagged at ${elapsed}ms ($nextMode)',
+          );
+          expect(
+            paintedOutlineColor(outlinedBtn),
+            currentPalette.controlOutline,
+            reason:
+                'outlined button outline lagged at ${elapsed}ms ($nextMode)',
+          );
+        }
+      }
     },
   );
 }

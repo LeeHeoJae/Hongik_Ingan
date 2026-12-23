@@ -256,6 +256,9 @@ class HomeServiceAttentionSurfaceState
       child: widget.child,
       builder: (context, child) => Material(
         key: ValueKey('home-service-${widget.serviceName}'),
+        // AnimatedTheme already interpolates surface, outline, and shadow;
+        // Material's own tween would restart each frame and make outlines lag.
+        animationDuration: Duration.zero,
         color: _emphasized && !widget.isPrimary
             ? Color.alphaBlend(
                 theme.colorScheme.primary.withValues(
