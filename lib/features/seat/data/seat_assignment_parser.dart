@@ -33,6 +33,19 @@ const _returnKeywords = [
   '좌석 취소',
 ];
 
+bool isLibrarySeatPushMessage({
+  required String subject,
+  required String body,
+  required String senderName,
+}) {
+  return _libraryKeywords.any(
+    (keyword) =>
+        subject.contains(keyword) ||
+        body.contains(keyword) ||
+        senderName.contains(keyword),
+  );
+}
+
 class _AssignmentCandidate {
   const _AssignmentCandidate({required this.record, required this.eventAt});
 
@@ -109,10 +122,10 @@ SeatAssignment parseSeatAssignmentFromMessages({
       continue;
     }
 
-    final isLibraryMessage = _libraryKeywords.any(
-      (keyword) =>
-          combinedText.contains(keyword) ||
-          message.senderName.contains(keyword),
+    final isLibraryMessage = isLibrarySeatPushMessage(
+      subject: subject,
+      body: body,
+      senderName: message.senderName,
     );
     if (!isLibraryMessage) continue;
 

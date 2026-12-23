@@ -339,7 +339,7 @@ class _MealSection extends StatelessWidget {
               title: '투표 방법',
               description: '로그인 없이 투표할 수 있어요. 메뉴를 누르면 선택되고, 다시 누르면 취소돼요. 투표는 해당 식단 날짜가 끝나는 자정에 마감돼요.',
             ),
-            SizedBox(height: 18),
+            SizedBox(height: 14),
             AppDialogInfoRow(
               icon: Icons.key_outlined,
               title: '투표 기록',

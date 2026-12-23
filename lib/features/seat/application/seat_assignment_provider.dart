@@ -119,14 +119,11 @@ class SeatAssignmentNotifier extends Notifier<SeatAssignmentState> {
     }
 
     final generation = _generation;
-    final accepted = await ref
-        .read(studentCardDeviceStoreProvider)
-        .hasAcceptedNotice(userId);
+    final store = ref.read(seatAssignmentStoreProvider);
+    final accepted = await store.hasAcceptedNotice(userId);
     if (!ref.mounted || generation != _generation || !accepted) return;
 
-    final reminderEnabled = await ref
-        .read(seatAssignmentStoreProvider)
-        .isReminderEnabled(userId);
+    final reminderEnabled = await store.isReminderEnabled(userId);
     if (!ref.mounted || generation != _generation || !reminderEnabled) return;
 
     final currentNow = ref.read(campusClockProvider)();

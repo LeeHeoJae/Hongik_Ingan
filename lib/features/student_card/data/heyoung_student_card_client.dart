@@ -118,6 +118,12 @@ class HeyoungStudentCardClient {
     String screenId = 'HMS0101P08',
     int count = 0,
     String deleteYn = 'N',
+    bool Function({
+      required String subject,
+      required String body,
+      required String senderName,
+    })?
+    filter,
   }) => _runWithAuth(
     studentId: studentId,
     password: password,
@@ -127,6 +133,7 @@ class HeyoungStudentCardClient {
       screenId: screenId,
       count: count,
       deleteYn: deleteYn,
+      filter: filter,
     ),
   );
 
@@ -136,6 +143,12 @@ class HeyoungStudentCardClient {
     required String screenId,
     required int count,
     required String deleteYn,
+    bool Function({
+      required String subject,
+      required String body,
+      required String senderName,
+    })?
+    filter,
   }) async {
     final data = await _postService('HMS0102S01', screenId, {
       'strMessageId': '',
@@ -161,13 +174,20 @@ class HeyoungStudentCardClient {
     final messages = <HeyoungPushMessage>[];
     for (final entry in rawList) {
       if (entry is! Map) continue;
+      final subject = '${entry['subject'] ?? ''}';
+      final body = '${entry['body'] ?? ''}';
+      final senderName = '${entry['psnm'] ?? entry['name'] ?? ''}'.trim();
+      if (filter != null &&
+          !filter(subject: subject, body: body, senderName: senderName)) {
+        continue;
+      }
       messages.add(
         HeyoungPushMessage(
           messageId: '${entry['messageid'] ?? ''}'.trim(),
-          subject: '${entry['subject'] ?? ''}',
-          body: '${entry['body'] ?? ''}',
+          subject: subject,
+          body: body,
           sender: '${entry['sender'] ?? ''}'.trim(),
-          senderName: '${entry['psnm'] ?? entry['name'] ?? ''}'.trim(),
+          senderName: senderName,
           sentAtRaw: '${entry['senddate'] ?? ''}'.trim(),
         ),
       );

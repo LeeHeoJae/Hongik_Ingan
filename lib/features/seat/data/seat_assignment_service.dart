@@ -34,6 +34,7 @@ class SeatAssignmentService {
         password: password,
         startDate: startDate,
         endDate: endDate,
+        filter: isLibrarySeatPushMessage,
       );
     } on StudentCardFailure catch (error) {
       throw _mapFailure(error);

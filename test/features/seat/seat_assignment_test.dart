@@ -148,8 +148,18 @@ class _InMemoryDeviceStore extends StudentCardDeviceStore {
 }
 
 class _InMemorySeatAssignmentStore extends SeatAssignmentStore {
+  final Set<String> acceptedUsers = {};
   final Map<String, bool> reminders = {};
   final Map<String, String> dismissed = {};
+
+  @override
+  Future<bool> hasAcceptedNotice(String userId) async =>
+      acceptedUsers.contains(userId.toUpperCase());
+
+  @override
+  Future<void> acceptNotice(String userId) async {
+    acceptedUsers.add(userId.toUpperCase());
+  }
 
   @override
   Future<bool> isReminderEnabled(String userId) async =>
@@ -658,6 +668,47 @@ void main() {
         ),
       );
     });
+    test(
+      'filters out non-library push messages immediately in fetchPushMessages',
+      () async {
+        final store = _InMemoryDeviceStore();
+        final heyoungAdapter = _FakeHeyoungAdapter()
+          ..pushMessages = [
+            {
+              'messageid': 'msg-notice',
+              'subject': '학사 공지',
+              'body': '수강신청 일정 안내입니다.',
+              'sender': 'acad',
+              'psnm': '교무팀',
+              'senddate': '20261208120000',
+            },
+            {
+              'messageid': 'msg-lib',
+              'subject': _extendedAssignmentMessage.subject,
+              'body': _extendedAssignmentMessage.body,
+              'sender': _extendedAssignmentMessage.sender,
+              'psnm': _extendedAssignmentMessage.senderName,
+              'senddate': _extendedAssignmentMessage.sentAtRaw,
+            },
+          ];
+        final heyoungClient = HeyoungStudentCardClient(
+          deviceStore: store,
+          origin: 'https://heyoung.example:18091',
+          dio: Dio()..httpClientAdapter = heyoungAdapter,
+          cookieJar: CookieJar(),
+        );
+
+        final filtered = await heyoungClient.fetchPushMessages(
+          studentId: 'B123456',
+          password: 'pw',
+          startDate: '2026-12-05',
+          endDate: '2026-12-08',
+          filter: isLibrarySeatPushMessage,
+        );
+
+        expect(filtered.map((m) => m.messageId), ['msg-lib']);
+      },
+    );
   });
 
   group('MySeatAssignmentCard', () {
@@ -782,10 +833,15 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('my-seat-assignment-card')));
         await tester.pumpAndSettle();
         expect(find.text('동의하고 확인'), findsOneWidget);
+        expect(find.text('별도 동의'), findsOneWidget);
+        expect(find.text('최근 3일 알림 중 좌석 정보만 읽어요'), findsOneWidget);
         expect(adapter.calls, isEmpty);
 
         await tester.tap(find.text('동의하고 확인'));
         await tester.pumpAndSettle();
+
+        expect(seatStore.acceptedUsers, contains('B123456'));
+        expect(deviceStore.acceptedUsers, isEmpty);
 
         expect(scheduler.permissionRequests, 1);
         expect(scheduler.scheduled.length, 1);
@@ -825,9 +881,9 @@ void main() {
     testWidgets(
       'detects early return from RoomStatus.aspx and cancels reminder',
       (tester) async {
-        final deviceStore = _InMemoryDeviceStore()
-          ..acceptedUsers.add('B123456');
+        final deviceStore = _InMemoryDeviceStore();
         final seatStore = _InMemorySeatAssignmentStore()
+          ..acceptedUsers.add('B123456')
           ..reminders['B123456'] = true;
         final scheduler = _FakeReminderScheduler();
         final adapter = _FakeHeyoungAdapter();
@@ -864,9 +920,9 @@ void main() {
     testWidgets(
       'marks returned manually, keeps dismissed on same seat, and shows new extended seat',
       (tester) async {
-        final deviceStore = _InMemoryDeviceStore()
+        final deviceStore = _InMemoryDeviceStore();
+        final seatStore = _InMemorySeatAssignmentStore()
           ..acceptedUsers.add('B123456');
-        final seatStore = _InMemorySeatAssignmentStore();
         final scheduler = _FakeReminderScheduler();
         final adapter = _FakeHeyoungAdapter();
         final controller = _FakeHomeController(
@@ -917,7 +973,8 @@ void main() {
     testWidgets(
       'shows unassigned with recent record and preserves stale state on error',
       (tester) async {
-        final deviceStore = _InMemoryDeviceStore()
+        final deviceStore = _InMemoryDeviceStore();
+        final seatStore = _InMemorySeatAssignmentStore()
           ..acceptedUsers.add('B123456');
         final adapter = _FakeHeyoungAdapter();
         final controller = _FakeHomeController(
@@ -928,7 +985,7 @@ void main() {
           wrap(
             controller: controller,
             deviceStore: deviceStore,
-            seatStore: _InMemorySeatAssignmentStore(),
+            seatStore: seatStore,
             scheduler: _FakeReminderScheduler(),
             occupancyChecker: makeChecker(_FakeOccupancyAdapter()),
             service: makeService(deviceStore, adapter, now: expiredNow),
@@ -964,7 +1021,9 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      final deviceStore = _InMemoryDeviceStore()..acceptedUsers.add('B123456');
+      final deviceStore = _InMemoryDeviceStore();
+      final seatStore = _InMemorySeatAssignmentStore()
+        ..acceptedUsers.add('B123456');
       final adapter = _FakeHeyoungAdapter();
       final controller = _FakeHomeController(
         const HomeState(isLoggedIn: true, userId: 'B123456'),
@@ -974,7 +1033,7 @@ void main() {
         wrap(
           controller: controller,
           deviceStore: deviceStore,
-          seatStore: _InMemorySeatAssignmentStore(),
+          seatStore: seatStore,
           scheduler: _FakeReminderScheduler(),
           occupancyChecker: makeChecker(_FakeOccupancyAdapter()),
           service: makeService(deviceStore, adapter),
@@ -1007,9 +1066,9 @@ void main() {
     testWidgets(
       'allows enabling reminder switch while unassigned and schedules when a seat is later fetched',
       (tester) async {
-        final deviceStore = _InMemoryDeviceStore()
+        final deviceStore = _InMemoryDeviceStore();
+        final seatStore = _InMemorySeatAssignmentStore()
           ..acceptedUsers.add('B123456');
-        final seatStore = _InMemorySeatAssignmentStore();
         final scheduler = _FakeReminderScheduler();
         final adapter = _FakeHeyoungAdapter();
         final controller = _FakeHomeController(
@@ -1062,7 +1121,8 @@ void main() {
         // 1. Notice accepted, reminder OFF -> must NOT auto-check
         final deviceStore = _InMemoryDeviceStore()
           ..acceptedUsers.add('B123456');
-        final seatStoreOff = _InMemorySeatAssignmentStore();
+        final seatStoreOff = _InMemorySeatAssignmentStore()
+          ..acceptedUsers.add('B123456');
         final adapterOff = _FakeHeyoungAdapter();
         await tester.pumpWidget(
           wrap(
@@ -1080,9 +1140,8 @@ void main() {
         await tester.pumpAndSettle();
         expect(adapterOff.calls, isEmpty);
 
-        // 2. Notice NOT accepted, reminder ON -> must NOT auto-check
+        // 2. Only Student Card QR notice accepted + reminder ON -> must NOT auto-check
         await tester.pumpWidget(const SizedBox());
-        final unacceptedStore = _InMemoryDeviceStore();
         final seatStoreOn = _InMemorySeatAssignmentStore()
           ..reminders['B123456'] = true;
         final adapterUnaccepted = _FakeHeyoungAdapter();
@@ -1091,19 +1150,20 @@ void main() {
             controller: _FakeHomeController(
               const HomeState(isLoggedIn: true, userId: 'B123456'),
             ),
-            deviceStore: unacceptedStore,
+            deviceStore: deviceStore,
             seatStore: seatStoreOn,
             scheduler: _FakeReminderScheduler(),
             occupancyChecker: makeChecker(_FakeOccupancyAdapter()),
-            service: makeService(unacceptedStore, adapterUnaccepted),
+            service: makeService(deviceStore, adapterUnaccepted),
             autoCheckEnabled: true,
           ),
         );
         await tester.pumpAndSettle();
         expect(adapterUnaccepted.calls, isEmpty);
 
-        // 3. Notice accepted AND reminder ON -> auto-checks once, enforces 5m cooldown, re-checks after 5m
+        // 3. Seat notice accepted AND reminder ON -> auto-checks once, enforces 5m cooldown, re-checks after 5m
         await tester.pumpWidget(const SizedBox());
+        seatStoreOn.acceptedUsers.add('B123456');
         var clock = activeNow;
         final adapterOn = _FakeHeyoungAdapter();
         final scheduler = _FakeReminderScheduler();

@@ -7,11 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/presentation/app_motion.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_animated_switcher.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
+import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
-import 'package:hongik_ingan/features/student_card/application/student_card_provider.dart';
 import 'package:hongik_ingan/features/student_card/data/heyoung_student_card_client.dart';
-import 'package:hongik_ingan/features/student_card/presentation/student_card_sheet.dart';
 
 import '../../application/seat_assignment_provider.dart';
 import 'seat_assignment_debug_panel.dart';
@@ -90,7 +89,7 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
     WidgetRef ref,
     String userId,
   ) async {
-    final store = ref.read(studentCardDeviceStoreProvider);
+    final store = ref.read(seatAssignmentStoreProvider);
     final accepted = await store.hasAcceptedNotice(userId);
     if (!context.mounted) return false;
     if (accepted) return true;
@@ -105,7 +104,7 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
     WidgetRef ref,
     String userId,
   ) async {
-    final store = ref.read(studentCardDeviceStoreProvider);
+    final store = ref.read(seatAssignmentStoreProvider);
     final alreadyAccepted = await store.hasAcceptedNotice(userId);
     if (!context.mounted) return;
     if (!alreadyAccepted) {
@@ -138,18 +137,99 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
   Future<bool?> _showNoticeDialog(BuildContext context) {
     return showAppDialog<bool>(
       context: context,
-      builder: (dialogContext) => AppDialog(
-        title: const Text('내 좌석 배정 정보'),
-        content: const HeyoungNoticeRows(privacyDetail: '학생증 QR과 같은 동의를 공유해요.'),
-        secondaryAction: OutlinedButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text('닫기'),
-        ),
-        action: FilledButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: const Text('동의하고 확인'),
-        ),
-      ),
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
+        final colorScheme = theme.colorScheme;
+        final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
+        return AppDialog(
+          title: Row(
+            children: [
+              const Expanded(child: Text('내 좌석 배정 정보')),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: colorScheme.primary.withValues(alpha: 0.09),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '별도 동의',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: colorScheme.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const AppDialogInfoRow(
+                icon: Icons.notifications_none_rounded,
+                title: '최근 3일 알림 중 좌석 정보만 읽어요',
+                description: '배정·반납 정보만 골라 확인하며, 다른 알림과 이름은 저장하거나 보내지 않아요.',
+              ),
+              const SizedBox(height: 14),
+              const AppDialogInfoRow(
+                icon: Icons.lock_outline_rounded,
+                title: '기기에서 바로 요청해요',
+                description: '학번과 비밀번호는 중계 서버 없이 헤이영 서버로 직접 보내요.',
+              ),
+              const SizedBox(height: 14),
+              const AppDialogInfoRow(
+                icon: Icons.info_outline_rounded,
+                title: '비공식 연동 기능이에요',
+                description: '예고 없이 중단되거나 공식 헤이영 앱 로그인이 풀릴 수 있어요.',
+              ),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: palette.cardSurfaceMuted,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                foregroundDecoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: palette.mutedCardOutline),
+                ),
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      const TextSpan(text: '만료 알림을 켜면 '),
+                      TextSpan(
+                        text: '열람실 탭 진입·앱 복귀·QR 창 닫기',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: colorScheme.onSurface,
+                        ),
+                      ),
+                      const TextSpan(text: ' 시 좌석을 자동으로 확인해요.'),
+                    ],
+                  ),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: palette.textSecondary,
+                    height: 1.45,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          secondaryAction: OutlinedButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('닫기'),
+          ),
+          action: FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('동의하고 확인'),
+          ),
+        );
+      },
     );
   }
 

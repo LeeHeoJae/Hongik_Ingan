@@ -29,38 +29,6 @@ Future<void> _defaultSetBrightnessBoost(bool enabled) async {
   }
 }
 
-/// Shared notice rows explaining direct Heyoung requests and unofficial status
-/// for both the student card QR modal and reading room seat assignment dialog.
-class HeyoungNoticeRows extends StatelessWidget {
-  const HeyoungNoticeRows({super.key, required this.privacyDetail});
-
-  final String privacyDetail;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const AppDialogInfoRow(
-          icon: Icons.info_outline_rounded,
-          title: '비공식 연동 기능이에요',
-          description:
-              '학교나 신한은행이 제공하지 않는 기능이라 예고 없이 중단될 수 있어요. '
-              '사용하면 공식 헤이영 앱의 로그인이 풀릴 수 있어요.',
-        ),
-        const SizedBox(height: 14),
-        AppDialogInfoRow(
-          icon: Icons.lock_outline_rounded,
-          title: '기기에서 바로 요청해요',
-          description:
-              '학번과 비밀번호는 별도 중계 서버를 거치지 않고 기기에서 헤이영 서버로 직접 보내요. '
-              '$privacyDetail',
-        ),
-      ],
-    );
-  }
-}
-
 Future<void> showStudentCardModal(BuildContext context, String userId) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final media = MediaQuery.of(context);
@@ -345,6 +313,8 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
   }
 
   Widget _buildHeader(ThemeData theme) {
+    final colorScheme = theme.colorScheme;
+    final showConsentBadge = _accepted == false;
     return Row(
       children: [
         const AppDialogIcon(Icons.qr_code_2_rounded),
@@ -358,6 +328,24 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
             ),
           ),
         ),
+        if (showConsentBadge) ...[
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: colorScheme.primary.withValues(alpha: 0.09),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              '별도 동의',
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: colorScheme.primary,
+              ),
+            ),
+          ),
+        ],
         if (!widget.sheetPresentation)
           IconButton(
             onPressed: () => Navigator.of(context).pop(),
@@ -369,11 +357,47 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
   }
 
   Widget _buildNoticeContent(ThemeData theme) {
+    final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const HeyoungNoticeRows(privacyDetail: '앱을 내리거나 닫으면 표시된 QR을 바로 지워요.'),
+        const AppDialogInfoRow(
+          icon: Icons.qr_code_2_rounded,
+          title: 'QR 발급에만 사용해요',
+          description: '발급된 QR은 화면을 표시하는 동안에만 기기에 잠깐 유지해요.',
+        ),
+        const SizedBox(height: 14),
+        const AppDialogInfoRow(
+          icon: Icons.lock_outline_rounded,
+          title: '기기에서 바로 요청해요',
+          description: '학번과 비밀번호는 중계 서버 없이 헤이영 서버로 직접 보내요.',
+        ),
+        const SizedBox(height: 14),
+        const AppDialogInfoRow(
+          icon: Icons.info_outline_rounded,
+          title: '비공식 연동 기능이에요',
+          description: '예고 없이 중단되거나 공식 헤이영 앱 로그인이 풀릴 수 있어요.',
+        ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: palette.cardSurfaceMuted,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: palette.mutedCardOutline),
+          ),
+          child: Text(
+            '앱을 내리거나 창을 닫으면 표시된 QR을 바로 지워요.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: palette.textSecondary,
+              height: 1.45,
+            ),
+          ),
+        ),
         const SizedBox(height: 20),
         AppDialogActions(
           secondary: OutlinedButton(
