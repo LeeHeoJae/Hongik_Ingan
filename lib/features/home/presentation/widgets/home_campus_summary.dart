@@ -139,12 +139,9 @@ final class HomeCampusSummary {
     return [
       for (var index = 0; index < currentMeals.length; index++)
         if (showChoices)
-          '${String.fromCharCode(65 + index)}안 · ${_mealSummary(currentMeals[index], limit: 3)}'
+          '${String.fromCharCode(65 + index)}안 · ${_mealSummary(currentMeals[index])}'
         else
-          _mealSummary(
-            currentMeals[index],
-            limit: type == MealType.lunch ? null : 3,
-          ),
+          _mealSummary(currentMeals[index]),
     ].join('\n');
   }
 
@@ -172,15 +169,13 @@ final class HomeCampusSummary {
     '오이소박이',
   };
 
-  static String _mealSummary(MealMenu meal, {int? limit}) {
+  static String _mealSummary(MealMenu meal) {
     final items = meal.items.where((item) {
       final name = item.replaceAll(_whitespace, '');
       return !_plainRice.hasMatch(name) && !_plainKimchi.contains(name);
     }).toList();
     if (items.isEmpty) return '밥·김치만 등록되어 있어요';
-    final visible = (limit == null ? items : items.take(limit)).join(' · ');
-    final hiddenCount = limit == null ? 0 : items.length - limit;
-    return hiddenCount > 0 ? '$visible · 외 $hiddenCount개' : visible;
+    return items.join(' · ');
   }
 
   static int _endMinute(MealMenu meal) {

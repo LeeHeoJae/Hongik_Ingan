@@ -1107,6 +1107,96 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final scenario in [
+    (width: 390.0, scale: 1.0),
+    (width: 390.0, scale: 2.0),
+    (width: 320.0, scale: 2.0),
+  ]) {
+    testWidgets('모바일 보조 카드는 핵심 정보를 중앙에, 보조 정보를 하단에 배치한다: $scenario', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(scenario.width, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: themeData,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(scenario.scale)),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: Padding(
+                padding: const EdgeInsets.all(16),
+                child: HomeServiceWorkspace(
+                  headerBuilder: (metrics) => SizedBox(
+                    key: const ValueKey('home-page-header'),
+                    height: metrics.height,
+                  ),
+                  viewportHeight: 844,
+                  mobile: true,
+                  detailBuilder: (_, _) => const SizedBox(height: 180),
+                  summaryBuilder: (service, _) => switch (service) {
+                    HomeService.seat => const HomeServiceSummaryData(
+                      eyebrow: 'T동 노트북 열람실',
+                      status: '42석 남음',
+                      availableSeats: 42,
+                      facts: [
+                        (label: '제1노트북열람실', value: '18석'),
+                        (label: '제2노트북열람실', value: '24석'),
+                      ],
+                    ),
+                    HomeService.menu => const HomeServiceSummaryData(
+                      status: '오늘 식사 종료',
+                    ),
+                    HomeService.attendance => const HomeServiceSummaryData(
+                      status: '출결 가능한 수업 없음',
+                      secondary: '다음 알고리즘 · 14:00~15:50',
+                    ),
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final menuCard = find.byKey(const ValueKey('home-service-menu'));
+      final menuTitle = tester.getRect(
+        find.descendant(of: menuCard, matching: find.text('학식 메뉴')),
+      );
+      final menuStatus = tester.getRect(
+        find.descendant(of: menuCard, matching: find.text('오늘 식사 종료')),
+      );
+      final menuBounds = tester.getRect(menuCard);
+      final topGap = menuStatus.top - menuTitle.bottom;
+      final bottomGap = menuBounds.bottom - 10 - menuStatus.bottom;
+      expect(topGap, greaterThan(4));
+      expect((topGap - bottomGap).abs(), lessThanOrEqualTo(2));
+
+      final seatCard = find.byKey(const ValueKey('home-service-seat'));
+      final seatBounds = tester.getRect(seatCard);
+      if (scenario.width >= 390) {
+        final divider = find.descendant(
+          of: seatCard,
+          matching: find.byType(Divider),
+        );
+        expect(divider, findsOneWidget);
+        final fact = tester.getRect(
+          find.descendant(of: seatCard, matching: find.text('제2노트북열람실')),
+        );
+        expect(fact.top, greaterThan(tester.getRect(divider).bottom));
+        expect(seatBounds.bottom - fact.bottom, inInclusiveRange(8, 16));
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('움직임 줄이기 설정을 적용하고 보조 영역의 접근성 이름을 제공한다', (tester) async {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(subject(reduceMotion: true));

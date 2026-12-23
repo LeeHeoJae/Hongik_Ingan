@@ -112,10 +112,10 @@ void main() {
     });
   }
 
-  test('중식 선택지마다 일부 메뉴를 요약하고 상세 식단과 선택을 보존한다', () {
+  test('중식 선택지마다 밥·김치를 제외한 메뉴를 요약하고 상세 식단과 선택을 보존한다', () {
     final state = subject();
     final summary = _menuSummary(state, DateTime(2026, 10, 1, 12));
-    expect(summary.status, 'A안 · 점심국 · 주메뉴 · 반찬 · 외 1개\nB안 · 다른 중식 메뉴');
+    expect(summary.status, 'A안 · 점심국 · 주메뉴 · 반찬 · 후식\nB안 · 다른 중식 메뉴');
     expect(state.menus.single.cafeterias.last.meals, meals);
     expect(state.selectedCafeteriaName, '교직원 식당');
     expect(state.selectedDate, DateTime(2026, 10, 2));
@@ -155,7 +155,7 @@ void main() {
     },
   );
 
-  test('중식 두 안에서 밥과 김치만 제외하고 국을 포함한 앞 3개를 표시한다', () {
+  test('중식 두 안에서 밥과 김치만 제외하고 나머지 메뉴를 모두 전달한다', () {
     final state = subject(
       source: const [
         MealMenu(
@@ -180,12 +180,12 @@ void main() {
     );
     expect(
       _menuSummary(state, DateTime(2026, 10, 1, 12)).status,
-      'A안 · 오징어무국 · 불맛제육볶음 · 치킨너겟&머스타드s · 외 2개\n'
+      'A안 · 오징어무국 · 불맛제육볶음 · 치킨너겟&머스타드s · 상추&쌈장 · 후식\n'
       'B안 · 옥수수스프 · 연어치즈까스&타르s · 로제떡볶이',
     );
   });
 
-  test('조식·석식은 앞 3개만 표시하고 단일 중식은 기존 요약을 유지한다', () {
+  test('조식·중식·석식 모두 밥·김치만 제외하고 나머지 메뉴를 그대로 요약한다', () {
     for (final entry in [
       (type: MealType.breakfast, hour: 8),
       (type: MealType.lunch, hour: 12),
@@ -202,9 +202,7 @@ void main() {
       );
       expect(
         _menuSummary(state, DateTime(2026, 10, 1, entry.hour)).status,
-        entry.type == MealType.lunch
-            ? '유부된장국 · 주요리 · 반찬 · 후식'
-            : '유부된장국 · 주요리 · 반찬 · 외 1개',
+        '유부된장국 · 주요리 · 반찬 · 후식',
       );
     }
   });

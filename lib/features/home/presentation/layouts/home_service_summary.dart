@@ -189,20 +189,8 @@ class _SummaryContent extends StatelessWidget {
           if (mini) ...[
             _buildLine(context),
             if (data.warning != null) _buildWarning(context, compact: true),
-          ] else ...[
-            const SizedBox(height: 2),
-            if (data.warning != null)
-              _buildWarning(context, compact: true)
-            else if (data.eyebrow != null)
-              Text(
-                data.eyebrow!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: _eyebrowStyle(context, 12),
-              ),
-            const SizedBox(height: 2),
+          ] else
             Expanded(child: _buildCompactBody(context)),
-          ],
         ],
       ),
     );
@@ -246,81 +234,110 @@ class _SummaryContent extends StatelessWidget {
 
   Widget _buildCompactBody(BuildContext context) {
     final style = _bodyStyle(context);
-    if (data.availableSeats != null) {
-      return LayoutBuilder(
-        builder: (context, constraints) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildSeatCount(context, 24),
-            if (constraints.maxWidth >= _roomRowsWidth - 22)
-              // Rooms are extra detail; larger text shows only what fits.
-              Expanded(
-                child: ClipRect(
-                  child: OverflowBox(
-                    alignment: Alignment.topLeft,
-                    maxHeight: double.infinity,
-                    child: Column(
-                      children: [
-                        for (final fact in data.facts)
-                          _buildFact(context, fact, fontSize: 12),
-                      ],
-                    ),
+    final showEyebrow = data.warning == null && data.eyebrow != null;
+    final eyebrow = showEyebrow
+        ? Padding(
+            padding: const EdgeInsets.only(bottom: 2),
+            child: Text(
+              data.eyebrow!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: _eyebrowStyle(context, 12),
+            ),
+          )
+        : null;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final spacious = constraints.maxWidth >= _roomRowsWidth - 22;
+        final Widget hero;
+        Widget? footer;
+
+        if (data.availableSeats != null) {
+          hero = Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [?eyebrow, _buildSeatCount(context, 24)],
+          );
+          if (data.warning != null) {
+            footer = _buildWarning(context, compact: true);
+          } else if (spacious && data.facts.isNotEmpty) {
+            footer = Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final fact in data.facts.take(2))
+                  _buildFact(context, fact, fontSize: 12, lineHeight: 1.45),
+              ],
+            );
+          }
+        } else if (service == HomeService.menu) {
+          final lines = data.status.split('\n');
+          final visibleLines = lines.take(spacious ? 2 : 1).toList();
+          final maxLinesPerItem = visibleLines.length > 1
+              ? 2
+              : (data.warning != null || data.secondary != null ? 2 : 4);
+          hero = Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ?eyebrow,
+              for (final (index, line) in visibleLines.indexed)
+                Padding(
+                  padding: EdgeInsets.only(top: index == 0 ? 0 : 2),
+                  child: _buildMenuLine(
+                    context,
+                    line,
+                    index: index,
+                    width: constraints.maxWidth,
+                    maxLines: maxLinesPerItem,
+                    style: style,
                   ),
                 ),
-              ),
-          ],
-        ),
-      );
-    }
-    if (service == HomeService.menu) {
-      final lines = data.status.split('\n');
-      return LayoutBuilder(
-        builder: (context, constraints) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (index, line)
-                in lines
-                    .take(constraints.maxWidth >= _roomRowsWidth - 22 ? 2 : 1)
-                    .indexed)
-              Flexible(
-                child: _buildMenuLine(
-                  context,
-                  line,
-                  index: index,
-                  width: constraints.maxWidth,
-                  maxLines: lines.length > 1 ? 2 : 4,
-                  style: style,
+            ],
+          );
+          if (data.warning != null) {
+            footer = _buildWarning(context, compact: true);
+          } else if (data.secondary != null) {
+            footer = _buildSecondary(context, style, spacious ? 2 : 1);
+          }
+        } else {
+          final hasFooter = data.warning != null || data.secondary != null;
+          hero = Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ?eyebrow,
+              Text(
+                data.status,
+                maxLines: !spacious && hasFooter ? 1 : 2,
+                overflow: TextOverflow.ellipsis,
+                style: style?.copyWith(
+                  fontSize: 14,
+                  height: 1.35,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-          ],
-        ),
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          data.status,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: style?.copyWith(fontWeight: FontWeight.w600),
-        ),
-        if (data.secondary != null)
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                // Use every line the card has before cutting the text.
-                final lineHeight =
-                    MediaQuery.textScalerOf(context).scale(13) * 1.4;
-                final maxLines = math.max(
-                  1,
-                  (constraints.maxHeight / lineHeight + 0.05).floor(),
-                );
-                return _buildSecondary(context, style, maxLines);
-              },
+            ],
+          );
+          if (data.warning != null) {
+            footer = _buildWarning(context, compact: true);
+          } else if (data.secondary != null) {
+            footer = _buildSecondary(context, style, spacious ? 2 : 1);
+          }
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Align(alignment: Alignment.centerLeft, child: hero),
             ),
-          ),
-      ],
+            if (footer != null)
+              _buildFooterDivider(context, footer, compact: true),
+          ],
+        );
+      },
     );
   }
 
@@ -329,6 +346,11 @@ class _SummaryContent extends StatelessWidget {
     final textTheme = theme.textTheme;
     final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
     final menuStyle = textTheme.bodyMedium?.copyWith(height: 1.45);
+    final footerItems = <Widget>[
+      if (data.secondary != null) _buildSecondary(context, menuStyle, 3),
+      if (data.warning != null) _buildWarning(context, compact: false),
+      for (final fact in data.facts) _buildFact(context, fact, fontSize: 13),
+    ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(
@@ -356,7 +378,7 @@ class _SummaryContent extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           if (data.eyebrow != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 2),
@@ -385,35 +407,58 @@ class _SummaryContent extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
               ),
             ),
-          if (data.secondary != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: _buildSecondary(context, menuStyle, 3),
+          if (footerItems.isNotEmpty)
+            _buildFooterDivider(
+              context,
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (index, item) in footerItems.indexed)
+                    Padding(
+                      padding: EdgeInsets.only(top: index == 0 ? 0 : 4),
+                      child: item,
+                    ),
+                ],
+              ),
+              compact: false,
             ),
-          if (data.warning != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: _buildWarning(context, compact: false),
-            ),
-          if (data.facts.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Divider(height: 1, color: palette.cardOutline),
-            const SizedBox(height: 4),
-            for (final fact in data.facts)
-              _buildFact(context, fact, fontSize: 13),
-          ],
         ],
       ),
     );
   }
 
+  Widget _buildFooterDivider(
+    BuildContext context,
+    Widget child, {
+    required bool compact,
+  }) {
+    final palette =
+        Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(height: compact ? 4 : 10),
+        Divider(height: 1, color: palette.cardOutline),
+        SizedBox(height: compact ? 4 : 8),
+        child,
+      ],
+    );
+  }
+
   Widget _buildSecondary(BuildContext context, TextStyle? style, int maxLines) {
     final schedule = data.schedule;
-    if (schedule != null) {
-      return ClassScheduleText(schedule, style: style, maxLines: maxLines);
+    if (schedule != null && maxLines > 1) {
+      return ClassScheduleText(
+        schedule,
+        style: style,
+        nameStyle: const TextStyle(fontWeight: FontWeight.w600),
+        maxLines: maxLines,
+      );
     }
     return Text(
       data.secondary!,
@@ -517,9 +562,10 @@ class _SummaryContent extends StatelessWidget {
     BuildContext context,
     ({String label, String value}) fact, {
     required double fontSize,
+    double lineHeight = 1.75,
   }) {
     final style = Theme.of(context).textTheme.bodySmall
-        ?.copyWith(fontSize: fontSize, height: 1.75);
+        ?.copyWith(fontSize: fontSize, height: lineHeight);
     return Row(
       children: [
         Expanded(

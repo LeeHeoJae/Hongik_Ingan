@@ -30,6 +30,9 @@ class ClassScheduleText extends StatelessWidget {
       height: 1.0,
       color: theme.colorScheme.onSurface,
     );
+    final resolvedNameStyle = (style ?? theme.textTheme.bodyMedium)
+        ?.merge(nameStyle)
+        .copyWith(color: theme.colorScheme.onSurface);
     final meta = [?schedule.time, ?schedule.room].join(' · ');
     final singleLine = maxLines != null;
     final titleRow = Row(
@@ -51,7 +54,7 @@ class ClassScheduleText extends StatelessWidget {
             schedule.name,
             maxLines: singleLine ? 1 : null,
             overflow: singleLine ? TextOverflow.ellipsis : null,
-            style: nameStyle.copyWith(color: theme.colorScheme.onSurface),
+            style: resolvedNameStyle,
           ),
         ),
       ],
