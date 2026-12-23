@@ -11,7 +11,6 @@ import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_data_source.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_history_provider.dart';
-import 'package:hongik_ingan/features/attendance/debug/attendance_test_controls.dart';
 import 'package:hongik_ingan/features/attendance/debug/attendance_test_environment.dart';
 import 'package:hongik_ingan/features/attendance/presentation/attendance_code_form.dart';
 import 'package:hongik_ingan/features/attendance/presentation/attendance_result_dialog.dart';
@@ -103,40 +102,9 @@ void main() {
         expect(find.text('성공 결과 보기'), findsNothing);
         expect(find.text('실패 결과 보기'), findsNothing);
         expect(find.text('출결 화면 테스트'), findsNothing);
-        final testToggle = find.byKey(const ValueKey('attendance-test-toggle'));
-        expect(testToggle, findsNothing);
-        await _tap(tester, find.byKey(const ValueKey('debug-tools-toggle')));
-        expect(testToggle, findsOneWidget);
-        expect(find.byType(PopupMenuButton<Object>), findsNothing);
-        expect(
-          find.byType(DropdownButtonFormField<AttendanceTestScenario>),
-          findsNothing,
-        );
-        expect(
-          find.descendant(
-            of: find.byType(AttendanceSection),
-            matching: find.byType(AttendanceTestControls),
-          ),
-          findsNothing,
-        );
-        expect(tester.getSize(testToggle), const Size(44, 44));
         expect(find.byKey(const ValueKey('home-debug-tools')), findsOneWidget);
-        final idleButtonStyle = tester.widget<IconButton>(testToggle).style!;
-        final idleBackground = scenario.dark
-            ? darkThemeData.colorScheme.primaryContainer
-            : themeData.colorScheme.surfaceContainerHigh;
-        final idleForeground = scenario.dark
-            ? darkThemeData.colorScheme.onPrimaryContainer
-            : themeData.colorScheme.onSurfaceVariant;
-        expect(
-          idleButtonStyle.backgroundColor!.resolve(<WidgetState>{}),
-          idleBackground,
-        );
-        expect(
-          idleButtonStyle.foregroundColor!.resolve(<WidgetState>{}),
-          idleForeground,
-        );
-        await _tap(tester, testToggle);
+        expect(find.byType(ChoiceChip), findsNothing);
+        await _chooseScenario(tester, from: 'off', to: 'normal');
         final source = container.read(attendanceDataSourceOverrideProvider)!;
         final transport = source.transport as AttendanceTestTransport;
         if (!scenario.loggedIn) {
@@ -151,7 +119,6 @@ void main() {
           );
           expect(container.read(homeControllerProvider), same(session));
           expect(transport.lectureRequests, 0);
-          expect(find.byTooltip('로그인 후 테스트 수업 표시 예정 · 끄기'), findsOneWidget);
           final home = container.read(
             homeControllerProvider.notifier,
           ) as TestHomeController;
@@ -165,7 +132,13 @@ void main() {
           expect(container.read(homeControllerProvider).isLoading, isTrue);
           expect(find.byType(AttendanceSection), findsNothing);
           expect(transport.lectureRequests, 0);
-          expect(tester.widget<IconButton>(testToggle).onPressed, isNull);
+          await container
+              .read(attendanceTestControllerProvider.notifier)
+              .disable();
+          expect(
+            container.read(attendanceDataSourceOverrideProvider),
+            same(source),
+          );
           loginGate.complete();
           await tester.pumpAndSettle();
           session = container.read(homeControllerProvider);
@@ -201,23 +174,11 @@ void main() {
         }
 
         expectSameHome();
-        expect(navigation.pushes, 1);
+        // The home route and the debug tools sheet.
+        expect(navigation.pushes, 2);
         expect(
           container.read(attendanceProvider).currentLecture?.name,
           '모바일 앱 프로그래밍',
-        );
-        final activeButtonStyle = tester.widget<IconButton>(testToggle).style!;
-        expect(
-          activeButtonStyle.backgroundColor!.resolve(<WidgetState>{}),
-          scenario.dark
-              ? darkThemeData.colorScheme.primary
-              : themeData.colorScheme.primary,
-        );
-        expect(
-          activeButtonStyle.foregroundColor!.resolve(<WidgetState>{}),
-          scenario.dark
-              ? darkThemeData.colorScheme.onPrimary
-              : themeData.colorScheme.onPrimary,
         );
         expect(host.realTransport.lectureRequests, scenario.loggedIn ? 1 : 0);
         if (reviewOutput.isNotEmpty) {
@@ -266,9 +227,9 @@ void main() {
         await dismissAttendanceRecords(tester);
         await tester.pumpAndSettle();
         final routesBeforeDisable = navigation.pushes;
-        await _tap(tester, testToggle);
+        await _chooseScenario(tester, from: 'normal', to: 'off');
         expectSameHome();
-        expect(navigation.pushes, routesBeforeDisable);
+        expect(navigation.pushes, routesBeforeDisable + 1);
         expect(container.read(attendanceDataSourceOverrideProvider), isNull);
         expect(
           container.read(attendanceProvider).currentLecture?.name,
@@ -294,6 +255,24 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
+}
+
+/// Picks an attendance scenario in the debug tools sheet, then closes it.
+Future<void> _chooseScenario(
+  WidgetTester tester, {
+  required String from,
+  required String to,
+}) async {
+  Finder chip(String name) => find.byKey(ValueKey('debug-attendance-$name'));
+  bool selected(String name) => tester.widget<ChoiceChip>(chip(name)).selected;
+  await _tap(tester, find.byKey(const ValueKey('debug-tools-toggle')));
+  expect(selected(from), isTrue);
+  await _tap(tester, chip(to));
+  expect(selected(from), isFalse);
+  expect(selected(to), isTrue);
+  Navigator.of(tester.element(chip(to))).pop();
+  await tester.pumpAndSettle();
+  expect(chip(to), findsNothing);
 }
 
 class _NavigationObserver extends NavigatorObserver {
