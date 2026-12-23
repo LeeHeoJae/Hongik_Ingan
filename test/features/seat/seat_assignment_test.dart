@@ -383,7 +383,7 @@ class _FakeHomeController extends HomeController {
     return (state.userId!, 'pw');
   }
 
-  void signOutNow() {
+  void expireSession() {
     state = state.copyWith(isLoggedIn: false);
   }
 }
@@ -805,7 +805,7 @@ void main() {
     });
 
     testWidgets(
-      'waits for consent, shows remaining time, schedules/cancels reminder, and clears on logout',
+      'waits for consent, shows remaining time, schedules/cancels reminder, and keeps it on session expiry',
       (tester) async {
         final deviceStore = _InMemoryDeviceStore();
         final seatStore = _InMemorySeatAssignmentStore();
@@ -875,10 +875,10 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('15:18에 좌석 확인 후 알림'), findsOneWidget);
 
-        final cancelsBeforeLogout = scheduler.cancelCalls;
-        controller.signOutNow();
+        final cancelsBeforeExpiry = scheduler.cancelCalls;
+        controller.expireSession();
         await tester.pumpAndSettle();
-        expect(scheduler.cancelCalls, greaterThan(cancelsBeforeLogout));
+        expect(scheduler.cancelCalls, cancelsBeforeExpiry);
         expect(
           find.byKey(const ValueKey('my-seat-assignment-card')),
           findsNothing,

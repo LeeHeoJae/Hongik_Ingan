@@ -90,7 +90,10 @@ class SeatAssignmentNotifier extends Notifier<SeatAssignmentState> {
       if (!next.isLoggedIn || previousId != nextId) {
         _generation++;
         _lastAutoCheckAt = null;
-        unawaited(ref.read(seatReminderSchedulerProvider).cancel());
+        // Session expiry keeps the reminder; HomeController.logout cancels it.
+        if (previousId != nextId) {
+          unawaited(ref.read(seatReminderSchedulerProvider).cancel());
+        }
         state = const SeatAssignmentState();
       }
     });

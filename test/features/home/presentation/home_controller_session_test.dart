@@ -11,6 +11,8 @@ import 'package:hongik_ingan/core/network/school_transport_provider.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
 import 'package:hongik_ingan/features/home/domain/session_recovery_result.dart';
+import 'package:hongik_ingan/features/seat/application/seat_assignment_provider.dart';
+import 'package:hongik_ingan/features/seat/data/seat_reminder_scheduler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _ssoError = '''<script>
@@ -231,6 +233,26 @@ void main() {
     });
   }
 
+  test('only an explicit logout cancels the seat reminder', () async {
+    final scheduler = _RecordingReminderScheduler();
+    final container = ProviderContainer.test(
+      overrides: [
+        schoolTransportProvider.overrideWithValue(_RecoveryTransport()),
+        homeControllerProvider.overrideWith(_LoggedInHomeController.new),
+        attendanceProvider.overrideWith(_QuietAttendanceController.new),
+        seatReminderSchedulerProvider.overrideWithValue(scheduler),
+      ],
+    );
+    container.listen(seatAssignmentProvider, (_, _) {});
+    final controller = container.read(homeControllerProvider.notifier);
+    await controller.requestSessionLogin();
+    await container.pump();
+    expect(scheduler.cancelCalls, 0);
+
+    await controller.logout();
+    expect(scheduler.cancelCalls, 1);
+  });
+
   test('logout cancels SSO reauthentication on resume', () async {
     final transport = _RecoveryTransport(
       initialPage: _ssoError,
@@ -330,6 +352,15 @@ void main() {
     expect(result.loginStatus, LoginStatus.required);
     expect(result.autoLogin, isFalse);
   });
+}
+
+class _RecordingReminderScheduler extends SeatReminderScheduler {
+  var cancelCalls = 0;
+
+  @override
+  Future<void> cancel() async {
+    cancelCalls++;
+  }
 }
 
 class _LoggedInHomeController extends HomeController {

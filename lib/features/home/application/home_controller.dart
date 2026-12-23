@@ -14,6 +14,7 @@ import 'package:hongik_ingan/features/home/data/auth_service.dart';
 import 'package:hongik_ingan/features/home/domain/session_status.dart';
 import 'package:hongik_ingan/features/home/domain/login_result.dart';
 import 'package:hongik_ingan/features/home/domain/session_recovery_result.dart';
+import 'package:hongik_ingan/features/seat/application/seat_assignment_provider.dart';
 import 'package:hongik_ingan/features/student_card/application/student_card_provider.dart';
 import 'package:hongik_ingan/features/update/check_update.dart';
 import 'package:hongik_ingan/features/update/application/update_check_coordinator.dart';
@@ -835,6 +836,7 @@ class HomeController extends _$HomeController {
       statusMessage: '로그아웃했어요.',
       recoveryPhase: SessionRecoveryPhase.idle,
     );
+    unawaited(ref.read(seatReminderSchedulerProvider).cancel());
     final preferences = _persistCredentialSettings(
       rememberMe: state.rememberMe,
       autoLogin: false,
