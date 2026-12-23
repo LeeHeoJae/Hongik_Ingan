@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
@@ -8,8 +9,26 @@ import '../domain/class_period.dart';
 
 const _weekdayLabels = ['월', '화', '수', '목', '금', '토', '일'];
 const _periodMinutes = 50;
-const _hourRowHeight = 56.0;
-const _hourColumnWidth = 36.0;
+const _hourRowHeight = 76.0;
+const _hourColumnWidth = 26.0;
+
+const _lightCourseColors = [
+  Color(0xFFEAF2FF), // blue
+  Color(0xFFE3F3ED), // green
+  Color(0xFFFFF0DB), // orange
+  Color(0xFFF2EBFA), // purple
+  Color(0xFFFCE8EC), // rose
+  Color(0xFFE4F2F6), // teal
+];
+
+const _darkCourseColors = [
+  Color(0xFF233247),
+  Color(0xFF1F362E),
+  Color(0xFF3A2E20),
+  Color(0xFF312840),
+  Color(0xFF3B262B),
+  Color(0xFF1F3338),
+];
 
 Future<void> showTimetableSheet(
   BuildContext context,
@@ -38,7 +57,7 @@ Future<void> showTimetableSheet(
       builder: (modalContext) {
         final height = MediaQuery.sizeOf(modalContext).height;
         return FractionallySizedBox(
-          heightFactor: height < 600 ? 1 : 0.8,
+          heightFactor: height < 600 ? 1 : 0.85,
           child: SafeArea(top: false, child: view),
         );
       },
@@ -62,7 +81,7 @@ Future<void> showTimetableSheet(
   }
 }
 
-class _TimetableSheetView extends StatelessWidget {
+class _TimetableSheetView extends StatefulWidget {
   const _TimetableSheetView({
     required this.periods,
     required this.campusNow,
@@ -74,57 +93,126 @@ class _TimetableSheetView extends StatelessWidget {
   final bool sheetPresentation;
 
   @override
+  State<_TimetableSheetView> createState() => _TimetableSheetViewState();
+}
+
+class _TimetableSheetViewState extends State<_TimetableSheetView> {
+  String? _selectedDetail;
+  Timer? _hideTimer;
+
+  void _showDetail(String detail) {
+    _hideTimer?.cancel();
+    setState(() => _selectedDetail = detail);
+    _hideTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _selectedDetail = null);
+    });
+  }
+
+  @override
+  void dispose() {
+    _hideTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
-    final topInset =
-        sheetPresentation && MediaQuery.sizeOf(context).height >= 600
+    final isSheet = widget.sheetPresentation;
+    final topInset = isSheet && MediaQuery.sizeOf(context).height >= 600
         ? 4.0
         : 16.0;
-    final todayLabel = '${_weekdayLabels[campusNow.weekday - 1]}요일';
+    final todayLabel = '${_weekdayLabels[widget.campusNow.weekday - 1]}요일';
+    final horizontalPad = isSheet ? 16.0 : 24.0;
+    final selectedDetail = _selectedDetail;
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        sheetPresentation ? 16 : 24,
-        topInset,
-        sheetPresentation ? 16 : 24,
-        16,
-      ),
+      padding: EdgeInsets.only(top: topInset, bottom: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              const ExcludeSemantics(
-                child: AppDialogIcon(Icons.calendar_today_rounded),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  '시간표',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+            child: Row(
+              children: [
+                const ExcludeSemantics(
+                  child: AppDialogIcon(Icons.calendar_today_rounded),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    '시간표',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-              ),
-              Text(
-                '오늘 $todayLabel',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: palette.textSecondary,
-                  fontSize: 13,
+                Text(
+                  '오늘 $todayLabel',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: palette.textSecondary,
+                    fontSize: 13,
+                  ),
                 ),
-              ),
-              if (!sheetPresentation) ...[
-                const SizedBox(width: 4),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded, semanticLabel: '닫기'),
-                ),
+                if (!isSheet) ...[
+                  const SizedBox(width: 4),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded, semanticLabel: '닫기'),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
           const SizedBox(height: 12),
           Expanded(
-            child: _WeeklyTimetableGrid(periods: periods, campusNow: campusNow),
+            child: Stack(
+              children: [
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: isSheet ? 8 : 24),
+                  child: _WeeklyTimetableGrid(
+                    periods: widget.periods,
+                    campusNow: widget.campusNow,
+                    onSelectBlock: _showDetail,
+                  ),
+                ),
+                Positioned(
+                  left: horizontalPad,
+                  right: horizontalPad,
+                  bottom: 8,
+                  child: IgnorePointer(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 180),
+                      child: selectedDetail == null
+                          ? const SizedBox.shrink()
+                          : Center(
+                              key: ValueKey(selectedDetail),
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.inverseSurface,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 10,
+                                  ),
+                                  child: Text(
+                                    selectedDetail,
+                                    textAlign: TextAlign.center,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
+                                      color: theme.colorScheme.onInverseSurface,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -149,10 +237,15 @@ class _TimetableBlock {
 }
 
 class _WeeklyTimetableGrid extends StatelessWidget {
-  const _WeeklyTimetableGrid({required this.periods, required this.campusNow});
+  const _WeeklyTimetableGrid({
+    required this.periods,
+    required this.campusNow,
+    required this.onSelectBlock,
+  });
 
   final List<ClassPeriod> periods;
   final DateTime campusNow;
+  final ValueChanged<String> onSelectBlock;
 
   @override
   Widget build(BuildContext context) {
@@ -175,22 +268,32 @@ class _WeeklyTimetableGrid extends StatelessWidget {
       blocks.map((b) => b.weekday).reduce(math.max),
     );
     final weekdays = List<int>.generate(maxWeekday, (i) => i + 1);
+    final nowMinutes = campusNow.hour * 60 + campusNow.minute;
     final minHour = blocks.map((b) => b.startMinute ~/ 60).reduce(math.min);
-    final maxHour = blocks.map((b) => (b.endMinute - 1) ~/ 60).reduce(math.max);
+    final lastClassHour = blocks
+        .map((b) => (b.endMinute - 1) ~/ 60)
+        .reduce(math.max);
+    final maxHour =
+        nowMinutes >= (lastClassHour + 1) * 60 &&
+            nowMinutes <= (lastClassHour + 2) * 60
+        ? lastClassHour + 1
+        : lastClassHour;
     final hourCount = maxHour - minHour + 1;
     final gridHeight = hourCount * _hourRowHeight;
 
-    final nowMinutes = campusNow.hour * 60 + campusNow.minute;
+    final courseNames = blocks.map((b) => b.name).toSet().toList()..sort();
+    final isDark = theme.brightness == Brightness.dark;
+    final courseColors = isDark ? _darkCourseColors : _lightCourseColors;
     final currentBlock = _findCurrentBlock(
       blocks,
       campusNow.weekday,
       nowMinutes,
     );
-    final nextBlock = currentBlock == null
-        ? _findNextBlock(blocks, campusNow.weekday, nowMinutes)
-        : null;
 
     final borderColor = palette.cardOutline;
+    final todayColumnTint = theme.colorScheme.primary.withValues(
+      alpha: isDark ? 0.08 : 0.04,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -223,6 +326,7 @@ class _WeeklyTimetableGrid extends StatelessWidget {
         Divider(height: 1, color: borderColor),
         Expanded(
           child: SingleChildScrollView(
+            padding: const EdgeInsets.only(bottom: 16),
             child: SizedBox(
               height: gridHeight,
               child: Row(
@@ -258,6 +362,9 @@ class _WeeklyTimetableGrid extends StatelessWidget {
                     Expanded(
                       child: DecoratedBox(
                         decoration: BoxDecoration(
+                          color: weekday == campusNow.weekday
+                              ? todayColumnTint
+                              : null,
                           border: Border(
                             left: BorderSide(color: borderColor, width: 0.75),
                           ),
@@ -292,7 +399,11 @@ class _WeeklyTimetableGrid extends StatelessWidget {
                                 block,
                                 minHour: minHour,
                                 isCurrent: identical(block, currentBlock),
-                                isNext: identical(block, nextBlock),
+                                tintColor:
+                                    courseColors[courseNames.indexOf(
+                                          block.name,
+                                        ) %
+                                        courseColors.length],
                               ),
                             if (weekday == campusNow.weekday &&
                                 nowMinutes >= minHour * 60 &&
@@ -348,7 +459,7 @@ class _WeeklyTimetableGrid extends StatelessWidget {
     _TimetableBlock block, {
     required int minHour,
     required bool isCurrent,
-    required bool isNext,
+    required Color tintColor,
   }) {
     final theme = Theme.of(context);
     final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
@@ -357,66 +468,84 @@ class _WeeklyTimetableGrid extends StatelessWidget {
       24.0,
       ((block.endMinute - block.startMinute) / 60.0) * _hourRowHeight - 2,
     );
-    final bgColor = isCurrent
-        ? theme.colorScheme.primary
-        : palette.cardSurfaceMuted;
+    final bgColor = isCurrent ? theme.colorScheme.primary : tintColor;
     final fgColor = isCurrent
         ? theme.colorScheme.onPrimary
         : theme.colorScheme.onSurface;
     final subColor = isCurrent
         ? theme.colorScheme.onPrimary.withValues(alpha: 0.85)
         : palette.textSecondary;
+    final detailText = _formatBlockDetail(block);
 
     return Positioned(
       top: top + 1,
-      left: 2,
-      right: 2,
+      left: 1.5,
+      right: 1.5,
       height: height,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
+      child: Semantics(
+        button: true,
+        label: detailText,
+        child: Material(
           color: bgColor,
-          borderRadius: BorderRadius.circular(8),
-          border: isNext
-              ? Border.all(color: theme.colorScheme.primary, width: 1.5)
-              : null,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(5),
-          child: SingleChildScrollView(
-            physics: const NeverScrollableScrollPhysics(),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  block.name,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    fontSize: 12,
-                    fontWeight: isCurrent || isNext
-                        ? FontWeight.w700
-                        : FontWeight.w600,
-                    height: 1.2,
-                    color: fgColor,
-                  ),
-                ),
-                if (block.room != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    block.room!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontSize: 11,
-                      height: 1.15,
-                      color: subColor,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => onSelectBlock(detailText),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Flexible(
+                    child: Text(
+                      block.name,
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 4,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 11.5,
+                        fontWeight: isCurrent
+                            ? FontWeight.w700
+                            : FontWeight.w600,
+                        height: 1.2,
+                        letterSpacing: -0.2,
+                        color: fgColor,
+                      ),
                     ),
                   ),
+                  if (block.room != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      block.room!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 10.5,
+                        height: 1.15,
+                        color: subColor,
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
       ),
     );
   }
+
+  String _formatBlockDetail(_TimetableBlock block) {
+    final day = '${_weekdayLabels[block.weekday - 1]}요일';
+    final range =
+        '${_formatMinute(block.startMinute)}~${_formatMinute(block.endMinute)}';
+    final room = block.room;
+    return room == null
+        ? '${block.name} · $day $range'
+        : '${block.name} · $day $range · $room';
+  }
+
+  String _formatMinute(int totalMinutes) =>
+      '${totalMinutes ~/ 60}:${(totalMinutes % 60).toString().padLeft(2, '0')}';
 
   List<_TimetableBlock> _mergeBlocks(List<ClassPeriod> periods) {
     final sorted = [...periods]
@@ -461,24 +590,5 @@ class _WeeklyTimetableGrid extends StatelessWidget {
       }
     }
     return null;
-  }
-
-  _TimetableBlock? _findNextBlock(
-    List<_TimetableBlock> blocks,
-    int weekday,
-    int nowMinutes,
-  ) {
-    int daysAhead(_TimetableBlock b) => (b.weekday - weekday) % 7;
-    final ordered = [...blocks]
-      ..sort((a, b) {
-        final days = daysAhead(a) - daysAhead(b);
-        return days != 0 ? days : a.startMinute.compareTo(b.startMinute);
-      });
-    for (final block in ordered) {
-      if (daysAhead(block) > 0 || nowMinutes < block.startMinute) {
-        return block;
-      }
-    }
-    return ordered.firstOrNull;
   }
 }
