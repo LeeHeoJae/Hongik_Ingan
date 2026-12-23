@@ -30,7 +30,7 @@ class AttendanceStatusMessage extends StatelessWidget {
   /// Opens the weekly timetable when [schedule] is tapped.
   final VoidCallback? onScheduleTap;
 
-  /// Small control at the end of the title line.
+  /// Small control at the end of the title line, or below it with large text.
   final Widget? trailing;
   final bool isError;
   final bool isReady;
@@ -87,7 +87,10 @@ class AttendanceStatusMessage extends StatelessWidget {
       children: [
         if (trailing == null)
           _announce(detail, heading)
-        else
+        else if (MediaQuery.textScalerOf(context).scale(14) > 19) ...[
+          _announce(detail, heading),
+          Align(alignment: Alignment.centerLeft, child: trailing),
+        ] else
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
