@@ -5,6 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:hongik_ingan/core/presentation/app_motion.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_animated_switcher.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_content_fade.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
@@ -29,8 +32,107 @@ Future<void> _defaultSetBrightnessBoost(bool enabled) async {
   }
 }
 
+Future<bool?> showHeyoungLoginConsentDialog(
+  BuildContext context, {
+  String confirmLabel = '동의하고 보기',
+}) {
+  return showAppDialog<bool>(
+    context: context,
+    builder: (dialogContext) {
+      final theme = Theme.of(dialogContext);
+      final colorScheme = theme.colorScheme;
+      final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
+      return AppDialog(
+        title: Row(
+          children: [
+            const Expanded(child: Text('헤이영 비공식 로그인')),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: colorScheme.primary.withValues(alpha: 0.09),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                '별도 동의',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.primary,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const AppDialogInfoRow(
+              icon: Icons.shield_outlined,
+              title: '학생증 QR과 내 좌석 배정에 함께 써요',
+              description: '알림함 조회는 내 좌석 배정에서 따로 동의를 받아요.',
+            ),
+            const SizedBox(height: 14),
+            const AppDialogInfoRow(
+              icon: Icons.lock_outline_rounded,
+              title: '기기에서 바로 요청해요',
+              description: '학번과 비밀번호는 중계 서버 없이 헤이영 서버로 직접 보내요.',
+            ),
+            const SizedBox(height: 14),
+            const AppDialogInfoRow(
+              icon: Icons.info_outline_rounded,
+              title: '비공식 연동 기능이에요',
+              description: '예고 없이 중단되거나 공식 헤이영 앱 로그인이 풀릴 수 있어요.',
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: palette.cardSurfaceMuted,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              foregroundDecoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: palette.mutedCardOutline),
+              ),
+              child: Text(
+                '앱을 내리거나 창을 닫으면 표시된 QR을 바로 지워요.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: palette.textSecondary,
+                  height: 1.45,
+                ),
+              ),
+            ),
+          ],
+        ),
+        secondaryAction: OutlinedButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('닫기'),
+        ),
+        action: FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: Text(confirmLabel),
+        ),
+      );
+    },
+  );
+}
+
 Future<void> showStudentCardModal(BuildContext context, String userId) async {
   final container = ProviderScope.containerOf(context, listen: false);
+  final rememberMe = container.read(homeControllerProvider).rememberMe;
+  if (rememberMe) {
+    final deviceStore = container.read(studentCardDeviceStoreProvider);
+    final accepted = await deviceStore.hasAcceptedNotice(userId);
+    if (!context.mounted) return;
+    if (!accepted) {
+      final agreed = await showHeyoungLoginConsentDialog(context);
+      if (agreed != true || !context.mounted) return;
+      await deviceStore.acceptNotice(userId);
+      if (!context.mounted) return;
+    }
+  }
   final media = MediaQuery.of(context);
   final isSheet = media.size.width < 600;
   final content = UncontrolledProviderScope(
@@ -39,18 +141,7 @@ Future<void> showStudentCardModal(BuildContext context, String userId) async {
   );
 
   if (isSheet) {
-    await showModalBottomSheet<void>(
-      context: context,
-      sheetAnimationStyle: media.disableAnimations
-          ? AnimationStyle.noAnimation
-          : null,
-      isScrollControlled: true,
-      useSafeArea: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => SafeArea(top: false, child: content),
-    );
+    await showAppBottomSheet<void>(context: context, builder: (_) => content);
   } else {
     await showAppDialog<void>(
       context: context,
@@ -289,7 +380,7 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
       // The sheet's buttons stay clear of the edge, within a thumb's reach.
       padding: EdgeInsets.fromLTRB(
         16,
-        16,
+        widget.sheetPresentation ? 0 : 16,
         16,
         widget.sheetPresentation ? 40 : 16,
       ),
@@ -299,14 +390,35 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
         children: [
           _buildHeader(theme),
           const SizedBox(height: 12),
-          switch (_accepted) {
-            null => const SizedBox(
-              height: 220,
-              child: Center(child: CircularProgressIndicator()),
+          LayoutBuilder(
+            builder: (context, constraints) => AnimatedSize(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : AppMotion.contentDuration,
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: AppAnimatedSwitcher(
+                layoutBuilder: AppAnimatedSwitcher.layoutForCurrentChild(
+                  constraints.maxWidth,
+                ),
+                child: switch (_accepted) {
+                  null => const SizedBox(
+                    key: ValueKey('student-card-loading'),
+                    height: 220,
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                  false => KeyedSubtree(
+                    key: const ValueKey('student-card-notice'),
+                    child: _buildNoticeContent(theme),
+                  ),
+                  true => KeyedSubtree(
+                    key: const ValueKey('student-card-qr'),
+                    child: _buildQrContent(theme),
+                  ),
+                },
+              ),
             ),
-            false => _buildNoticeContent(theme),
-            true => _buildQrContent(theme),
-          },
+          ),
         ],
       ),
     );
@@ -321,31 +433,39 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
         const SizedBox(width: 12),
         Expanded(
           child: Text(
-            '학생증 QR',
+            showConsentBadge ? '헤이영 비공식 로그인' : '학생증 QR',
             style: theme.textTheme.titleLarge?.copyWith(
               fontSize: 18,
               fontWeight: FontWeight.w700,
             ),
           ),
         ),
-        if (showConsentBadge) ...[
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: colorScheme.primary.withValues(alpha: 0.09),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              '별도 동의',
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: colorScheme.primary,
-              ),
-            ),
-          ),
-        ],
+        AppAnimatedSwitcher(
+          child: !showConsentBadge
+              ? const SizedBox.shrink(key: ValueKey('no-consent-badge'))
+              : Padding(
+                  key: const ValueKey('consent-badge'),
+                  padding: const EdgeInsets.only(left: 8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colorScheme.primary.withValues(alpha: 0.09),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '별도 동의',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ),
+        ),
         if (!widget.sheetPresentation)
           IconButton(
             onPressed: () => Navigator.of(context).pop(),
@@ -363,9 +483,10 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const AppDialogInfoRow(
-          icon: Icons.qr_code_2_rounded,
-          title: 'QR 발급에만 사용해요',
-          description: '발급된 QR은 화면을 표시하는 동안에만 기기에 잠깐 유지해요.',
+          icon: Icons.shield_outlined,
+          title: '헤이영 비공식 로그인에 동의해요',
+          description:
+              '학생증 QR 발급과 내 좌석 배정에 함께 쓰며, 알림함 조회는 내 좌석 배정에서 따로 동의를 받아요.',
         ),
         const SizedBox(height: 14),
         const AppDialogInfoRow(
@@ -454,47 +575,55 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
                 border: Border.all(color: palette.cardOutline),
               ),
               clipBehavior: Clip.antiAlias,
-              child: qr != null
-                  ? StudentCardQrCode(data: qr.payload)
-                  : Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: _loading
-                            ? Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const CircularProgressIndicator(),
-                                  const SizedBox(height: 14),
-                                  Text(
-                                    '모바일 학생증을 준비하고 있어요.',
-                                    textAlign: TextAlign.center,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: palette.textSecondary,
-                                      height: 1.4,
+              child: AppContentFade(
+                changeKey: qr != null
+                    ? 'qr'
+                    : _loading
+                    ? 'loading'
+                    : 'error',
+                duration: AppMotion.contentDuration,
+                child: qr != null
+                    ? StudentCardQrCode(data: qr.payload)
+                    : Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: _loading
+                              ? Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const CircularProgressIndicator(),
+                                    const SizedBox(height: 14),
+                                    Text(
+                                      '모바일 학생증을 준비하고 있어요.',
+                                      textAlign: TextAlign.center,
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: palette.textSecondary,
+                                            height: 1.4,
+                                          ),
                                     ),
-                                  ),
-                                ],
-                              )
-                            : Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.error_outline_rounded,
-                                    size: 32,
-                                    color: palette.brandRed,
-                                  ),
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    failure?.message ?? '모바일 학생증을 가져오지 못했어요.',
-                                    textAlign: TextAlign.center,
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      height: 1.45,
+                                  ],
+                                )
+                              : Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.error_outline_rounded,
+                                      size: 32,
+                                      color: palette.brandRed,
                                     ),
-                                  ),
-                                ],
-                              ),
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      failure?.message ?? '모바일 학생증을 가져오지 못했어요.',
+                                      textAlign: TextAlign.center,
+                                      style: theme.textTheme.bodyMedium
+                                          ?.copyWith(height: 1.45),
+                                    ),
+                                  ],
+                                ),
+                        ),
                       ),
-                    ),
+              ),
             ),
             const SizedBox(height: 8),
             if (qr != null) ...[

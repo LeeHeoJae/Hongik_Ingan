@@ -13,6 +13,7 @@ import 'package:hongik_ingan/features/student_card/data/student_card_device_stor
 import 'package:hongik_ingan/features/student_card/domain/student_card_models.dart';
 import 'package:hongik_ingan/features/student_card/presentation/student_card_sheet.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _testChallenge =
     'AbCdEf0123456789!@#\$%^&*()-_=+[]'
@@ -332,6 +333,10 @@ void main() {
   });
 
   group('StudentCardModalView', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+    });
+
     Widget wrap({
       required Widget child,
       required _FakeHomeController controller,

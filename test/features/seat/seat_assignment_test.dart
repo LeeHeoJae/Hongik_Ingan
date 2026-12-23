@@ -832,6 +832,14 @@ void main() {
 
         await tester.tap(find.byKey(const ValueKey('my-seat-assignment-card')));
         await tester.pumpAndSettle();
+        expect(find.text('헤이영 비공식 로그인'), findsOneWidget);
+        expect(find.text('별도 동의'), findsOneWidget);
+        expect(find.text('동의하고 계속'), findsOneWidget);
+        expect(adapter.calls, isEmpty);
+
+        await tester.tap(find.text('동의하고 계속'));
+        await tester.pumpAndSettle();
+        expect(deviceStore.acceptedUsers, contains('B123456'));
         expect(find.text('동의하고 확인'), findsOneWidget);
         expect(find.text('별도 동의'), findsOneWidget);
         expect(find.text('최근 3일 알림 중 좌석 정보만 읽어요'), findsOneWidget);
@@ -841,7 +849,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(seatStore.acceptedUsers, contains('B123456'));
-        expect(deviceStore.acceptedUsers, isEmpty);
+        expect(deviceStore.acceptedUsers, contains('B123456'));
 
         expect(scheduler.permissionRequests, 1);
         expect(scheduler.scheduled.length, 1);
@@ -881,7 +889,8 @@ void main() {
     testWidgets(
       'detects early return from RoomStatus.aspx and cancels reminder',
       (tester) async {
-        final deviceStore = _InMemoryDeviceStore();
+        final deviceStore = _InMemoryDeviceStore()
+          ..acceptedUsers.add('B123456');
         final seatStore = _InMemorySeatAssignmentStore()
           ..acceptedUsers.add('B123456')
           ..reminders['B123456'] = true;
@@ -920,7 +929,8 @@ void main() {
     testWidgets(
       'marks returned manually, keeps dismissed on same seat, and shows new extended seat',
       (tester) async {
-        final deviceStore = _InMemoryDeviceStore();
+        final deviceStore = _InMemoryDeviceStore()
+          ..acceptedUsers.add('B123456');
         final seatStore = _InMemorySeatAssignmentStore()
           ..acceptedUsers.add('B123456');
         final scheduler = _FakeReminderScheduler();
@@ -973,7 +983,8 @@ void main() {
     testWidgets(
       'shows unassigned with recent record and preserves stale state on error',
       (tester) async {
-        final deviceStore = _InMemoryDeviceStore();
+        final deviceStore = _InMemoryDeviceStore()
+          ..acceptedUsers.add('B123456');
         final seatStore = _InMemorySeatAssignmentStore()
           ..acceptedUsers.add('B123456');
         final adapter = _FakeHeyoungAdapter();
@@ -1021,7 +1032,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      final deviceStore = _InMemoryDeviceStore();
+      final deviceStore = _InMemoryDeviceStore()..acceptedUsers.add('B123456');
       final seatStore = _InMemorySeatAssignmentStore()
         ..acceptedUsers.add('B123456');
       final adapter = _FakeHeyoungAdapter();
@@ -1066,7 +1077,8 @@ void main() {
     testWidgets(
       'allows enabling reminder switch while unassigned and schedules when a seat is later fetched',
       (tester) async {
-        final deviceStore = _InMemoryDeviceStore();
+        final deviceStore = _InMemoryDeviceStore()
+          ..acceptedUsers.add('B123456');
         final seatStore = _InMemorySeatAssignmentStore()
           ..acceptedUsers.add('B123456');
         final scheduler = _FakeReminderScheduler();
@@ -1180,7 +1192,11 @@ void main() {
         await tester.pumpWidget(
           wrap(
             controller: _FakeHomeController(
-              const HomeState(isLoggedIn: true, userId: 'B123456'),
+              const HomeState(
+                isLoggedIn: true,
+                userId: 'B123456',
+                rememberMe: true,
+              ),
             ),
             deviceStore: deviceStore,
             seatStore: seatStoreOn,

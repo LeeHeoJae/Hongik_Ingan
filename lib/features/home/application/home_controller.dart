@@ -793,6 +793,7 @@ class HomeController extends _$HomeController {
     if (!state.isLoggedIn || userId == null || userId.isEmpty) {
       return null;
     }
+    if (!state.rememberMe) return null;
     final normalizedId = userId.toUpperCase();
     final session = _sessionCredentials;
     if (session != null &&
@@ -800,7 +801,6 @@ class HomeController extends _$HomeController {
         session.$2.isNotEmpty) {
       return (session.$1.toUpperCase(), session.$2);
     }
-    if (!state.rememberMe) return null;
     (String?, String?) stored = (null, null);
     final loaded = await _credentialOperations.run(() async {
       if (!ref.mounted || !state.isLoggedIn || !state.rememberMe) return;

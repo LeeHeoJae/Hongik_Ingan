@@ -106,7 +106,12 @@ class SeatAssignmentNotifier extends Notifier<SeatAssignmentState> {
     if (state.isLoading) return;
     final homeState = ref.read(homeControllerProvider);
     final userId = homeState.userId;
-    if (!homeState.isLoggedIn || userId == null || userId.isEmpty) return;
+    if (!homeState.isLoggedIn ||
+        !homeState.rememberMe ||
+        userId == null ||
+        userId.isEmpty) {
+      return;
+    }
 
     final now = ref.read(campusClockProvider)();
     if (_lastAutoCheckAt != null &&
@@ -120,7 +125,11 @@ class SeatAssignmentNotifier extends Notifier<SeatAssignmentState> {
 
     final generation = _generation;
     final store = ref.read(seatAssignmentStoreProvider);
-    final accepted = await store.hasAcceptedNotice(userId);
+    final accepted =
+        await store.hasAcceptedNotice(userId) &&
+        await ref
+            .read(studentCardDeviceStoreProvider)
+            .hasAcceptedNotice(userId);
     if (!ref.mounted || generation != _generation || !accepted) return;
 
     final reminderEnabled = await store.isReminderEnabled(userId);

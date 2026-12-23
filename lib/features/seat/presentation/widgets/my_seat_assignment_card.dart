@@ -12,6 +12,8 @@ import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
 import 'package:hongik_ingan/features/student_card/data/heyoung_student_card_client.dart';
 
+import '../../../student_card/application/student_card_provider.dart';
+import '../../../student_card/presentation/student_card_sheet.dart';
 import '../../application/seat_assignment_provider.dart';
 import 'seat_assignment_debug_panel.dart';
 import 'seat_assignment_modal_body.dart';
@@ -90,9 +92,23 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
     String userId,
   ) async {
     final store = ref.read(seatAssignmentStoreProvider);
-    final accepted = await store.hasAcceptedNotice(userId);
+    final heyoungStore = ref.read(studentCardDeviceStoreProvider);
+    final heyoungAccepted = await heyoungStore.hasAcceptedNotice(userId);
     if (!context.mounted) return false;
-    if (accepted) return true;
+    if (!heyoungAccepted) {
+      final agreed = await showHeyoungLoginConsentDialog(
+        context,
+        confirmLabel: '동의하고 계속',
+      );
+      if (agreed != true || !context.mounted) return false;
+      await heyoungStore.acceptNotice(userId);
+      if (!context.mounted) return false;
+    }
+
+    final seatAccepted = await store.hasAcceptedNotice(userId);
+    if (!context.mounted) return false;
+    if (seatAccepted) return true;
+
     final agreed = await _showNoticeDialog(context);
     if (agreed != true || !context.mounted) return false;
     await store.acceptNotice(userId);
@@ -105,13 +121,14 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
     String userId,
   ) async {
     final store = ref.read(seatAssignmentStoreProvider);
-    final alreadyAccepted = await store.hasAcceptedNotice(userId);
+    final heyoungStore = ref.read(studentCardDeviceStoreProvider);
+    final alreadyAccepted =
+        await store.hasAcceptedNotice(userId) &&
+        await heyoungStore.hasAcceptedNotice(userId);
     if (!context.mounted) return;
     if (!alreadyAccepted) {
-      final agreed = await _showNoticeDialog(context);
-      if (agreed != true || !context.mounted) return;
-      await store.acceptNotice(userId);
-      if (!context.mounted) return;
+      final agreed = await _ensureNoticeAccepted(context, ref, userId);
+      if (!agreed || !context.mounted) return;
       await ref.read(seatAssignmentProvider.notifier).setReminderEnabled(true);
       if (!context.mounted) return;
     }
@@ -171,18 +188,6 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
                 icon: Icons.notifications_none_rounded,
                 title: '최근 3일 알림 중 좌석 정보만 읽어요',
                 description: '배정·반납 정보만 골라 확인하며, 다른 알림과 이름은 저장하거나 보내지 않아요.',
-              ),
-              const SizedBox(height: 14),
-              const AppDialogInfoRow(
-                icon: Icons.lock_outline_rounded,
-                title: '기기에서 바로 요청해요',
-                description: '학번과 비밀번호는 중계 서버 없이 헤이영 서버로 직접 보내요.',
-              ),
-              const SizedBox(height: 14),
-              const AppDialogInfoRow(
-                icon: Icons.info_outline_rounded,
-                title: '비공식 연동 기능이에요',
-                description: '예고 없이 중단되거나 공식 헤이영 앱 로그인이 풀릴 수 있어요.',
               ),
               const SizedBox(height: 14),
               Container(
@@ -291,19 +296,7 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
     );
 
     if (isSheet) {
-      await showModalBottomSheet<void>(
-        context: context,
-        sheetAnimationStyle: media.disableAnimations
-            ? AnimationStyle.noAnimation
-            : null,
-        isScrollControlled: true,
-        useSafeArea: true,
-        showDragHandle: true,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        builder: (_) => SafeArea(top: false, child: body),
-      );
+      await showAppBottomSheet<void>(context: context, builder: (_) => body);
       return;
     }
 
