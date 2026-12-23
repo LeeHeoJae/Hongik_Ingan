@@ -197,9 +197,6 @@ class _FakeReminderScheduler extends SeatReminderScheduler {
   bool get isSupported => true;
 
   @override
-  Future<bool> hasPermission() async => grantPermission;
-
-  @override
   Future<bool> requestPermission() async {
     permissionRequests++;
     return grantPermission;
@@ -864,6 +861,13 @@ void main() {
         expect(find.text('입실 11:48 · 퇴실 15:48'), findsOneWidget);
         expect(find.text('15:18에 좌석 확인 후 알림'), findsOneWidget);
         expect(find.text('내 좌석 · 147번'), findsOneWidget);
+
+        expect(
+          tester
+              .getSemantics(find.byKey(const ValueKey('seat-reminder-switch')))
+              .label,
+          startsWith('만료 30분 전 알림'),
+        );
 
         final cancelsBeforeOff = scheduler.cancelCalls;
         await tester.tap(find.byKey(const ValueKey('seat-reminder-switch')));

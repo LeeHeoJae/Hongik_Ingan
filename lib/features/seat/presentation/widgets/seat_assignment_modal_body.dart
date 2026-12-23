@@ -410,56 +410,59 @@ class SeatAssignmentModalBody extends ConsumerWidget {
     SeatAssignmentState state, {
     String? helperText,
   }) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 48),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '만료 30분 전 알림',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
+    // 스크린 리더가 스위치와 이름을 함께 읽게 한다.
+    return MergeSemantics(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '만료 30분 전 알림',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-                AppNoticeTransition(
-                  child: helperText == null || helperText.isEmpty
-                      ? null
-                      : Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text(
-                            helperText,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: palette.textSecondary,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                              height: 1.4,
+                  AppNoticeTransition(
+                    child: helperText == null || helperText.isEmpty
+                        ? null
+                        : Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              helperText,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: palette.textSecondary,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                                height: 1.4,
+                              ),
                             ),
                           ),
-                        ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Switch(
-            key: const ValueKey('seat-reminder-switch'),
-            value: state.reminderEnabled,
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            onChanged: state.isLoading
-                ? null
-                : (enabled) => unawaited(
-                    ref
-                        .read(seatAssignmentProvider.notifier)
-                        .setReminderEnabled(enabled),
                   ),
-          ),
-        ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Switch(
+              key: const ValueKey('seat-reminder-switch'),
+              value: state.reminderEnabled,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              onChanged: state.isLoading
+                  ? null
+                  : (enabled) => unawaited(
+                      ref
+                          .read(seatAssignmentProvider.notifier)
+                          .setReminderEnabled(enabled),
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
