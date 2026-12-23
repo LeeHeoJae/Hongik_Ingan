@@ -545,8 +545,8 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
       builder: (context, constraints) {
         final maxSide = constraints.maxWidth.isFinite
             ? constraints.maxWidth
-            : 272.0;
-        final qrSize = math.min(272.0, math.max(160.0, maxSide));
+            : 320.0;
+        final qrSize = math.min(320.0, math.max(160.0, maxSide));
 
         return Column(
           mainAxisSize: MainAxisSize.min,

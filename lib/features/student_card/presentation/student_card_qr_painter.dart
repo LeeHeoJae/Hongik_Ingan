@@ -15,7 +15,10 @@ class StudentCardQrCode extends StatelessWidget {
       image: true,
       child: RepaintBoundary(
         child: CustomPaint(
-          painter: _QrMatrixPainter(data),
+          painter: _QrMatrixPainter(
+            data,
+            MediaQuery.devicePixelRatioOf(context),
+          ),
           child: const SizedBox.expand(),
         ),
       ),
@@ -24,7 +27,7 @@ class StudentCardQrCode extends StatelessWidget {
 }
 
 class _QrMatrixPainter extends CustomPainter {
-  _QrMatrixPainter(String data)
+  _QrMatrixPainter(String data, this._devicePixelRatio)
     : _data = data,
       _qrImage = QrImage(
         QrCode(
@@ -36,6 +39,7 @@ class _QrMatrixPainter extends CustomPainter {
   static const _quietZoneModules = 4;
 
   final String _data;
+  final double _devicePixelRatio;
   final QrImage _qrImage;
 
   @override
@@ -47,28 +51,40 @@ class _QrMatrixPainter extends CustomPainter {
 
     canvas.drawRect(bounds, Paint()..color = Colors.white);
 
+    // Every module spans the same whole number of physical pixels. Rounding each
+    // edge separately would thicken dark modules and squeeze light ones, which
+    // weak scanners misread. Leftover pixels widen the quiet zone.
     final count = _qrImage.moduleCount;
     final totalModules = count + _quietZoneModules * 2;
-    final moduleSize = side / totalModules;
-    final originX = offsetX + _quietZoneModules * moduleSize;
-    final originY = offsetY + _quietZoneModules * moduleSize;
+    final moduleSize =
+        (side * _devicePixelRatio / totalModules).floor() / _devicePixelRatio;
+    // The 1/16 pixel keeps edges off pixel centers, where rounding could go
+    // either way and make modules differ by a pixel.
+    final margin =
+        (((side - count * moduleSize) * _devicePixelRatio / 2).floor() +
+            1 / 16) /
+        _devicePixelRatio;
+    final originX = offsetX + margin;
+    final originY = offsetY + margin;
     final darkPaint = Paint()
       ..color = Colors.black
       ..isAntiAlias = false;
 
     for (var row = 0; row < count; row++) {
-      final top = (originY + row * moduleSize).floorToDouble();
-      final bottom = (originY + (row + 1) * moduleSize).ceilToDouble();
+      final top = originY + row * moduleSize;
       for (var col = 0; col < count; col++) {
         if (!_qrImage.isDark(row, col)) continue;
-        final left = (originX + col * moduleSize).floorToDouble();
-        final right = (originX + (col + 1) * moduleSize).ceilToDouble();
-        canvas.drawRect(Rect.fromLTRB(left, top, right, bottom), darkPaint);
+        final left = originX + col * moduleSize;
+        canvas.drawRect(
+          Rect.fromLTWH(left, top, moduleSize, moduleSize),
+          darkPaint,
+        );
       }
     }
   }
 
   @override
   bool shouldRepaint(_QrMatrixPainter oldDelegate) =>
-      oldDelegate._data != _data;
+      oldDelegate._data != _data ||
+      oldDelegate._devicePixelRatio != _devicePixelRatio;
 }
