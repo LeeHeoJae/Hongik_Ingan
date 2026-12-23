@@ -244,6 +244,41 @@ void main() {
       ]);
     });
 
+    test('QR과 알림 조회가 겹치면 한 번만 로그인하고 차례로 처리한다', () async {
+      final adapter = _FakeHeyoungAdapter()..loginBusinessCode = '999';
+      final client = _buildClient(adapter, _InMemoryDeviceStore());
+      Future<Object> messages() => client.fetchPushMessages(
+        studentId: 'B123456',
+        password: 'pw',
+        startDate: '20261221',
+        endDate: '20261223',
+      );
+
+      // 앞선 요청이 실패해도 다음 요청은 이어서 처리한다.
+      final failed = expectLater(
+        messages(),
+        throwsA(isA<StudentCardFailure>()),
+      );
+      final next = failed.then((_) {
+        adapter
+          ..loginBusinessCode = '000'
+          ..calls.clear();
+        return Future.wait([
+          client.issueQr(studentId: 'B123456', password: 'pw'),
+          messages(),
+        ]);
+      });
+      await next;
+      expect(adapter.calls, [
+        'HCO0201S01',
+        'HCO0112S02',
+        'HCO0204S01',
+        'CMM0101S05',
+        'HCO0501S03',
+        'HMS0102S01',
+      ]);
+    });
+
     test('accepts business code 002 when account id matches', () async {
       final adapter = _FakeHeyoungAdapter()..loginBusinessCode = '002';
       final store = _InMemoryDeviceStore();

@@ -64,6 +64,7 @@ class HeyoungStudentCardClient {
 
   String? _authenticatedUserId;
   Duration _qrLifetime = _defaultQrLifetime;
+  Future<void> _requests = Future.value();
 
   Future<void> resetSession() async {
     _authenticatedUserId = null;
@@ -71,7 +72,27 @@ class HeyoungStudentCardClient {
     await _cookieJar.deleteAll();
   }
 
+  /// 학생증과 내 좌석이 로그인 쿠키를 함께 쓰므로 요청을 하나씩 처리한다.
   Future<T> _runWithAuth<T>({
+    required String studentId,
+    required String password,
+    required Future<T> Function() action,
+  }) {
+    final request = _requests.then(
+      (_) => _authenticateAndRun(
+        studentId: studentId,
+        password: password,
+        action: action,
+      ),
+    );
+    _requests = request.then<void>(
+      (_) {},
+      onError: (Object error, StackTrace stack) {},
+    );
+    return request;
+  }
+
+  Future<T> _authenticateAndRun<T>({
     required String studentId,
     required String password,
     required Future<T> Function() action,
