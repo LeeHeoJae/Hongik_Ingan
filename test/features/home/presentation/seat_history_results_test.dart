@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
 import 'package:hongik_ingan/features/seat/domain/seat.dart';
 import 'package:hongik_ingan/features/seat/presentation/widgets/seat_history_results.dart';
+import 'package:hongik_ingan/features/seat/presentation/widgets/seat_status_cards.dart';
 
 void main() {
   testWidgets('shows forecast and opens observed history', (tester) async {
@@ -300,5 +303,54 @@ void main() {
     await gesture.moveTo(Offset.zero);
     await tester.pump();
     expect(find.text('14:00'), findsNothing);
+  });
+
+  testWidgets('reserves footer space with loading wave until history arrives', (
+    tester,
+  ) async {
+    final now = DateTime.now().toUtc();
+    final completer = Completer<Map<String, dynamic>>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SeatHistoryResults(
+            location: SeatLocation.tBuilding,
+            rooms: const [
+              Seat(
+                name: '3층 제1열람실',
+                totalSeats: 168,
+                usedSeats: 10,
+                availableSeats: 158,
+                usageRate: 6,
+              ),
+            ],
+            updatedAt: now,
+            roomWidth: 300,
+            fetchHistory: (_) => completer.future,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('seat-note-wave')), findsOneWidget);
+    final loadingSize = tester.getSize(find.byType(SeatCard));
+
+    completer.complete({
+      '3층 제1열람실': {
+        'observedAt': now
+            .subtract(const Duration(minutes: 5))
+            .toIso8601String(),
+        'usual': 'quiet',
+        'forecast': null,
+        'today': const [],
+        'average': const [],
+      },
+    });
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('seat-note-wave')), findsNothing);
+    expect(find.text('평소보다 여유'), findsOneWidget);
+    expect(tester.getSize(find.byType(SeatCard)), loadingSize);
   });
 }

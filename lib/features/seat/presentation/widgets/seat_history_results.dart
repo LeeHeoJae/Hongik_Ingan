@@ -199,6 +199,7 @@ class _SeatHistoryResultsState extends State<SeatHistoryResults> {
         : data['forecast'] as Map?;
     return SeatCard(
       seat: room,
+      noteLoading: _history == null && !_failed,
       alert:
           forecast != null &&
           (forecast['full'] as bool || forecast['fullAt'] != null),

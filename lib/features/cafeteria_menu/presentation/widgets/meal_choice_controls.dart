@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
+import 'package:hongik_ingan/core/presentation/widgets/loading_wave.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/application/cafeteria_menu_controller.dart';
@@ -365,93 +366,27 @@ class _VoteSelectionIconState extends State<_VoteSelectionIcon>
   );
 }
 
-class _LoadingVoteCount extends StatefulWidget {
+class _LoadingVoteCount extends StatelessWidget {
   const _LoadingVoteCount({super.key, required this.color});
 
   final Color color;
 
   @override
-  State<_LoadingVoteCount> createState() => _LoadingVoteCountState();
-}
-
-class _LoadingVoteCountState extends State<_LoadingVoteCount>
-    with SingleTickerProviderStateMixin {
-  late final _animation = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1200),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _animation.stop();
-      _animation.value = 0;
-    } else if (!_animation.isAnimating) {
-      _animation.repeat();
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.bodyMedium
-        ?.copyWith(color: widget.color);
+        ?.copyWith(color: color);
     final size = MediaQuery.textScalerOf(context).scale(style?.fontSize ?? 14);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         RepaintBoundary(
           key: const ValueKey('meal-vote-wave'),
-          child: CustomPaint(
-            size: Size(size, size),
-            painter: _VoteWavePainter(color: widget.color, phase: _animation),
-          ),
+          child: LoadingWave(color: color, width: size, height: size),
         ),
         Text('표', style: style),
       ],
     );
   }
-
-  @override
-  void dispose() {
-    _animation.dispose();
-    super.dispose();
-  }
-}
-
-class _VoteWavePainter extends CustomPainter {
-  _VoteWavePainter({required this.color, required this.phase})
-    : super(repaint: phase);
-
-  final Color color;
-  final Animation<double> phase;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path();
-    for (var i = 0; i <= 32; i++) {
-      final x = size.width * i / 32;
-      final y =
-          size.height *
-          (0.5 + 0.12 * math.sin(2 * math.pi * (i / 32 - phase.value)));
-      if (i == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
-      }
-    }
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = size.height * 0.09,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _VoteWavePainter oldDelegate) =>
-      oldDelegate.color != color || oldDelegate.phase != phase;
 }
 
 /// Shared layout keeps voting and read-only menus at the same breakpoints.
