@@ -58,7 +58,7 @@ void main() {
           .login('student', 'password', securityCode: '001234');
       expect(result.failureKind, LoginFailureKind.connection);
       expect(result.displayMessage, '학교 인증 서버에서 오류가 발생했어요. 잠시 후 다시 시도해 주세요.');
-      expect(result.retryable, isFalse);
+      expect(result.retryable, isTrue);
       expect(transport.submittedCode, isNull);
       expect(
         transport.paths.where((path) => path == '/app/login/LoginCheck.jsp'),

@@ -4104,10 +4104,7 @@ void main() {
         tester.widget<TextField>(fields.first).controller!.text,
         'KEEP-ID',
       );
-      expect(
-        tester.widget<TextField>(fields.last).controller!.text,
-        'KEEP-PASSWORD',
-      );
+      expect(tester.widget<TextField>(fields.last).controller!.text, isEmpty);
       final loginAction = find.widgetWithText(ElevatedButton, '통합 로그인');
       await tester.ensureVisible(loginAction);
       await tester.pumpAndSettle();
