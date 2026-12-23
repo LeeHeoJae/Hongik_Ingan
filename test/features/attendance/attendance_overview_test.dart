@@ -365,6 +365,40 @@ void main() {
   });
 
   test(
+    'failed detail refresh keeps loaded details and marks them stale',
+    () async {
+      final service = _QueuedService();
+      final container = _container(service);
+      container.listen(attendanceOverviewProvider, (_, _) {});
+      final controller = container.read(attendanceOverviewProvider.notifier);
+      AttendanceOverviewState state() =>
+          container.read(attendanceOverviewProvider);
+      final id = testCourse.key.id;
+      await controller.loadCourses();
+      for (final course in [testCourse, secondCourse, thirdCourse]) {
+        await Future<void>.delayed(Duration.zero);
+        service.complete(course, published: true);
+      }
+      await Future<void>.delayed(Duration.zero);
+
+      final failed = controller.loadDetail(testCourse, refresh: true);
+      await Future<void>.delayed(Duration.zero);
+      service.completeError(testCourse);
+      await failed;
+      expect(state().details[id]!.requireValue.isPublished, isTrue);
+      expect(state().staleDetails, {id});
+      expect(state().refreshingDetails, isEmpty);
+
+      final retried = controller.loadDetail(testCourse, refresh: true);
+      await Future<void>.delayed(Duration.zero);
+      service.complete(testCourse, published: false);
+      await retried;
+      expect(state().details[id]!.requireValue.isPublished, isFalse);
+      expect(state().staleDetails, isEmpty);
+    },
+  );
+
+  test(
     'automatic detail reads are sequential and prioritize selection',
     () async {
       final service = _QueuedService();

@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_segmented_selector.dart';
+import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
 import 'package:hongik_ingan/core/presentation/widgets/content_loading_skeleton.dart';
 import 'package:hongik_ingan/core/navigation/modal_navigation.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
@@ -517,6 +518,31 @@ void main() {
     expect(service.courseReads, 2);
     expect(find.textContaining('출결표 공개'), findsOneWidget);
     expect(find.textContaining('출결표 비공개'), findsOneWidget);
+  });
+
+  testWidgets('failed detail refresh keeps the table and offers a retry', (
+    tester,
+  ) async {
+    final service = _Service();
+    await tester.pumpWidget(_subject(service));
+    await tester.tap(find.byKey(const ValueKey('attendance-history-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(ValueKey('attendance-course-${testCourse.key.id}')),
+    );
+    await tester.pumpAndSettle();
+
+    service.failId = testCourse.key.id;
+    await tester.tap(find.bySemanticsLabel('학교 출결 새로고침'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SchoolAttendanceTable), findsOneWidget);
+    expect(find.byType(CompactWarningIcon), findsOneWidget);
+
+    service.failId = null;
+    await tester.tap(find.byType(CompactWarningIcon));
+    await tester.pumpAndSettle();
+    expect(find.byType(SchoolAttendanceTable), findsOneWidget);
+    expect(find.byType(CompactWarningIcon), findsNothing);
   });
 
   testWidgets('loaded requests stay visible through refresh and tab changes', (

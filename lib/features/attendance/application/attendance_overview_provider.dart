@@ -26,12 +26,16 @@ class AttendanceOverviewState {
     this.details = const {},
     this.refreshingCourses = false,
     this.refreshingDetails = const {},
+    this.staleDetails = const {},
     this.courseRefreshFailed = false,
   });
   final AsyncValue<List<AttendanceCourse>> courses;
   final Map<String, AsyncValue<SchoolAttendanceDetail>> details;
   final bool refreshingCourses;
   final Set<String> refreshingDetails;
+
+  /// Courses whose last refresh failed while earlier details stay visible.
+  final Set<String> staleDetails;
   final bool courseRefreshFailed;
 
   AttendanceOverviewState copyWith({
@@ -39,12 +43,14 @@ class AttendanceOverviewState {
     Map<String, AsyncValue<SchoolAttendanceDetail>>? details,
     bool? refreshingCourses,
     Set<String>? refreshingDetails,
+    Set<String>? staleDetails,
     bool? courseRefreshFailed,
   }) => AttendanceOverviewState(
     courses: courses ?? this.courses,
     details: details ?? this.details,
     refreshingCourses: refreshingCourses ?? this.refreshingCourses,
     refreshingDetails: refreshingDetails ?? this.refreshingDetails,
+    staleDetails: staleDetails ?? this.staleDetails,
     courseRefreshFailed: courseRefreshFailed ?? this.courseRefreshFailed,
   );
 }
@@ -244,27 +250,31 @@ class AttendanceOverviewController extends Notifier<AttendanceOverviewState> {
       ),
     );
     if (!_isCurrent(generation) || request.revision != _detailRevision) return;
-    state = state.copyWith(
-      details: {...state.details, course.key.id: result},
-      refreshingDetails: {...state.refreshingDetails}..remove(course.key.id),
-    );
+    _applyDetail(course.key.id, result);
     final error = result.asError;
     final cause = error?.error;
     if (cause is AttendanceOverviewException &&
         (cause.sessionExpired || cause.integrationError)) {
       final pending = List<_DetailRequest>.of(_detailQueue);
       _detailQueue.clear();
-      final details = {...state.details};
-      final refreshing = {...state.refreshingDetails};
       for (final queued in pending) {
         final id = queued.course.key.id;
-        details[id] = AsyncError(cause, error!.stackTrace);
-        refreshing.remove(id);
+        _applyDetail(id, AsyncError(cause, error!.stackTrace));
         if (identical(_detailRequests[id], queued)) _detailRequests.remove(id);
         queued.completer.complete();
       }
-      state = state.copyWith(details: details, refreshingDetails: refreshing);
     }
+  }
+
+  void _applyDetail(String id, AsyncValue<SchoolAttendanceDetail> result) {
+    final keepPrevious = result.hasError && state.details[id]?.hasValue == true;
+    state = state.copyWith(
+      details: keepPrevious ? state.details : {...state.details, id: result},
+      refreshingDetails: {...state.refreshingDetails}..remove(id),
+      staleDetails: keepPrevious
+          ? {...state.staleDetails, id}
+          : ({...state.staleDetails}..remove(id)),
+    );
   }
 }
 

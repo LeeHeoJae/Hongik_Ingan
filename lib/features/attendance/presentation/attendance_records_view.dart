@@ -6,6 +6,7 @@ import 'package:hongik_ingan/core/presentation/widgets/app_content_fade.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_segmented_selector.dart';
 import 'package:hongik_ingan/core/presentation/widgets/content_loading_skeleton.dart';
+import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
 import 'package:hongik_ingan/core/presentation/widgets/content_state_message.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
@@ -323,6 +324,18 @@ class _SchoolAttendanceView extends ConsumerWidget {
                         ?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
+                if (overview.staleDetails.contains(course.key.id))
+                  CompactWarningIcon(
+                    message: '새 출결표를 불러오지 못해 이전 정보를 보여드려요. 눌러서 다시 시도해요.',
+                    semanticLabel: '새 출결표를 불러오지 못해 이전 정보를 보여드려요. 다시 시도',
+                    onRetry:
+                        busy ||
+                            overview.refreshingDetails.contains(course.key.id)
+                        ? null
+                        : () => unawaited(
+                            controller.loadDetail(course, refresh: true),
+                          ),
+                  ),
               ],
             ),
           Expanded(
@@ -358,7 +371,9 @@ class _SchoolAttendanceView extends ConsumerWidget {
                                   )
                               ? '출결표 확인 중'
                               : detail != null
-                              ? detail.isPublished
+                              ? overview.staleDetails.contains(item.key.id)
+                                    ? '갱신 실패 · 이전 정보'
+                                    : detail.isPublished
                                     ? '출결표 공개'
                                     : '출결표 비공개'
                               : detailState?.hasError == true ||
