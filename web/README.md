@@ -1,6 +1,7 @@
 # Web content hashing and cache updates
 
 The Vercel build uses Flutter 3.50's `--wasm --web-content-hash` output.
+Its SDK version is pinned by `FLUTTER_VERSION` in `scripts/vercel-build.sh`.
 Run `node scripts/optimize-web-build.js` after a local web build as well.
 The Flutter SDK path must be resolved from the project's local configuration.
 
