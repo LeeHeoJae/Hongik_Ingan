@@ -135,8 +135,9 @@ class _SummaryContent extends StatelessWidget {
               (hasWarning ? scaler.scale(12) * 1.35 : 0))
           .ceilToDouble();
     }
-    // Two menus of two lines, or a seat count above its two rooms.
-    final menus = scaler.scale(13) * 1.4 * (width >= _roomRowsWidth ? 4 : 2.2);
+    // Two menus of two lines, or a seat count above its two rooms. Narrow cards
+    // fit one line and a one-line footer below the eyebrow.
+    final menus = scaler.scale(13) * 1.4 * (width >= _roomRowsWidth ? 4 : 2.35);
     return (22 + title + 2 + scaler.scale(12) * 1.35 + 2 + menus)
         .ceilToDouble();
   }
@@ -246,15 +247,21 @@ class _SummaryContent extends StatelessWidget {
             ),
           )
         : null;
+    final scaler = MediaQuery.textScalerOf(context);
+    // Use only the whole lines that fit under the eyebrow.
+    int linesIn(double height, double lineHeight, int most) {
+      final room = height - (showEyebrow ? scaler.scale(12) * 1.35 + 2 : 0);
+      return (room / lineHeight + 0.05).floor().clamp(1, most);
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final spacious = constraints.maxWidth >= _roomRowsWidth - 22;
-        final Widget hero;
+        final Widget Function(double height) hero;
         Widget? footer;
 
         if (data.availableSeats != null) {
-          hero = Column(
+          hero = (_) => Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [?eyebrow, _buildSeatCount(context, 24)],
@@ -277,25 +284,37 @@ class _SummaryContent extends StatelessWidget {
           final maxLinesPerItem = visibleLines.length > 1
               ? 2
               : (data.warning != null || data.secondary != null ? 2 : 4);
-          hero = Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ?eyebrow,
-              for (final (index, line) in visibleLines.indexed)
-                Padding(
-                  padding: EdgeInsets.only(top: index == 0 ? 0 : 2),
-                  child: _buildMenuLine(
-                    context,
-                    line,
-                    index: index,
-                    width: constraints.maxWidth,
-                    maxLines: maxLinesPerItem,
-                    style: style,
+          final count = visibleLines.length;
+          hero = (height) {
+            final total = linesIn(
+              height - (count - 1) * 2,
+              scaler.scale(13) * 1.4,
+              maxLinesPerItem * count,
+            );
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ?eyebrow,
+                for (final (index, line) in visibleLines.indexed)
+                  Padding(
+                    padding: EdgeInsets.only(top: index == 0 ? 0 : 2),
+                    child: _buildMenuLine(
+                      context,
+                      line,
+                      index: index,
+                      width: constraints.maxWidth,
+                      // An odd line goes to the first menu.
+                      maxLines: math.max(
+                        1,
+                        (total + count - 1 - index) ~/ count,
+                      ),
+                      style: style,
+                    ),
                   ),
-                ),
-            ],
-          );
+              ],
+            );
+          };
           if (data.warning != null) {
             footer = _buildWarning(context, compact: true);
           } else if (data.secondary != null) {
@@ -303,14 +322,18 @@ class _SummaryContent extends StatelessWidget {
           }
         } else {
           final hasFooter = data.warning != null || data.secondary != null;
-          hero = Column(
+          hero = (height) => Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ?eyebrow,
               Text(
                 data.status,
-                maxLines: !spacious && hasFooter ? 1 : 2,
+                maxLines: linesIn(
+                  height,
+                  scaler.scale(14) * 1.35,
+                  !spacious && hasFooter ? 1 : 2,
+                ),
                 overflow: TextOverflow.ellipsis,
                 style: style?.copyWith(
                   fontSize: 14,
@@ -331,7 +354,12 @@ class _SummaryContent extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: Align(alignment: Alignment.centerLeft, child: hero),
+              child: LayoutBuilder(
+                builder: (context, constraints) => Align(
+                  alignment: Alignment.centerLeft,
+                  child: hero(constraints.maxHeight),
+                ),
+              ),
             ),
             if (footer != null)
               _buildFooterDivider(context, footer, compact: true),
