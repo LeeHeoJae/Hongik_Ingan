@@ -18,6 +18,7 @@ import 'package:hongik_ingan/features/seat/data/seat_occupancy_checker.dart';
 import 'package:hongik_ingan/features/seat/data/seat_reminder_scheduler.dart';
 import 'package:hongik_ingan/features/seat/domain/seat_assignment.dart';
 import 'package:hongik_ingan/features/seat/presentation/widgets/my_seat_assignment_card.dart';
+import 'package:hongik_ingan/features/seat/presentation/widgets/seat_assignment_modal_body.dart';
 import 'package:hongik_ingan/features/student_card/application/student_card_provider.dart';
 import 'package:hongik_ingan/features/student_card/data/heyoung_student_card_client.dart';
 import 'package:hongik_ingan/features/student_card/data/student_card_device_store.dart';
@@ -1027,6 +1028,35 @@ void main() {
         );
       },
     );
+
+    testWidgets('배정 정보가 없어도 제목과 닫기 버튼을 보여준다', (tester) async {
+      for (final state in const [
+        SeatAssignmentState(isLoading: true),
+        SeatAssignmentState(errorMessage: '연결하지 못했어요.'),
+        SeatAssignmentState(),
+      ]) {
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              theme: themeData,
+              home: Scaffold(
+                body: SeatAssignmentModalBody(
+                  authBusy: false,
+                  state: state,
+                  onCheck: () {},
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(find.text('내 좌석 배정 정보'), findsOneWidget);
+        expect(find.byTooltip('닫기'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('refresh-my-seat-button')),
+          findsNothing,
+        );
+      }
+    });
 
     testWidgets('renders without overflow at 320px width and 200% text scale', (
       tester,

@@ -38,8 +38,101 @@ class SeatAssignmentModalBody extends ConsumerWidget {
     final assignment = state.assignment;
     final checkCallback = authBusy || state.isLoading ? null : onCheck;
 
+    final seatIcon = Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Icon(Icons.event_seat_rounded, size: 20, color: palette.seatIcon),
+    );
+
+    final header = Row(
+      children: [
+        seatIcon,
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      assignment?.isAssigned == true ? '내 배정 좌석' : '내 좌석 배정 정보',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (state.isStale) ...[
+                    const SizedBox(width: 2),
+                    CompactWarningIcon(
+                      message: '새 정보를 불러오지 못해 이전 배정을 보여드려요. 눌러서 다시 시도해요.',
+                      semanticLabel: '새 정보를 불러오지 못해 이전 배정을 보여드려요. 다시 시도',
+                      onRetry: checkCallback,
+                    ),
+                  ],
+                ],
+              ),
+              if (assignment != null)
+                Text(
+                  _formatTime(assignment.fetchedAt),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: palette.textSecondary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (assignment != null)
+              SizedBox(
+                width: 44,
+                height: 44,
+                child: state.isLoading
+                    ? const Center(
+                        child: SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    : IconButton(
+                        key: const ValueKey('refresh-my-seat-button'),
+                        tooltip: '내 좌석 새로고침',
+                        onPressed: checkCallback,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 44,
+                          minHeight: 44,
+                        ),
+                        color: palette.textSecondary,
+                        icon: const Icon(Icons.refresh_rounded, size: 22),
+                      ),
+              ),
+            IconButton(
+              tooltip: '닫기',
+              onPressed: () => Navigator.of(context).pop(),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              color: palette.textSecondary,
+              icon: const Icon(Icons.close_rounded, size: 22),
+            ),
+          ],
+        ),
+      ],
+    );
+
+    final Widget detail;
     if (assignment == null && state.isLoading) {
-      return Row(
+      detail = Row(
         children: [
           const SizedBox(
             width: 18,
@@ -57,12 +150,10 @@ class SeatAssignmentModalBody extends ConsumerWidget {
           ),
         ],
       );
-    }
-
-    if (assignment == null && state.errorMessage != null) {
+    } else if (assignment == null && state.errorMessage != null) {
       final canRetry =
           state.errorKind != SeatAssignmentFailureKind.credentialsRequired;
-      return Column(
+      detail = Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -104,133 +195,17 @@ class SeatAssignmentModalBody extends ConsumerWidget {
           ],
         ],
       );
-    }
-
-    final seatIcon = Container(
-      width: 32,
-      height: 32,
-      decoration: BoxDecoration(
-        color: theme.colorScheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Icon(Icons.event_seat_rounded, size: 20, color: palette.seatIcon),
-    );
-
-    if (assignment == null) {
-      return Row(
-        children: [
-          seatIcon,
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              '내 좌석 배정 정보',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          TextButton(
-            key: const ValueKey('check-my-seat-button'),
-            onPressed: checkCallback,
-            style: TextButton.styleFrom(
-              minimumSize: const Size(48, 36),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              textStyle: theme.textTheme.bodySmall?.copyWith(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            child: const Text('확인'),
-          ),
-        ],
+    } else if (assignment == null) {
+      detail = FilledButton(
+        key: const ValueKey('check-my-seat-button'),
+        onPressed: checkCallback,
+        child: const Text('내 좌석 확인'),
       );
+    } else {
+      detail = assignment.isAssigned
+          ? _buildAssignedDetails(ref, theme, palette, assignment, state)
+          : _buildUnassignedDetails(ref, theme, palette, assignment, state);
     }
-
-    final header = Row(
-      children: [
-        seatIcon,
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: Text(
-                      assignment.isAssigned ? '내 배정 좌석' : '내 좌석 배정 정보',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  if (state.isStale) ...[
-                    const SizedBox(width: 2),
-                    CompactWarningIcon(
-                      message: '새 정보를 불러오지 못해 이전 배정을 보여드려요. 눌러서 다시 시도해요.',
-                      semanticLabel: '새 정보를 불러오지 못해 이전 배정을 보여드려요. 다시 시도',
-                      onRetry: checkCallback,
-                    ),
-                  ],
-                ],
-              ),
-              Text(
-                _formatTime(assignment.fetchedAt),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: palette.textSecondary,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ],
-          ),
-        ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 44,
-              height: 44,
-              child: state.isLoading
-                  ? const Center(
-                      child: SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    )
-                  : IconButton(
-                      key: const ValueKey('refresh-my-seat-button'),
-                      tooltip: '내 좌석 새로고침',
-                      onPressed: checkCallback,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 44,
-                        minHeight: 44,
-                      ),
-                      color: palette.textSecondary,
-                      icon: const Icon(Icons.refresh_rounded, size: 22),
-                    ),
-            ),
-            IconButton(
-              tooltip: '닫기',
-              onPressed: () => Navigator.of(context).pop(),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-              color: palette.textSecondary,
-              icon: const Icon(Icons.close_rounded, size: 22),
-            ),
-          ],
-        ),
-      ],
-    );
-
-    final detail = assignment.isAssigned
-        ? _buildAssignedDetails(ref, theme, palette, assignment, state)
-        : _buildUnassignedDetails(ref, theme, palette, assignment, state);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
