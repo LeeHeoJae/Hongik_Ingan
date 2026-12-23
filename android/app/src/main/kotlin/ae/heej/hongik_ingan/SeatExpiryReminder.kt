@@ -26,6 +26,7 @@ import java.util.regex.Pattern
 private const val PREFS_NAME = "seat_expiry_reminder_prefs"
 private const val LOG_TAG = "SeatExpiryReminder"
 private const val PREF_ACTIVE_KEY = "active_key"
+private const val PREF_TRIGGER_AT = "trigger_at"
 private const val CHANNEL_ID = "seat_expiry_reminder"
 private const val CHANNEL_NAME = "열람실 좌석 만료 알림"
 private const val NOTIFICATION_ID = 4101
@@ -76,13 +77,37 @@ object SeatExpiryReminderManager {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(PREF_ACTIVE_KEY, assignmentKey)
+            .putLong(PREF_TRIGGER_AT, triggerAtMillis)
+            .putString(EXTRA_CHECK_OUT_TEXT, checkOutTimeText)
+            .putString(EXTRA_ROOM_NAME, roomName)
+            .putString(EXTRA_SEAT_NUMBER, seatNumber)
+            .putString(EXTRA_SERVER_URL, serverUrl)
+            .putString(EXTRA_ROOM_NO, roomNo)
             .apply()
+        return setAlarm(context)
+    }
 
+    /** 재부팅하면 사라지는 알람을 저장해 둔 내용으로 다시 등록한다. */
+    fun restoreAfterBoot(context: Context) {
+        val triggerAtMillis = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getLong(PREF_TRIGGER_AT, 0)
+        if (triggerAtMillis <= System.currentTimeMillis()) {
+            cancel(context)
+            return
+        }
+        setAlarm(context)
+    }
+
+    private fun setAlarm(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val triggerAtMillis = prefs.getLong(PREF_TRIGGER_AT, 0)
+        val serverUrl = prefs.getString(EXTRA_SERVER_URL, null)
+        val roomNo = prefs.getString(EXTRA_ROOM_NO, null)
         val intent = Intent(context, SeatExpiryReminderReceiver::class.java).apply {
-            putExtra(EXTRA_ASSIGNMENT_KEY, assignmentKey)
-            putExtra(EXTRA_CHECK_OUT_TEXT, checkOutTimeText)
-            putExtra(EXTRA_ROOM_NAME, roomName)
-            putExtra(EXTRA_SEAT_NUMBER, seatNumber)
+            putExtra(EXTRA_ASSIGNMENT_KEY, prefs.getString(PREF_ACTIVE_KEY, null))
+            putExtra(EXTRA_CHECK_OUT_TEXT, prefs.getString(EXTRA_CHECK_OUT_TEXT, null))
+            putExtra(EXTRA_ROOM_NAME, prefs.getString(EXTRA_ROOM_NAME, null))
+            putExtra(EXTRA_SEAT_NUMBER, prefs.getString(EXTRA_SEAT_NUMBER, null))
             putExtra(EXTRA_SERVER_URL, serverUrl ?: "")
             putExtra(EXTRA_ROOM_NO, roomNo ?: "")
         }
@@ -122,7 +147,7 @@ object SeatExpiryReminderManager {
         }
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
-            .remove(PREF_ACTIVE_KEY)
+            .clear()
             .apply()
         NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
         Log.d(LOG_TAG, "canceled reminder")
@@ -136,12 +161,20 @@ object SeatExpiryReminderManager {
     internal fun clearActiveKeyIfMatches(context: Context, assignmentKey: String) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         if (prefs.getString(PREF_ACTIVE_KEY, null) == assignmentKey) {
-            prefs.edit().remove(PREF_ACTIVE_KEY).apply()
+            prefs.edit().clear().apply()
         }
     }
 
     internal fun channelId(): String = CHANNEL_ID
     internal fun notificationId(): Int = NOTIFICATION_ID
+}
+
+class SeatExpiryReminderBootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+            SeatExpiryReminderManager.restoreAfterBoot(context)
+        }
+    }
 }
 
 private enum class NativeSeatOccupancy { OCCUPIED, EMPTY, UNKNOWN }
