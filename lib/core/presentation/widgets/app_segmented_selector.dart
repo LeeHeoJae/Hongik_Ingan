@@ -127,14 +127,7 @@ class AppSegmentedSelector<T> extends StatelessWidget {
                                 onSelected(item);
                               },
                               borderRadius: BorderRadius.circular(8),
-                              child: label(
-                                item,
-                                _legibleForeground(
-                                  palette.cardSurfaceMuted,
-                                  palette.textSecondary,
-                                ),
-                                'base',
-                              ),
+                              child: label(item, palette.textSecondary, 'base'),
                             ),
                           ),
                         ),
@@ -183,20 +176,4 @@ class _SelectionClipper extends CustomClipper<Rect> {
   @override
   bool shouldReclip(_SelectionClipper oldClipper) =>
       left != oldClipper.left || width != oldClipper.width;
-}
-
-Color _legibleForeground(Color background, Color preferred) {
-  double contrast(Color foreground) {
-    final first = foreground.computeLuminance();
-    final second = background.computeLuminance();
-    return first > second
-        ? (first + 0.05) / (second + 0.05)
-        : (second + 0.05) / (first + 0.05);
-  }
-
-  if (contrast(preferred) >= 4.5) return preferred;
-  // The neutral palette keeps intermediate fills readable in either theme.
-  return contrast(AppColor.hkBlack) > contrast(AppColor.hkWhite)
-      ? AppColor.hkBlack
-      : AppColor.hkWhite;
 }

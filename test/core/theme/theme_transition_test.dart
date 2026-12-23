@@ -16,6 +16,7 @@ void main() {
               Color buttonFg,
               Color buttonSide,
               Color selectorThumb,
+              Color selectorBaseText,
               Color mutedOutline,
               Color cardShadow,
               Color brandNavy,
@@ -64,11 +65,15 @@ void main() {
           find.byKey(const ValueKey('app-segmented-selection')),
         );
         final thumbDecoration = thumbBox.decoration as BoxDecoration;
+        final baseText = tester.widget<Text>(
+          find.byKey(const ValueKey('segmented-base-0')),
+        );
         snapshots[t] = (
           buttonBg: tonalStyle.backgroundColor!.resolve(const {})!,
           buttonFg: tonalStyle.foregroundColor!.resolve(const {})!,
           buttonSide: tonalStyle.side!.resolve(const {})!.color,
           selectorThumb: thumbDecoration.color!,
+          selectorBaseText: baseText.style!.color!,
           mutedOutline: palette.mutedCardOutline,
           cardShadow: palette.cardShadow,
           brandNavy: palette.brandNavy,
@@ -98,6 +103,11 @@ void main() {
         before.selectorThumb,
         after.selectorThumb,
         'selector thumb',
+      );
+      expectNoMidpointJump(
+        before.selectorBaseText,
+        after.selectorBaseText,
+        'selector base text',
       );
       expectNoMidpointJump(
         before.mutedOutline,
