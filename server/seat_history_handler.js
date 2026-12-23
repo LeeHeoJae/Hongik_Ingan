@@ -37,7 +37,7 @@ function usualRate(rates, days, slotOfDay) {
 function forecast(rates, latest) {
   const now = slotAt(latest.time);
   const slotOfDay = now % 48;
-  if (slotOfDay < 16 || slotOfDay > 44) return null; // 08~22시만
+  if (slotOfDay < 16) return null; // 08~24시만
   const days = similarDays(rates, Math.floor(now / 48));
   const rate = latest.used / latest.total * 100;
   const predicted = [];
