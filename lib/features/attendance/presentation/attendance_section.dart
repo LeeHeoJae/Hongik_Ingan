@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_animated_switcher.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_location_service.dart';
 import 'package:hongik_ingan/features/attendance/domain/attendance_submission_result.dart';
@@ -125,11 +126,8 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
     if (!context.mounted) return Future.value(null);
     final request = Completer<String?>();
     _codeRequest = request;
-    final route = DialogRoute<String>(
+    final route = createAppDialogRoute<String>(
       context: context,
-      animationStyle: MediaQuery.disableAnimationsOf(context)
-          ? AnimationStyle.noAnimation
-          : null,
       builder: builder,
       barrierDismissible: false,
     );

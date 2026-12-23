@@ -1,19 +1,75 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:hongik_ingan/core/presentation/app_motion.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
+
+DialogRoute<T> createAppDialogRoute<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool barrierDismissible = true,
+}) {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  return _AppDialogRoute<T>(
+    context: context,
+    builder: builder,
+    barrierDismissible: barrierDismissible,
+    themes: InheritedTheme.capture(from: context, to: navigator.context),
+  );
+}
 
 Future<T?> showAppDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool barrierDismissible = true,
 }) {
-  return showDialog<T>(
-    context: context,
-    barrierDismissible: barrierDismissible,
-    animationStyle: MediaQuery.disableAnimationsOf(context)
-        ? AnimationStyle.noAnimation
-        : null,
-    builder: (_) => _AppDialogPlacement(child: Builder(builder: builder)),
+  return Navigator.of(context, rootNavigator: true).push(
+    createAppDialogRoute<T>(
+      context: context,
+      builder: (_) => _AppDialogPlacement(child: Builder(builder: builder)),
+      barrierDismissible: barrierDismissible,
+    ),
   );
+}
+
+class _AppDialogRoute<T> extends DialogRoute<T> {
+  _AppDialogRoute({
+    required super.context,
+    required super.builder,
+    super.barrierDismissible = true,
+    super.themes,
+  }) : _reduceMotion = MediaQuery.disableAnimationsOf(context);
+
+  final bool _reduceMotion;
+
+  @override
+  Duration get transitionDuration =>
+      _reduceMotion ? Duration.zero : AppMotion.contentDuration;
+
+  @override
+  Duration get reverseTransitionDuration =>
+      _reduceMotion ? Duration.zero : const Duration(milliseconds: 180);
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (_reduceMotion) return child;
+    final curved = animation.drive(CurveTween(curve: Curves.easeOutCubic));
+    final motion = MediaQuery.sizeOf(context).width < 600
+        ? SlideTransition(
+            position: curved.drive(
+              Tween<Offset>(begin: const Offset(0, 0.05), end: Offset.zero),
+            ),
+            child: child,
+          )
+        : ScaleTransition(
+            scale: curved.drive(Tween<double>(begin: 0.96, end: 1)),
+            child: child,
+          );
+    return FadeTransition(opacity: curved, child: motion);
+  }
 }
 
 /// Phones keep dialogs low, so their buttons stay within a thumb's reach.
