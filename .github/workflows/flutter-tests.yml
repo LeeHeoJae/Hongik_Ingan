@@ -1,0 +1,26 @@
+name: Flutter tests
+
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      # Uses the same pinned SDK as the Vercel build.
+      - name: Install Flutter
+        run: |
+          version=$(sed -n 's/.*FLUTTER_VERSION:-\([0-9.]*\)}.*/\1/p' scripts/vercel-build.sh)
+          test -n "$version"
+          git clone --depth 1 --branch "$version" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: dart analyze lib test
+      - run: flutter test --no-pub
