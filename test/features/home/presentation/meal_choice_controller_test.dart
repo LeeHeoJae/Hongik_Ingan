@@ -146,7 +146,7 @@ void main() {
                         date: DateTime(2026, 10, 27),
                         meals: _meals,
                         itemBuilder: (_) => const SizedBox(height: 20),
-                        headerBuilder: (_) => const SizedBox.shrink(),
+                        headerBuilder: (_, _) => const SizedBox.shrink(),
                       )
                     : const SizedBox(height: 100),
               ),

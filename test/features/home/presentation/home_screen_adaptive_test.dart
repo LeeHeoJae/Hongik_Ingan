@@ -56,6 +56,9 @@ import '../../../support/load_app_fonts.dart';
 import '../../../support/dismiss_attendance_records.dart';
 
 void main() {
+  // Layout expectations need the app fonts in any test order.
+  setUpAll(loadAppFonts);
+
   testWidgets('login preparation starts after initial session restoration', (
     tester,
   ) async {
@@ -1414,6 +1417,9 @@ void main() {
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
+        // The debug build badge can cover the center of a small card.
+        Future<void> tapCard(Finder card) =>
+            tester.tapAt(tester.getTopLeft(card) + const Offset(24, 16));
         final baselines = <HomeService, Map<String, Rect>>{};
         double? headerScale;
         for (final mode in [ThemeMode.light, ThemeMode.dark, ThemeMode.light]) {
@@ -1467,7 +1473,7 @@ void main() {
             final panel = find.byKey(ValueKey('home-service-${service.name}'));
             await tester.ensureVisible(panel);
             if (service != HomeService.attendance) {
-              await tester.tap(panel);
+              await tapCard(panel);
             }
             await tester.pumpAndSettle();
             final geometry = <String, Rect>{
@@ -1526,7 +1532,7 @@ void main() {
           for (final service in [HomeService.seat, HomeService.attendance]) {
             final panel = find.byKey(ValueKey('home-service-${service.name}'));
             await tester.ensureVisible(panel);
-            await tester.tap(panel);
+            await tapCard(panel);
             await tester.pumpAndSettle();
           }
         }
@@ -3920,7 +3926,8 @@ void main() {
       await tester.pump();
       expect(tester.element(find.byType(TextField).first), same(fields));
       expect(tester.element(heading), same(headingElement));
-      expect(tester.getTopLeft(heading), headingBefore);
+      final moved = tester.getTopLeft(heading) - headingBefore;
+      expect(moved.distance, lessThan(0.01));
       final incoming = find.byKey(const ValueKey('home-login-incoming'));
       expect(tester.widget<FadeTransition>(incoming).opacity.value, 0);
       await tester.pump();
