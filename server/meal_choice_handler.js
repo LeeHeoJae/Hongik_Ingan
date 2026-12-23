@@ -91,9 +91,12 @@ function createHandler({ repository, fetchPoll = fetchLunchPoll, clock = () => n
             // Keep stored results readable, but never accept an unverified write.
             if (!writing) {
               const previous = await repo.poll(date);
+              // Share the stale copy so clients do not each wait for the failing feed.
               if (previous) return send(res, 200, {
                 date, poll: { ...previous, menuStale: true }
-              });
+              }, url.searchParams.get('fresh') === '1'
+                ? 'no-store'
+                : 'public, s-maxage=30, stale-while-revalidate=120');
             }
             throw error;
           }

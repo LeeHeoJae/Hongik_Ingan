@@ -198,8 +198,11 @@ test('missing pair syncs to no poll; failed feed does not erase existing menus',
   assert.equal(failed.statusCode, 200);
   assert.deepEqual(failed.body.poll, { ...previous, menuStale: true });
   assert.equal(synced, previous);
-  assert.equal(failed.headers['Vercel-CDN-Cache-Control'], 'no-store');
+  assert.equal(failed.headers['Vercel-CDN-Cache-Control'], 'public, s-maxage=30, stale-while-revalidate=120');
   assert.equal(JSON.stringify(failed).includes('secret'), false);
+  const fresh = await request({ repo, fresh: true, fetchPoll: async () => { throw new Error('down'); } });
+  assert.equal(fresh.body.poll.menuStale, true);
+  assert.equal(fresh.headers['Vercel-CDN-Cache-Control'], 'no-store');
 });
 
 test('past days with a prior sync are never re-synced', async () => {
