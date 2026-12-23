@@ -11,7 +11,7 @@ const usualDays = 10;
 const minSamples = 3;
 const usualMargin = 10;
 const chartStart = 18; // 09시. 슬롯은 30분 단위다.
-const chartEnd = 42; // 21시
+const chartEnd = 48; // 24시
 
 const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
 const weightedMean = pairs => {

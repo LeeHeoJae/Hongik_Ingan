@@ -262,14 +262,14 @@ void main() {
     await tester.tap(find.text('당분간 여유 있어요'));
     await tester.pumpAndSettle();
 
-    final chartFinder = find.bySemanticsLabel(RegExp('09시부터 21시까지의 사용률 그래프'));
+    final chartFinder = find.bySemanticsLabel(RegExp('09시부터 24시까지의 사용률 그래프'));
     expect(chartFinder, findsOneWidget);
     final beforeSize = tester.getSize(chartFinder);
 
     // Tap near the left side (closest to slot 24 = 12:00).
     await tester.tapAt(
       tester.getTopLeft(chartFinder) +
-          Offset(beforeSize.width * 0.25, beforeSize.height / 2),
+          Offset(beforeSize.width * 0.2, beforeSize.height / 2),
     );
     await tester.pump();
     expect(find.text('12:00'), findsOneWidget);
@@ -280,7 +280,7 @@ void main() {
     // Tapping the same spot again dismisses the tooltip.
     await tester.tapAt(
       tester.getTopLeft(chartFinder) +
-          Offset(beforeSize.width * 0.25, beforeSize.height / 2),
+          Offset(beforeSize.width * 0.2, beforeSize.height / 2),
     );
     await tester.pump();
     expect(find.text('12:00'), findsNothing);

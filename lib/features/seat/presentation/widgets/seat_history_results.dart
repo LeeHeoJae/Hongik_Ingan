@@ -247,6 +247,10 @@ DateTime _kst(String value) =>
 // 예측 시각은 30분 단위로 맞출 만큼 정확하지 않아 시까지만 말한다.
 String _roughTime(String value) => '${_kst(value).hour}시 무렵';
 
+// 그래프의 처음(09시)과 끝(24시) 슬롯. 서버의 chartStart, chartEnd와 같다.
+const _chartStart = 18;
+const _chartEnd = 48;
+
 /// 30분 단위 슬롯과 사용률(%).
 List<(int, int)> _points(Object? raw) => [
   for (final point in raw as List? ?? const [])
@@ -283,7 +287,9 @@ _ChartPainter _chartPainter(
   if (predicted.isNotEmpty && (full || fullAt != null)) {
     final start = full ? predicted.first.$1 : _slot(fullAt!);
     final end = relieveAt == null ? predicted.last.$1 : _slot(relieveAt);
-    if (start < 42 && end > start) crowded = (start, end > 42 ? 42 : end);
+    if (start < _chartEnd && end > start) {
+      crowded = (start, end > _chartEnd ? _chartEnd : end);
+    }
   }
   return _ChartPainter(
     today: today,
@@ -574,17 +580,17 @@ class _SeatHistoryChartState extends State<_SeatHistoryChart> {
 
   late final List<int> _availableSlots = ({
     for (final p in widget.today)
-      if (p.$1 >= 18 && p.$1 <= 42) p.$1,
+      if (p.$1 >= _chartStart && p.$1 <= _chartEnd) p.$1,
     for (final p in _points(widget.forecast?['points']))
-      if (p.$1 >= 18 && p.$1 <= 42) p.$1,
+      if (p.$1 >= _chartStart && p.$1 <= _chartEnd) p.$1,
     for (final p in widget.average)
-      if (p.$1 >= 18 && p.$1 <= 42) p.$1,
+      if (p.$1 >= _chartStart && p.$1 <= _chartEnd) p.$1,
   }).toList()..sort();
 
   int? _nearestSlot(double dx, double width) {
     if (_availableSlots.isEmpty || width <= _inset * 2) return null;
     final ratio = ((dx - _inset) / (width - _inset * 2)).clamp(0.0, 1.0);
-    final target = 18 + ratio * 24;
+    final target = _chartStart + ratio * (_chartEnd - _chartStart);
     var best = _availableSlots.first;
     var bestDist = (best - target).abs();
     for (final slot in _availableSlots.skip(1)) {
@@ -651,7 +657,7 @@ class _SeatHistoryChartState extends State<_SeatHistoryChart> {
     ];
     if (entries.isEmpty) return const SizedBox.shrink();
 
-    final x = _inset + (chartWidth - _inset * 2) * (slot - 18) / 24;
+    final x = _inset + (chartWidth - _inset * 2) * (slot - _chartStart) / (_chartEnd - _chartStart);
     final onRight = x < chartWidth / 2;
     return Positioned(
       top: 4,
@@ -753,7 +759,7 @@ class _SeatHistoryChartState extends State<_SeatHistoryChart> {
       children: [
         Semantics(
           label:
-              '09시부터 21시까지의 사용률 그래프'
+              '09시부터 24시까지의 사용률 그래프'
               '${widget.today.isEmpty ? '' : ', 마지막 수집 ${widget.today.last.$2}%'}',
           child: SizedBox(
             height: 150 + 40 * (scale - 1),
@@ -844,7 +850,7 @@ class _LinePainter extends CustomPainter {
       oldDelegate.color != color || oldDelegate.dashed != dashed;
 }
 
-/// 09~21시 사용률.
+/// 09~24시 사용률.
 class _ChartPainter extends CustomPainter {
   _ChartPainter({
     required this.today,
@@ -891,8 +897,8 @@ class _ChartPainter extends CustomPainter {
     const inset = 6.0;
     const top = 4.0;
     final bottom = size.height - text('0').height - 6;
-    // 가로축은 09시(18번 슬롯)부터 21시(42번 슬롯)까지다.
-    double x(int slot) => inset + (size.width - inset * 2) * (slot - 18) / 24;
+    // 가로축은 09시(18번 슬롯)부터 24시(48번 슬롯)까지다.
+    double x(int slot) => inset + (size.width - inset * 2) * (slot - _chartStart) / (_chartEnd - _chartStart);
     Offset offset((int, int) point) =>
         Offset(x(point.$1), bottom - (bottom - top) * point.$2 / 100);
     final fullY = bottom - (bottom - top) * 0.8;
@@ -943,7 +949,7 @@ class _ChartPainter extends CustomPainter {
       for (var i = 1; i < points.length; i++) {
         // 수집이 누락된 구간은 잇지 않는다.
         if (points[i].$1 - points[i - 1].$1 > 1) continue;
-        if (points[i - 1].$1 < 18 || points[i].$1 > 42) continue;
+        if (points[i - 1].$1 < _chartStart || points[i].$1 > _chartEnd) continue;
         final from = offset(points[i - 1]);
         final to = offset(points[i]);
         if (filled) {
@@ -968,7 +974,7 @@ class _ChartPainter extends CustomPainter {
     series(predicted, color, 2.5, dashed: true);
 
     final now = predicted.firstOrNull ?? today.lastOrNull;
-    if (now == null || now.$1 < 18 || now.$1 > 42) return;
+    if (now == null || now.$1 < _chartStart || now.$1 > _chartEnd) return;
     void dot((int, int) point, Color color, double radius) {
       canvas.drawCircle(offset(point), radius, Paint()..color = surfaceColor);
       canvas.drawCircle(
@@ -990,7 +996,7 @@ class _ChartPainter extends CustomPainter {
     dot(now, color, 5);
 
     final active = selectedSlot;
-    if (active != null && active >= 18 && active <= 42) {
+    if (active != null && active >= _chartStart && active <= _chartEnd) {
       final guideX = x(active);
       _drawLine(
         canvas,
@@ -1021,8 +1027,8 @@ class _ChartPainter extends CustomPainter {
       (now.$1, '지금'),
       if (zone != null && zone.$1 != now.$1) (zone.$1, clock(zone.$1)),
       if (zone != null && !endsCrowded) (zone.$2, clock(zone.$2)),
-      (18, '9시'),
-      (42, '21시'),
+      (_chartStart, '9시'),
+      (_chartEnd, '24시'),
       (30, '15시'),
     ]) {
       final painted = text(label);
