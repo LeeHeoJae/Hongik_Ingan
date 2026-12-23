@@ -10,7 +10,7 @@ DialogRoute<T> createAppDialogRoute<T>({
   final navigator = Navigator.of(context, rootNavigator: true);
   return _AppDialogRoute<T>(
     context: context,
-    builder: builder,
+    builder: (_) => _AppDialogPlacement(child: Builder(builder: builder)),
     barrierDismissible: barrierDismissible,
     themes: InheritedTheme.capture(from: context, to: navigator.context),
   );
@@ -24,7 +24,7 @@ Future<T?> showAppDialog<T>({
   return Navigator.of(context, rootNavigator: true).push(
     createAppDialogRoute<T>(
       context: context,
-      builder: (_) => _AppDialogPlacement(child: Builder(builder: builder)),
+      builder: builder,
       barrierDismissible: barrierDismissible,
     ),
   );

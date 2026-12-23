@@ -13,6 +13,7 @@ import 'package:hongik_ingan/features/attendance/application/timetable_provider.
 import 'package:hongik_ingan/core/network/school_request_options.dart';
 import 'package:hongik_ingan/core/network/school_transport.dart';
 import 'package:hongik_ingan/core/network/school_transport_provider.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_history_provider.dart';
@@ -675,6 +676,16 @@ void main() {
         expect(
           find.byKey(const ValueKey('attendance-retry-confirmation')),
           findsOneWidget,
+        );
+        final confirmation = find.byType(AppDialog);
+        expect(confirmation, findsOneWidget);
+        final surface = find.descendant(
+          of: confirmation,
+          matching: find.byType(Material),
+        );
+        expect(
+          tester.getBottomLeft(surface.first).dy,
+          closeTo(scenario.size.height - 56, 1),
         );
         expect(find.byType(TextField), findsNothing);
         expect(h.transport.submissions, 1);

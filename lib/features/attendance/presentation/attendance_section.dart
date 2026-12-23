@@ -615,23 +615,20 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
           confirmUnconfirmedRetry: (_) async =>
               await _requestAttendanceDialog(
                 context,
-                (dialogContext) => AlertDialog(
+                (dialogContext) => AppDialog(
                   key: const ValueKey('attendance-retry-confirmation'),
-                  scrollable: true,
                   title: const Text('출결 결과 확인'),
                   content: const Text(
                     '이전 요청의 처리 여부를 확인하지 못했어요. 학교 출결 내역을 확인한 뒤 다시 입력해 주세요. 다시 입력하면 요청을 한 번 더 보내요.',
                   ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.of(dialogContext).pop(),
-                      child: const Text('취소'),
-                    ),
-                    FilledButton(
-                      onPressed: () => Navigator.of(dialogContext).pop('retry'),
-                      child: const Text('다시 입력'),
-                    ),
-                  ],
+                  secondaryAction: OutlinedButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    child: const Text('취소'),
+                  ),
+                  action: FilledButton(
+                    onPressed: () => Navigator.of(dialogContext).pop('retry'),
+                    child: const Text('다시 입력'),
+                  ),
                 ),
               ) ==
               'retry',
