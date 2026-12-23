@@ -498,8 +498,12 @@ class AttendanceController extends _$AttendanceController {
   );
 
   /// 출결과 위치 표시가 함께 쓰는 위치 조회. 테스트 환경의 대체 위치를 따른다.
-  Future<bool> _canPrepareLocationSilently() {
-    if (_locationProvider != null) return Future.value(true);
+  @protected
+  Future<bool> canPrepareLocationSilently() {
+    final override =
+        _locationProvider ??
+        ref.read(attendanceDataSourceOverrideProvider)?.locationProvider;
+    if (override != null) return Future.value(true);
     return const AttendanceLocationService().hasGrantedPermission();
   }
 
@@ -558,7 +562,7 @@ class AttendanceController extends _$AttendanceController {
         }
       }
       final codeRequest = requestAuthCode();
-      final locationRequest = await _canPrepareLocationSilently()
+      final locationRequest = await canPrepareLocationSilently()
           ? _prepareLocation()
           : null;
       final authCode = await codeRequest;

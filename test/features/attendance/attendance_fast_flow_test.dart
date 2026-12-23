@@ -81,6 +81,7 @@ void main() {
         requestAuthCode: () => code.future,
         canContinue: () => true,
       );
+      await Future<void>.delayed(Duration.zero);
       expect(locationStarted, isTrue);
       expect(transport.lectureRequests, 1);
       expect(transport.submissions, isEmpty);

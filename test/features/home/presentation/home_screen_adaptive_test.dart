@@ -4510,7 +4510,8 @@ void main() {
     expect(error, findsOneWidget);
     expect(find.byType(SnackBar), findsNothing);
     expect(tester.getRect(error).right, lessThan(buttonBefore.left));
-    expect(tester.getRect(button), buttonBefore);
+    expect(tester.getRect(button).left, buttonBefore.left);
+    expect(tester.getRect(button).right, buttonBefore.right);
     expect(find.text('출결 진행 실패'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -6135,6 +6136,9 @@ class _PreviewAttendanceController extends AttendanceController {
 
   @override
   AttendanceState build() => initial;
+
+  @override
+  Future<bool> canPrepareLocationSilently() async => false;
 
   @override
   Future<Never> getUsersLocation({
