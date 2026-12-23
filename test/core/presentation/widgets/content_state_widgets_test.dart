@@ -98,6 +98,30 @@ void main() {
     }
   });
 
+  testWidgets('제목과 내용은 한 번만 읽고 버튼은 따로 읽는다', (tester) async {
+    for (final message in [
+      CompactContentStateMessage(
+        icon: Icons.wifi_off_rounded,
+        title: '제목',
+        message: '내용',
+        actionLabel: '다시 시도',
+        onAction: () {},
+      ),
+      ContentStateMessage(
+        icon: Icons.wifi_off_rounded,
+        title: '제목',
+        message: '내용',
+        actionLabel: '다시 시도',
+        onAction: () {},
+      ),
+    ]) {
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: message)));
+      expect(find.semantics.byLabel('제목. 내용'), findsOne);
+      expect(find.semantics.byLabel('다시 시도'), findsOne);
+      expect(find.semantics.byLabel(RegExp('제목')), findsOne);
+    }
+  });
+
   testWidgets('채운 버튼은 오류의 다시 시도에만 쓴다', (tester) async {
     Future<Color?> background(ContentStateTone tone) async {
       await tester.pumpWidget(
