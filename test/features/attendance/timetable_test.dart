@@ -75,23 +75,23 @@ void main() {
   test('진행 중인 수업이나 다음 수업을 안내한다', () {
     expect(
       classScheduleFor(periods, _tuesday(11, 49))?.label,
-      '지금 수업 · 자료구조 · T101',
+      '지금 · 자료구조 · 10:00~11:50 · T101',
     );
     expect(
       classScheduleFor(periods, _monday(9, 0))?.label,
-      '다음 수업 14:00 · 운영체제 · K201',
+      '다음 · 운영체제 · 14:00~14:50 · K201',
     );
     expect(
       classScheduleFor(periods, _monday(15, 0))?.label,
-      '다음 수업 내일 10:00 · 자료구조 · T101',
+      '다음 · 자료구조 · 내일 10:00~11:50 · T101',
     );
     expect(
       classScheduleFor(periods, _tuesday(11, 50))?.label,
-      '다음 수업 월요일 14:00 · 운영체제 · K201',
+      '다음 · 운영체제 · 월요일 14:00~14:50 · K201',
     );
     expect(
       classScheduleFor([periods.last], _monday(15, 0))?.label,
-      '다음 수업 월요일 14:00 · 운영체제 · K201',
+      '다음 · 운영체제 · 월요일 14:00~14:50 · K201',
     );
     expect(classScheduleFor(const [], _monday(9, 0)), isNull);
   });

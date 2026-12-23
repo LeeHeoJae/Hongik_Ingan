@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/presentation/app_motion.dart';
+import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/attendance/domain/class_period.dart';
 
 import 'class_schedule_text.dart';
@@ -12,6 +13,7 @@ class AttendanceStatusMessage extends StatelessWidget {
     required this.icon,
     this.description,
     this.schedule,
+    this.onScheduleTap,
     this.trailing,
     this.isError = false,
     this.isReady = false,
@@ -24,6 +26,9 @@ class AttendanceStatusMessage extends StatelessWidget {
 
   /// Laid out line by line in place of [description], which still reads it out.
   final ClassSchedule? schedule;
+
+  /// Opens the weekly timetable when [schedule] is tapped.
+  final VoidCallback? onScheduleTap;
 
   /// Small control at the end of the title line. It wraps when it is long.
   final Widget? trailing;
@@ -92,33 +97,85 @@ class AttendanceStatusMessage extends StatelessWidget {
           Padding(
             padding: EdgeInsets.only(
               left: iconSize + 8,
-              top: isProminent ? 8 : 2,
+              top: isProminent ? 10 : 2,
             ),
-            child: ExcludeSemantics(
-              // The card moves to its new height; the text only fades in.
-              child: TweenAnimationBuilder<double>(
-                key: ValueKey(detail),
-                tween: Tween(begin: 0, end: 1),
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : AppMotion.contentDuration,
-                builder: (context, opacity, child) =>
-                    Opacity(opacity: opacity, child: child),
-                child: schedule == null
-                    ? Text(detail, style: descriptionStyle)
-                    : ClassScheduleText(
-                        schedule,
-                        style: descriptionStyle,
-                        lineGap: 2,
-                        nameStyle: TextStyle(
-                          fontSize: large ? 18 : 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-              ),
+            child: TweenAnimationBuilder<double>(
+              key: ValueKey(detail),
+              tween: Tween(begin: 0, end: 1),
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : AppMotion.contentDuration,
+              builder: (context, opacity, child) =>
+                  Opacity(opacity: opacity, child: child),
+              child: schedule == null
+                  ? ExcludeSemantics(
+                      child: Text(detail, style: descriptionStyle),
+                    )
+                  : _buildSchedule(
+                      context,
+                      schedule,
+                      detail,
+                      descriptionStyle,
+                      large,
+                    ),
             ),
           ),
       ],
+    );
+  }
+
+  Widget _buildSchedule(
+    BuildContext context,
+    ClassSchedule schedule,
+    String detail,
+    TextStyle descriptionStyle,
+    bool large,
+  ) {
+    final palette =
+        Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
+    final content = ClassScheduleText(
+      schedule,
+      style: descriptionStyle.copyWith(
+        fontSize: 13,
+        fontWeight: FontWeight.w400,
+      ),
+      lineGap: 3,
+      nameStyle: TextStyle(
+        fontSize: large ? 16 : 15,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+    final onTap = onScheduleTap;
+    if (onTap == null) {
+      return ExcludeSemantics(child: content);
+    }
+    return Semantics(
+      button: true,
+      label: '$detail, 시간표 보기',
+      child: ExcludeSemantics(
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(10),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(child: content),
+                  const SizedBox(width: 6),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 18,
+                    color: palette.textSecondary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 

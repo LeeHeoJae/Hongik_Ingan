@@ -49,15 +49,21 @@ bool isAttendanceWindow(List<ClassPeriod> periods, DateTime campusNow) {
   );
 }
 
-/// 지금이나 다음 수업 안내. 화면에서는 [name]을 강조해 줄을 나눠 보여준다.
+/// 지금이나 다음 수업 안내. 화면에서는 배지와 [name] 아래에 시간·강의실을 표시한다.
 class ClassSchedule {
-  const ClassSchedule({required this.when, required this.name, this.room});
+  const ClassSchedule({
+    required this.when,
+    required this.name,
+    this.time,
+    this.room,
+  });
 
   final String when;
+  final String? time;
   final String name;
   final String? room;
 
-  String get label => [when, name, ?room].join(' · ');
+  String get label => [when, name, ?time, ?room].join(' · ');
 
   @override
   bool operator ==(Object other) =>
@@ -90,27 +96,52 @@ ClassSchedule? classScheduleFor(List<ClassPeriod> periods, DateTime campusNow) {
       last = sorted[++index];
     }
     final days = daysAhead(first);
-    if (days > 0 || now < first.startMinute) return _nextSchedule(first, days);
+    if (days > 0 || now < first.startMinute) {
+      return _nextSchedule(first, last, days);
+    }
     if (now < last.startMinute + _periodMinutes) {
-      return ClassSchedule(when: '지금 수업', name: first.name, room: first.room);
+      return ClassSchedule(
+        when: '지금',
+        name: first.name,
+        time: _timeRange(first, last),
+        room: first.room,
+      );
     }
   }
   // 오늘 끝난 수업뿐이면 다음 주의 첫 수업이다.
-  return _nextSchedule(sorted.first, 7);
+  final first = sorted.first;
+  var last = first;
+  for (var index = 1; index < sorted.length; index++) {
+    final next = sorted[index];
+    if (next.weekday == first.weekday &&
+        next.name == first.name &&
+        next.period == last.period + 1) {
+      last = next;
+    } else {
+      break;
+    }
+  }
+  return _nextSchedule(first, last, 7);
 }
 
-ClassSchedule _nextSchedule(ClassPeriod period, int days) {
-  final time =
-      '${period.startMinute ~/ 60}:'
-      '${(period.startMinute % 60).toString().padLeft(2, '0')}';
-  final when = switch (days) {
-    0 => time,
-    1 => '내일 $time',
-    _ => '${_weekdayNames[period.weekday - 1]}요일 $time',
+ClassSchedule _nextSchedule(ClassPeriod first, ClassPeriod last, int days) {
+  final range = _timeRange(first, last);
+  final time = switch (days) {
+    0 => range,
+    1 => '내일 $range',
+    _ => '${_weekdayNames[first.weekday - 1]}요일 $range',
   };
   return ClassSchedule(
-    when: '다음 수업 $when',
-    name: period.name,
-    room: period.room,
+    when: '다음',
+    name: first.name,
+    time: time,
+    room: first.room,
   );
 }
+
+String _timeRange(ClassPeriod first, ClassPeriod last) =>
+    '${_formatMinute(first.startMinute)}~'
+    '${_formatMinute(last.startMinute + _periodMinutes)}';
+
+String _formatMinute(int totalMinutes) =>
+    '${totalMinutes ~/ 60}:${(totalMinutes % 60).toString().padLeft(2, '0')}';

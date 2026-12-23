@@ -22,6 +22,7 @@ import 'attendance_auto_refresh.dart';
 import 'attendance_code_form.dart';
 import 'attendance_dialog_state.dart';
 import 'attendance_status_message.dart';
+import 'timetable_sheet.dart';
 
 class AttendancePresentation {
   const AttendancePresentation({
@@ -246,10 +247,9 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
         (submissionResult == null && recoveryMessage == null
             ? attendance.error
             : null);
-    final schedule = classScheduleFor(
-      ref.watch(timetableProvider),
-      ref.read(campusClockProvider)(),
-    );
+    final periods = ref.watch(timetableProvider);
+    final campusNow = ref.read(campusClockProvider)();
+    final schedule = classScheduleFor(periods, campusNow);
     final description =
         submissionResult?.message ??
         (recoveryMessage != null
@@ -288,6 +288,9 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
               : recoveryMessage ?? _statusTitle(attendance),
           description: description,
           schedule: description == schedule?.label ? schedule : null,
+          onScheduleTap: description == schedule?.label && periods.isNotEmpty
+              ? () => unawaited(showTimetableSheet(context, periods, campusNow))
+              : null,
           isProminent: !hasDisplayLecture,
           trailing: mobile && hasDisplayLecture
               ? const LocationStatusLine()

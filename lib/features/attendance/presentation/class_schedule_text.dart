@@ -2,7 +2,7 @@ import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/attendance/domain/class_period.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// When on one line, then the class with its room. The class name stands out.
+/// Badge and class name on one line, then time range and room below.
 class ClassScheduleText extends StatelessWidget {
   const ClassScheduleText(
     this.schedule, {
@@ -10,7 +10,7 @@ class ClassScheduleText extends StatelessWidget {
     this.style,
     this.nameStyle = const TextStyle(fontWeight: FontWeight.w700),
     this.maxLines,
-    this.lineGap = 0,
+    this.lineGap = 3,
   });
 
   final ClassSchedule schedule;
@@ -23,36 +23,53 @@ class ClassScheduleText extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
-    final room = schedule.room;
-    final effectiveStyle = style?.copyWith(color: palette.textSecondary);
-    final classSpan = [
-      TextSpan(
-        text: schedule.name,
-        style: nameStyle.copyWith(color: theme.colorScheme.onSurface),
-      ),
-      if (room != null) TextSpan(text: '  $room'),
-    ];
-    if (lineGap > 0 && maxLines == null) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(schedule.when, style: effectiveStyle),
-          SizedBox(height: lineGap),
-          Text.rich(TextSpan(children: classSpan), style: effectiveStyle),
-        ],
-      );
-    }
-    return Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(text: '${schedule.when}\n'),
-          ...classSpan,
-        ],
-      ),
-      maxLines: maxLines,
-      overflow: maxLines == null ? null : TextOverflow.ellipsis,
-      style: effectiveStyle,
+    final metaStyle = style?.copyWith(color: palette.textSecondary);
+    final badgeStyle = (style ?? theme.textTheme.bodyMedium!).copyWith(
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      height: 1.0,
+      color: theme.colorScheme.onSurface,
+    );
+    final meta = [?schedule.time, ?schedule.room].join(' · ');
+    final singleLine = maxLines != null;
+    final titleRow = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: palette.cardSurfaceMuted,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+            child: Text(schedule.when, style: badgeStyle),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            schedule.name,
+            maxLines: singleLine ? 1 : null,
+            overflow: singleLine ? TextOverflow.ellipsis : null,
+            style: nameStyle.copyWith(color: theme.colorScheme.onSurface),
+          ),
+        ),
+      ],
+    );
+    if (meta.isEmpty) return titleRow;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        titleRow,
+        SizedBox(height: lineGap),
+        Text(
+          meta,
+          maxLines: singleLine ? 1 : null,
+          overflow: singleLine ? TextOverflow.ellipsis : null,
+          style: metaStyle,
+        ),
+      ],
     );
   }
 }
