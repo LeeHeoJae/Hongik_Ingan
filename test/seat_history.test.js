@@ -34,8 +34,19 @@ test('forecast and chart follow recent same-type days', () => {
   assert.equal(stale.forecast, null);
   assert.equal(stale.usual, null);
   const other = summarize([...past, row(11, 0, 65)].map(r => ({ ...r, room_name: '일반' })), at(11, 1))['일반'];
-  assert.equal(other.forecast, null);
+  assert.equal(other.forecast.seats30, 15);
   assert.equal(other.usual, 'busy');
+});
+test('forecast weights the latest 5 similar days twice as much as the prior 5', () => {
+  // 2026-11-16(월) 기준 직전 평일 10일: 11/2~11/6(이전 5일, +0), 11/9~11/13(최근 5일, +30)
+  // 가중 평균 변화량 = (5*2*30 + 5*1*0) / (5*2 + 5*1) = 300 / 15 = 20
+  const at = (day, minutes) => new Date(Date.UTC(2026, 10, day, 4) + minutes * 60000);
+  const row = (day, minutes, used) => ({ room_name: '노트북', observed_at: at(day, minutes), total: 100, used });
+  const prior = [2, 3, 4, 5, 6].flatMap(day => Array.from({ length: 13 }, (_, step) => row(day, step * 30, 50)));
+  const recent = [9, 10, 11, 12, 13].flatMap(day => Array.from({ length: 13 }, (_, step) => row(day, step * 30, step === 0 ? 50 : 80)));
+  const room = summarize([...prior, ...recent, row(16, 0, 40)], at(16, 1))['노트북'];
+  assert.equal(room.forecast.seats30, 40); // 40% + 20%p = 60% 사용 → 40석 잔여
+  assert.equal(room.forecast.seats60, 40);
 });
 test('history API validates inputs and isolates database failures', async () => {
   const handler = createHandler({ query: () => { throw new Error('secret'); } });

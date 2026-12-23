@@ -14,6 +14,10 @@ const chartStart = 18; // 09시. 슬롯은 30분 단위다.
 const chartEnd = 42; // 21시
 
 const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
+const weightedMean = pairs => {
+  const totalWeight = pairs.reduce((sum, [, weight]) => sum + weight, 0);
+  return pairs.reduce((sum, [value, weight]) => sum + value * weight, 0) / totalWeight;
+};
 const weekendDay = day => [0, 6].includes((day + 4) % 7); // 1970-01-01은 목요일
 const slotAt = time => Math.floor((time + KST) / slotMs);
 
@@ -29,7 +33,7 @@ function usualRate(rates, days, slotOfDay) {
   return values.length >= minSamples ? mean(values) : null;
 }
 
-// 최근 같은 유형의 날에 나타난 평균 변화량을 현재 사용률에 더한다.
+// 최근 같은 유형의 날(최근 5일 2배, 이전 5일 1배)에 나타난 가중 평균 변화량을 현재 사용률에 더한다.
 function forecast(rates, latest) {
   const now = slotAt(latest.time);
   const slotOfDay = now % 48;
@@ -38,9 +42,11 @@ function forecast(rates, latest) {
   const rate = latest.used / latest.total * 100;
   const predicted = [];
   for (let step = 1; step <= forecastSteps; step++) {
-    const changes = days.map(day => rates.get(day * 48 + slotOfDay + step) - rates.get(day * 48 + slotOfDay)).filter(Number.isFinite);
+    const changes = days
+      .map((day, index) => [rates.get(day * 48 + slotOfDay + step) - rates.get(day * 48 + slotOfDay), index < 5 ? 2 : 1])
+      .filter(([change]) => Number.isFinite(change));
     if (changes.length < minSamples) return null;
-    predicted.push(Math.min(100, Math.max(0, rate + mean(changes))));
+    predicted.push(Math.min(100, Math.max(0, rate + weightedMean(changes))));
   }
   const seats = value => Math.round(latest.total * (1 - value / 100));
   const at = index => index < 0 ? null : new Date((now + index + 1) * slotMs - KST).toISOString();
@@ -88,8 +94,7 @@ function summarize(rows, now) {
     rooms[name] = {
       observedAt: new Date(latest.time).toISOString(),
       usual: diff == null ? null : diff > usualMargin ? 'busy' : diff < -usualMargin ? 'quiet' : 'similar',
-      // 예측은 검증 대상인 노트북열람실에만 제공한다.
-      forecast: fresh && name.includes('노트북') ? forecast(rates, latest) : null,
+      forecast: fresh ? forecast(rates, latest) : null,
       today: curve(slot => rates.get(today * 48 + slot)),
       average: curve(slot => usualRate(rates, days, slot))
     };
