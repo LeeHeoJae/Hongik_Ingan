@@ -24,6 +24,7 @@ class SchoolRequestOptions {
     this.cacheMode = NetworkCacheMode.preferCache,
     this.cacheDay,
     this.allowProxyRetry = true,
+    this.isPublic = false,
   });
 
   final NetworkTimeoutProfile timeoutProfile;
@@ -35,4 +36,7 @@ class SchoolRequestOptions {
   final NetworkCacheMode cacheMode;
   final String? cacheDay;
   final bool allowProxyRetry;
+
+  /// 로그인과 무관한 요청. 인증 요청의 순서를 기다리지 않고 쿠키도 주고받지 않는다.
+  final bool isPublic;
 }

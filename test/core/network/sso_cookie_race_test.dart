@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hongik_ingan/core/network/school_request_options.dart';
 import 'package:hongik_ingan/core/network/school_transport.dart';
 import 'package:hongik_ingan/core/network/school_transport_native.dart';
 import 'package:hongik_ingan/core/network/school_transport_web.dart';
@@ -12,6 +13,7 @@ import 'package:hongik_ingan/features/attendance/data/attendance_service.dart';
 import 'package:hongik_ingan/features/attendance/domain/lecture.dart';
 
 const _host = 'https://at.hongik.ac.kr';
+const _publicTarget = 'https://www.hongik.ac.kr/sso/APICipher2.jsp';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -69,6 +71,37 @@ void main() {
       }
     },
   );
+
+  for (final web in [true, false]) {
+    test('public requests on an auth host skip the queue and cookies '
+        '(web=$web)', () async {
+      final server = _SessionServer(web, false);
+      final dio = Dio()..httpClientAdapter = server;
+      addTearDown(() => dio.close(force: true));
+      final transport = await _createTransport(web, dio);
+      await transport.saveAuthCookies([Cookie('SSO', 'secret')]);
+      final first = transport.get<String>('$_host/index.jsp');
+      await server.started.future;
+      try {
+        await transport.get<String>(
+          _publicTarget,
+          options: const SchoolRequestOptions(isPublic: true),
+        );
+        expect(server.gets, 2);
+        expect(server.cookies.last, isEmpty);
+        expect(server.inventory, isNull);
+        for (final origin in [_host, _publicTarget]) {
+          expect(
+            await transport.hasCookie(Uri.parse(origin), 'PUBLIC'),
+            isFalse,
+          );
+        }
+      } finally {
+        server.release.complete();
+        await first;
+      }
+    });
+  }
 
   test(
     'native authentication queue continues after a failed request',
@@ -231,7 +264,7 @@ class _SessionServer implements HttpClientAdapter {
   ) async {
     inventory = options.headers['X-Target-Cookie-Store'] as String?;
     var cookie = (options.headers['cookie'] ?? '').toString();
-    if (web) {
+    if (web && inventory != null) {
       expect(options.headers.containsKey('X-Target-Cookie'), isFalse);
       final records =
           jsonDecode(utf8.decode(base64Url.decode(inventory!))) as List;
@@ -256,6 +289,9 @@ class _SessionServer implements HttpClientAdapter {
       if (echoOldCookie) setCookie = 'JSESSIONID=old; Path=/';
       started.complete();
       await release.future;
+    } else if (options.uri.toString().contains('APICipher2')) {
+      body = '{}';
+      setCookie = 'PUBLIC=1; Path=/';
     } else {
       body = cookie == 'JSESSIONID=$currentSession'
           ? '<table><tbody></tbody></table>'

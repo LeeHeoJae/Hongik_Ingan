@@ -127,7 +127,7 @@ final class SchoolTransportWeb
     String method,
     Future<Response<T>> Function() send,
   ) {
-    if (!_cookieStore.isAuthHost(target)) {
+    if (options.isPublic || !_cookieStore.isAuthHost(target)) {
       return _send(target, options, method, send, _authGeneration);
     }
     final generation = _authGeneration;
@@ -160,10 +160,12 @@ final class SchoolTransportWeb
       method,
       stage: options.timeoutProfile.name,
     );
-    final hadCookies = _cookieStore.headerFor(target) != null;
+    final hadCookies =
+        !options.isPublic && _cookieStore.headerFor(target) != null;
+    bool canCapture() => !options.isPublic && generation == _authGeneration;
     try {
       final response = await send();
-      if (generation == _authGeneration) _captureResponseMetadata(response);
+      if (canCapture()) _captureResponseMetadata(response);
       requestLog.finish(
         response,
         context: _requestLogContext(hadCookies, response),
@@ -172,7 +174,7 @@ final class SchoolTransportWeb
     } on DioException catch (error) {
       error.requestOptions.extra[logRequestIdKey] = requestLog.id;
       final response = error.response;
-      if (response != null && generation == _authGeneration) {
+      if (response != null && canCapture()) {
         _captureResponseMetadata(response);
       }
       requestLog.finish(
@@ -291,7 +293,7 @@ final class SchoolTransportWeb
       headers['X-Target-Retry'] = 'false';
     }
 
-    if (_cookieStore.isAuthHost(target)) {
+    if (!options.isPublic && _cookieStore.isAuthHost(target)) {
       headers['X-Target-Cookie-Store'] = _cookieStore.encodedForProxy();
     }
 

@@ -136,6 +136,7 @@ class CafeteriaMenuService {
       options: SchoolRequestOptions(
         responseType: ResponseType.plain,
         headers: const {'Accept': 'application/json,*/*'},
+        isPublic: true,
         cacheMode: cacheMode,
         cacheDay: campusDateKey(_clock()),
       ),

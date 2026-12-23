@@ -61,6 +61,7 @@ final class SchoolTransportNative implements SchoolTransport {
   Future<void> _cookieWrites = Future.value();
   int _authGeneration = 0;
   static const _generationKey = 'schoolAuthGeneration';
+  static const _publicKey = 'schoolPublicRequest';
   static final List<Uri> _authCookieUris = [
     Uri.parse('https://hongik.ac.kr/'),
     Uri.parse('https://my.hongik.ac.kr/'),
@@ -78,6 +79,7 @@ final class SchoolTransportNative implements SchoolTransport {
   }) {
     return _request<T>(
       target,
+      options,
       (generation) => _dio.get<T>(
         target,
         queryParameters: queryParameters,
@@ -95,6 +97,7 @@ final class SchoolTransportNative implements SchoolTransport {
   }) {
     return _request<T>(
       target,
+      options,
       (generation) => _dio.post<T>(
         target,
         data: data,
@@ -106,11 +109,12 @@ final class SchoolTransportNative implements SchoolTransport {
 
   Future<Response<T>> _request<T>(
     String target,
+    SchoolRequestOptions options,
     Future<Response<T>> Function(int generation) send,
   ) {
     final generation = _authGeneration;
     final host = Uri.parse(target).host;
-    if (!_authCookieUris.any((uri) => uri.host == host)) {
+    if (options.isPublic || !_authCookieUris.any((uri) => uri.host == host)) {
       return send(generation);
     }
     // Session cookies may rotate; authenticated requests must keep their order.
@@ -185,7 +189,11 @@ final class SchoolTransportNative implements SchoolTransport {
     }
 
     return Options(
-      extra: {logStageKey: timeoutProfile.name, _generationKey: generation},
+      extra: {
+        logStageKey: timeoutProfile.name,
+        _generationKey: generation,
+        _publicKey: options.isPublic,
+      },
       headers: headers,
       contentType: options.contentType,
       responseType: options.responseType,
@@ -223,8 +231,16 @@ final class _SessionCookieManager extends CookieManager {
 
   final SchoolTransportNative _transport;
 
+  bool _isPublic(RequestOptions options) =>
+      options.extra[SchoolTransportNative._publicKey] == true;
+
   @override
-  Future<void> saveCookies(Response response) {
+  Future<String> loadCookies(RequestOptions options) async =>
+      _isPublic(options) ? '' : await super.loadCookies(options);
+
+  @override
+  Future<void> saveCookies(Response response) async {
+    if (_isPublic(response.requestOptions)) return;
     return _transport._writeCookies(() async {
       if (response.requestOptions.extra[SchoolTransportNative._generationKey] !=
           _transport._authGeneration) {
