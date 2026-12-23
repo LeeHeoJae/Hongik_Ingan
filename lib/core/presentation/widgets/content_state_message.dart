@@ -102,70 +102,80 @@ class CompactContentStateMessage extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette =
         Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
+    final button = isLoading || actionLabel == null
+        ? null
+        : FilledButton(
+            onPressed: onAction,
+            style:
+                (tone == ContentStateTone.error
+                        ? const ButtonStyle()
+                        : tonalButtonStyle(context))
+                    .copyWith(
+                      minimumSize: const WidgetStatePropertyAll(Size(96, 44)),
+                    ),
+            child: Text(actionLabel!),
+          );
+    // Beside large text the button would leave no room for the message.
+    final stacked =
+        button != null && MediaQuery.textScalerOf(context).scale(14) > 19;
+    final content = Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        if (isLoading)
+          const SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        else
+          Icon(
+            icon,
+            size: 22,
+            color: tone == ContentStateTone.error
+                ? palette.brandRed
+                : palette.brandBlue,
+          ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Semantics(
+            label: '$title. $message',
+            liveRegion: true,
+            container: true,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  message,
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: palette.textSecondary),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (button != null && !stacked) ...[const SizedBox(width: 12), button],
+      ],
+    );
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: palette.cardSurfaceMuted,
         borderRadius: BorderRadius.circular(14),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          if (isLoading)
-            const SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2),
+      child: stacked
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [content, const SizedBox(height: 12), button],
             )
-          else
-            Icon(
-              icon,
-              size: 22,
-              color: tone == ContentStateTone.error
-                  ? palette.brandRed
-                  : palette.brandBlue,
-            ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Semantics(
-              label: '$title. $message',
-              liveRegion: true,
-              container: true,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: Theme.of(context).textTheme.bodyMedium
-                        ?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    message,
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: palette.textSecondary),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (!isLoading && actionLabel != null) ...[
-            const SizedBox(width: 12),
-            FilledButton(
-              onPressed: onAction,
-              style:
-                  (tone == ContentStateTone.error
-                          ? const ButtonStyle()
-                          : tonalButtonStyle(context))
-                      .copyWith(
-                        minimumSize: const WidgetStatePropertyAll(Size(96, 44)),
-                      ),
-              child: Text(actionLabel!),
-            ),
-          ],
-        ],
-      ),
+          : content,
     );
   }
 }

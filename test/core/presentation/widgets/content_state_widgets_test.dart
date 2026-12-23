@@ -62,6 +62,42 @@ void main() {
     expect(retries, 1);
   });
 
+  testWidgets('큰 글자에서는 가로형 안내의 버튼을 글 아래에 둔다', (tester) async {
+    for (final scale in [1.0, 2.0]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+            child: Scaffold(
+              body: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: 288,
+                  child: CompactContentStateMessage(
+                    icon: Icons.wifi_off_rounded,
+                    title: '불러오지 못했어요',
+                    message: '연결을 확인해 주세요.',
+                    actionLabel: '다시 시도',
+                    onAction: () {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final message = tester.getRect(find.text('연결을 확인해 주세요.'));
+      final button = tester.getRect(find.byType(FilledButton));
+      if (scale == 1) {
+        expect(button.left, greaterThan(message.right));
+      } else {
+        expect(button.top, greaterThan(message.bottom));
+        expect(button.width, 260);
+      }
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('채운 버튼은 오류의 다시 시도에만 쓴다', (tester) async {
     Future<Color?> background(ContentStateTone tone) async {
       await tester.pumpWidget(

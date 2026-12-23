@@ -271,7 +271,14 @@ class _WeeklyTimetableGrid extends StatelessWidget {
         ? lastClassHour + 1
         : lastClassHour;
     final hourCount = maxHour - minHour + 1;
-    final gridHeight = hourCount * _hourRowHeight;
+    // 큰 글자에서도 시각과 과목명이 잘리지 않도록 칸을 글자와 함께 키운다.
+    final textScale = math.max(
+      1.0,
+      MediaQuery.textScalerOf(context).scale(14) / 14,
+    );
+    final hourRowHeight = _hourRowHeight * textScale;
+    final hourColumnWidth = _hourColumnWidth * textScale;
+    final gridHeight = hourCount * hourRowHeight;
 
     final courseNames = blocks.map((b) => b.name).toSet().toList()..sort();
     final isDark = theme.brightness == Brightness.dark;
@@ -293,7 +300,7 @@ class _WeeklyTimetableGrid extends StatelessWidget {
         // Sticky weekday header
         Row(
           children: [
-            const SizedBox(width: _hourColumnWidth),
+            SizedBox(width: hourColumnWidth),
             for (final weekday in weekdays)
               Expanded(
                 child: Padding(
@@ -326,12 +333,12 @@ class _WeeklyTimetableGrid extends StatelessWidget {
                 children: [
                   // Hour labels
                   SizedBox(
-                    width: _hourColumnWidth,
+                    width: hourColumnWidth,
                     child: Column(
                       children: [
                         for (var h = minHour; h <= maxHour; h++)
                           SizedBox(
-                            height: _hourRowHeight,
+                            height: hourRowHeight,
                             child: Align(
                               alignment: Alignment.topCenter,
                               child: Padding(
@@ -367,7 +374,7 @@ class _WeeklyTimetableGrid extends StatelessWidget {
                               children: [
                                 for (var i = 0; i < hourCount; i++)
                                   SizedBox(
-                                    height: _hourRowHeight,
+                                    height: hourRowHeight,
                                     child: DecoratedBox(
                                       decoration: BoxDecoration(
                                         border: i == 0
@@ -390,6 +397,7 @@ class _WeeklyTimetableGrid extends StatelessWidget {
                                 context,
                                 block,
                                 minHour: minHour,
+                                hourRowHeight: hourRowHeight,
                                 isCurrent: identical(block, currentBlock),
                                 tintColor:
                                     courseColors[courseNames.indexOf(
@@ -404,6 +412,7 @@ class _WeeklyTimetableGrid extends StatelessWidget {
                                 context,
                                 nowMinutes: nowMinutes,
                                 minHour: minHour,
+                                hourRowHeight: hourRowHeight,
                               ),
                           ],
                         ),
@@ -422,9 +431,10 @@ class _WeeklyTimetableGrid extends StatelessWidget {
     BuildContext context, {
     required int nowMinutes,
     required int minHour,
+    required double hourRowHeight,
   }) {
     final color = Theme.of(context).colorScheme.error;
-    final top = ((nowMinutes - minHour * 60) / 60.0) * _hourRowHeight;
+    final top = ((nowMinutes - minHour * 60) / 60.0) * hourRowHeight;
     return Positioned(
       top: top - 3.5,
       left: 0,
@@ -450,15 +460,16 @@ class _WeeklyTimetableGrid extends StatelessWidget {
     BuildContext context,
     _TimetableBlock block, {
     required int minHour,
+    required double hourRowHeight,
     required bool isCurrent,
     required Color tintColor,
   }) {
     final theme = Theme.of(context);
     final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
-    final top = ((block.startMinute - minHour * 60) / 60.0) * _hourRowHeight;
+    final top = ((block.startMinute - minHour * 60) / 60.0) * hourRowHeight;
     final height = math.max(
       24.0,
-      ((block.endMinute - block.startMinute) / 60.0) * _hourRowHeight - 2,
+      ((block.endMinute - block.startMinute) / 60.0) * hourRowHeight - 2,
     );
     final bgColor = isCurrent ? theme.colorScheme.primary : tintColor;
     final fgColor = isCurrent
