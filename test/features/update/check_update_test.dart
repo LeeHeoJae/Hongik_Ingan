@@ -5,6 +5,15 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hongik_ingan/features/update/check_update.dart';
 import 'package:hongik_ingan/features/update/domain/update_check_result.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+
+PackageInfo _package(String version, {String? installerStore}) => PackageInfo(
+  appName: '홍익인간',
+  packageName: 'ae.heej.hongik_ingan',
+  version: version,
+  buildNumber: '1',
+  installerStore: installerStore,
+);
 
 void main() {
   for (final (current, latest, expected) in [
@@ -47,7 +56,7 @@ void main() {
       );
       final result = await checkUpdate(
         client: client,
-        readCurrentVersion: () async => current,
+        readPackageInfo: () async => _package(current),
       );
       expect(result.status, expected);
     });
@@ -75,7 +84,7 @@ void main() {
       );
       final result = await checkUpdate(
         client: client,
-        readCurrentVersion: () async => '1.0',
+        readPackageInfo: () async => _package('1.0'),
       );
       expect(result.status, UpdateCheckStatus.available);
       final info = result.info!;
@@ -105,7 +114,7 @@ void main() {
       );
       final result = await checkUpdate(
         client: client,
-        readCurrentVersion: () async => '1.0',
+        readPackageInfo: () async => _package('1.0'),
       );
       expect(result.status, UpdateCheckStatus.failed);
     });
@@ -119,12 +128,46 @@ void main() {
       addTearDown(client.close);
       final result = await checkUpdate(
         client: client,
-        readCurrentVersion: () async => '1.0',
+        readPackageInfo: () async => _package('1.0'),
       );
       expect(result.status, UpdateCheckStatus.failed);
       expect(adapter.closed, isFalse);
     },
   );
+
+  for (final (installer, expected) in [
+    (
+      'com.android.vending',
+      'https://play.google.com/store/apps/details?id=ae.heej.hongik_ingan',
+    ),
+    ('com.google.android.packageinstaller', 'https://example.com/app.apk'),
+    (null, 'https://example.com/app.apk'),
+  ]) {
+    test('update address for installer $installer', () async {
+      final client = Dio();
+      addTearDown(client.close);
+      client.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            handler.resolve(
+              Response(
+                requestOptions: options,
+                data: {
+                  'latest_version': '2.0',
+                  'update_url': 'https://example.com/app.apk',
+                },
+              ),
+            );
+          },
+        ),
+      );
+      final result = await checkUpdate(
+        client: client,
+        readPackageInfo: () async => _package('1.0', installerStore: installer),
+      );
+      expect(result.info!.updateUrl, expected);
+    });
+  }
 
   test('matching version is explicitly up to date', () async {
     final client = Dio();
@@ -146,7 +189,7 @@ void main() {
     );
     final result = await checkUpdate(
       client: client,
-      readCurrentVersion: () async => '1.0',
+      readPackageInfo: () async => _package('1.0'),
     );
     expect(result.status, UpdateCheckStatus.upToDate);
     expect(result.info, isNull);

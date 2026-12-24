@@ -1,16 +1,20 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:hongik_ingan/core/logging/logger.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:pub_semver/pub_semver.dart';
+
 import 'domain/update_info.dart';
 import 'domain/update_check_result.dart';
 
+const _versionUrl =
+    'https://gist.githubusercontent.com/LeeHeoJae/a502eae74c816183f7bd9a3563f51a1d/raw/version.json';
+const _playStoreInstaller = 'com.android.vending';
+
 Future<UpdateCheckResult> checkUpdate({
   Dio? client,
-  Future<String> Function()? readCurrentVersion,
+  Future<PackageInfo> Function()? readPackageInfo,
 }) async {
   final dio =
       client ??
@@ -21,19 +25,12 @@ Future<UpdateCheckResult> checkUpdate({
         ),
       );
   try {
-    String gistRawUrl = 'https://cutly.kr/K6vrdl';
-    if (kDebugMode) {
-      // 테스트 버전은 기록에 남지 않도록
-      gistRawUrl =
-          'https://gist.githubusercontent.com/LeeHeoJae/a502eae74c816183f7bd9a3563f51a1d/raw/version.json';
-    }
-    final response = await dio.get(gistRawUrl);
+    final response = await dio.get(_versionUrl);
     final Map<String, dynamic> responseData = response.data is String
         ? jsonDecode(response.data)
         : response.data;
-    final currentVersion =
-        await (readCurrentVersion?.call() ??
-            PackageInfo.fromPlatform().then((info) => info.version));
+    final package = await (readPackageInfo ?? PackageInfo.fromPlatform)();
+    final currentVersion = package.version;
     final String latestVersion = responseData['latest_version'];
     final String updateUrl = responseData['update_url'];
     final String notice = responseData['notice'] ?? '';
@@ -52,7 +49,10 @@ Future<UpdateCheckResult> checkUpdate({
         UpdateInfo(
           currentVersion: currentVersion,
           latestVersion: latestVersion,
-          updateUrl: updateUrl,
+          // Play에서 설치한 앱은 Play 밖의 파일로 업데이트할 수 없어요.
+          updateUrl: package.installerStore == _playStoreInstaller
+              ? 'https://play.google.com/store/apps/details?id=${package.packageName}'
+              : updateUrl,
           notice: notice,
         ),
       );
