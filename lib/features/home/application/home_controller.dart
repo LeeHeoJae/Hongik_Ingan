@@ -215,14 +215,19 @@ class HomeController extends _$HomeController {
             loginStatus: expiredWithoutCredentials
                 ? LoginStatus.expired
                 : LoginStatus.verificationFailed,
-            statusMessage: state.recoveryPhase.message ?? '학교 연결을 복구하지 못했어요.',
+            statusMessage: switch (state.recoveryPhase) {
+              SessionRecoveryPhase.credentialsUnavailable ||
+              SessionRecoveryPhase.credentialsRejected =>
+                '${state.recoveryPhase.message}.',
+              _ => '학교 연결을 복구하지 못했어요. 잠시 후 다시 시도해 주세요.',
+            },
           );
           return;
         case SessionStatus.unknown:
           state = state.copyWith(
             isLoggedIn: false,
             loginStatus: LoginStatus.verificationFailed,
-            statusMessage: '로그인 상태를 확인하지 못했어요. 네트워크 연결을 확인해 주세요.',
+            statusMessage: '네트워크 연결을 확인하고 다시 시도해 주세요.',
           );
           return;
       }
@@ -656,7 +661,7 @@ class HomeController extends _$HomeController {
           ? '자동으로 로그인하고 있어요.'
           : securityCode != null
           ? '보안코드를 확인하고 있어요.'
-          : '홍대 서버와 보안 통신 중...',
+          : '로그인하고 있어요.',
       recoveryPhase: SessionRecoveryPhase.idle,
     );
     ({String body, DateTime receivedAt})? attendancePage;

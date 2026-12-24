@@ -90,10 +90,9 @@ class _SchoolAttendanceTableState extends ConsumerState<SchoolAttendanceTable> {
     final grid = _grid;
     final tally = widget.detail.tally;
     // Short, large-text screens keep the table usable; the course list
-    // still shows late and absent counts.
-    final showTally =
-        tally.present + tally.late + tally.absent > 0 &&
-        MediaQuery.sizeOf(context).height >= scaler.scale(320);
+    // still shows the term and late and absent counts.
+    final isShort = MediaQuery.sizeOf(context).height < scaler.scale(320);
+    final showTally = tally.present + tally.late + tally.absent > 0 && !isShort;
     final now = ref.watch(campusClockProvider)();
     final target = attendanceWeekTarget(widget.detail, now);
     final currentWeek = target?.isCurrentWeek == true ? target!.week : null;
@@ -199,7 +198,9 @@ class _SchoolAttendanceTableState extends ConsumerState<SchoolAttendanceTable> {
           children: [
             Expanded(
               child: Text(
-                '${widget.detail.course.key.termLabel} · ${widget.detail.course.codeLabel}',
+                isShort
+                    ? widget.detail.course.codeLabel
+                    : '${widget.detail.course.key.termLabel} · ${widget.detail.course.codeLabel}',
                 style: secondaryStyle,
               ),
             ),

@@ -26,12 +26,12 @@ class LectureFetchResult {
   const LectureFetchResult.success(Lecture lecture)
     : this._(
         status: LectureFetchStatus.success,
-        message: '출석 가능한 수업을 찾았어요.',
+        message: '출결 가능한 수업을 찾았어요.',
         lecture: lecture,
       );
 
   const LectureFetchResult.empty()
-    : this._(status: LectureFetchStatus.empty, message: '현재 출석 가능한 수업이 없어요.');
+    : this._(status: LectureFetchStatus.empty, message: '현재 출결 가능한 수업이 없어요.');
 
   const LectureFetchResult.failure({
     required String message,
@@ -252,7 +252,7 @@ class AttendanceService {
           level: LogLevel.warning,
         );
         return const AttendanceSubmissionResult.failure(
-          '출석 정보를 준비하지 못했어요. 다시 시도해 주세요.',
+          '출결 정보를 준비하지 못했어요. 다시 시도해 주세요.',
         );
       }
 
@@ -365,7 +365,7 @@ class AttendanceService {
     }
     if (inspected.sessionExpired) {
       return const AttendanceSubmissionResult.sessionExpired(
-        '출결 서버 세션이 만료됐어요. 세션을 확인한 뒤 출결 번호를 다시 입력해 주세요.',
+        '출결 서버 세션이 만료됐어요. 수업을 다시 확인한 뒤 출결 번호를 입력해 주세요.',
       );
     }
     return null;

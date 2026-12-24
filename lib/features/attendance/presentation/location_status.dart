@@ -209,7 +209,7 @@ class LocationStatusLine extends ConsumerWidget {
 
   String _describe(Position position) {
     if (position.accuracy > _inaccurateAccuracyMeters) {
-      return '위치 부정확';
+      return '위치가 정확하지 않아요';
     }
     final meters = Geolocator.distanceBetween(
       position.latitude,
@@ -230,7 +230,7 @@ class LocationStatusLine extends ConsumerWidget {
     final status = loading
         ? '위치 확인 중'
         : failed
-        ? '위치 실패'
+        ? '위치 확인 실패'
         : position == null
         ? '위치 확인'
         : _describe(position);

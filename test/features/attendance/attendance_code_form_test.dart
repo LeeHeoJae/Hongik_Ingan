@@ -143,7 +143,7 @@ void main() {
       final viewport = find.byKey(
         const ValueKey('attendance-code-scroll-body'),
       );
-      final label = find.text('인증번호 4자리');
+      final label = find.text('출결 번호 4자리');
       expect(label, findsOneWidget);
       expect(
         tester.getTopLeft(label).dy,

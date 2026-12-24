@@ -396,7 +396,7 @@ void main() {
               .reduce(math.min);
       final sideBefore = sideTop();
       expect(sideBefore, greaterThan(before.bottom));
-      for (final label in ['열람실', '학식 메뉴', '로그인·출결']) {
+      for (final label in ['열람실', '학식 메뉴', '전자출결']) {
         await tester.tap(find.text(label));
         await tester.pump();
         expect(tester.getRect(header), before);
@@ -699,9 +699,9 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('열람실'));
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('로그인·출결'));
+        await tester.ensureVisible(find.text('전자출결'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('로그인·출결'));
+        await tester.tap(find.text('전자출결'));
         await tester.pumpAndSettle();
         expect(tester.getSize(panel).height, expectedAttendanceHeight());
       }
@@ -816,7 +816,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('detail-menu')), findsOneWidget);
 
-    await tester.tap(find.text('로그인·출결'));
+    await tester.tap(find.text('전자출결'));
     await tester.pumpAndSettle();
     expect(find.text('attendance: 1'), findsOneWidget);
     expect(selected, [
@@ -1017,7 +1017,7 @@ void main() {
       tester.getRect(find.byKey(const ValueKey('home-service-seat'))).height,
       220,
     );
-    await tester.tap(find.text('로그인·출결'));
+    await tester.tap(find.text('전자출결'));
     await tester.pumpAndSettle();
     expect(tester.getRect(attendance).height, 220);
     expect(find.text('attendance: 1'), findsOneWidget);
@@ -1365,7 +1365,7 @@ void main() {
 
     await tester.tap(find.text('열람실'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('로그인·출결'));
+    await tester.tap(find.text('전자출결'));
     await tester.pumpAndSettle();
 
     final after = tester.state<ScrollableState>(scrollable).position.pixels;
@@ -1448,7 +1448,7 @@ void main() {
         expect(bodyRect.right, closeTo(cardRect.right, 0.1));
         final outgoing = opacity(tester, HomeService.attendance, 'detail');
         final incoming = opacity(tester, HomeService.seat, 'detail');
-        await tester.tap(find.text('로그인·출결'));
+        await tester.tap(find.text('전자출결'));
         await tester.pump();
         expect(
           opacity(tester, HomeService.attendance, 'detail'),

@@ -109,12 +109,10 @@ class _TimetableSheetViewState extends State<_TimetableSheetView> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
     final isSheet = widget.sheetPresentation;
     final topInset = isSheet && MediaQuery.sizeOf(context).height >= 600
         ? 4.0
         : 16.0;
-    final todayLabel = '${_weekdayLabels[widget.campusNow.weekday - 1]}요일';
     final horizontalPad = isSheet ? 16.0 : 24.0;
     final selectedDetail = _selectedDetail;
     return Padding(
@@ -136,13 +134,6 @@ class _TimetableSheetViewState extends State<_TimetableSheetView> {
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
-                  ),
-                ),
-                Text(
-                  '오늘 $todayLabel',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: palette.textSecondary,
-                    fontSize: 13,
                   ),
                 ),
                 if (!isSheet) ...[

@@ -148,7 +148,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(inside(second, '기계학습기초'), findsOneWidget);
       expect(inside(second, secondMessage), findsOneWidget);
-      expect(inside(second, '서버 결과 확인 불가'), findsOneWidget);
+      expect(inside(second, '결과 미확인'), findsOneWidget);
       expect(
         find.descendant(
           of: second,
@@ -272,7 +272,7 @@ void main() {
         scenario.size.width >= 960 ? findsOneWidget : findsNothing,
       );
       await tester.scrollUntilVisible(
-        find.text('서버 결과 확인 불가'),
+        find.text('결과 미확인'),
         100,
         scrollable: find.descendant(
           of: find.byType(AttendanceHistoryView),
@@ -280,7 +280,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('서버 결과 확인 불가'), findsOneWidget);
+      expect(find.text('결과 미확인'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await dismissAttendanceRecords(tester);
       await tester.pumpAndSettle();

@@ -135,20 +135,12 @@ class _AttendanceHistoryViewState extends ConsumerState<AttendanceHistoryView> {
                         : '이 과목의 요청 기록이 없어요.',
                     message: widget.courseFilter == null
                         ? '이 기기에서 보낸 최근 20건을 보여줘요.'
-                        : '과목 식별 정보가 없는 이전 기록은 전체 요청 기록에서 확인해요.',
+                        : '과목을 알 수 없는 이전 기록은 전체 요청 기록에서 확인해요.',
                   );
                 }
-                final course = widget.courseFilter;
-                late final String introduction;
-                if (course == null) {
-                  introduction = widget.compactSheet
-                      ? '이 기기에서 보낸 최근 20건 · 한국 시간'
-                      : '이 기기에서 보낸 최근 20건이에요.\n요청 시각은 한국 시간 기준이에요.';
-                } else {
-                  introduction = widget.compactSheet
-                      ? '${course.name}\n최근 20건 중 이 과목의 요청이에요. 식별 정보가 없는 이전 기록은 전체 요청 기록에서 확인해요.'
-                      : '${course.name}\n최근 20건 중 이 과목의 요청이에요.\n식별 정보가 없는 이전 기록은 전체 요청 기록에서 확인해요.';
-                }
+                final introduction = widget.courseFilter == null
+                    ? '이 기기에서 보낸 최근 20건 · 한국 시간'
+                    : '과목을 알 수 없는 이전 기록은 전체 요청 기록에서 확인해요.';
                 return Scrollbar(
                   controller: _scrollController,
                   thumbVisibility: true,
@@ -203,7 +195,7 @@ class _HistoryRecord extends StatelessWidget {
       height: 1.5,
     );
     final responseLabel = record.hasKnownResult
-        ? Text('서버 응답', style: secondaryStyle)
+        ? Text('학교 안내', style: secondaryStyle)
         : Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -218,7 +210,7 @@ class _HistoryRecord extends StatelessWidget {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  '서버 결과 확인 불가',
+                  '결과 미확인',
                   style: secondaryStyle?.copyWith(color: palette.warning),
                 ),
               ),

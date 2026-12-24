@@ -75,7 +75,7 @@ class AttendanceLocationService {
     final asksInApp = !isWeb && permission == LocationPermission.denied;
     if ((asksInBrowser || asksInApp) && confirmPermission != null) {
       if (!await confirmPermission()) {
-        throw Exception('출석 확인을 위해 위치 권한이 필요해요.');
+        throw Exception('출결 확인을 위해 위치 권한이 필요해요.');
       }
     }
     if (asksInApp) {
@@ -85,7 +85,7 @@ class AttendanceLocationService {
             throw Exception('위치 권한 확인 시간이 초과됐어요. 위치 권한을 허용한 뒤 다시 시도해 주세요.'),
       );
       if (permission == LocationPermission.denied) {
-        throw Exception('출석 확인을 위해 위치 권한이 필요해요.');
+        throw Exception('출결 확인을 위해 위치 권한이 필요해요.');
       }
     }
     if (permission == LocationPermission.deniedForever) {
@@ -95,7 +95,7 @@ class AttendanceLocationService {
           Geolocator.openAppSettings,
         );
       }
-      throw Exception('위치 권한이 영구적으로 거부됐어요. 브라우저 또는 기기 설정에서 권한을 허용해 주세요.');
+      throw Exception('위치 권한이 거부돼 있어요. 브라우저 또는 기기 설정에서 위치 권한을 허용해 주세요.');
     }
 
     if (!isWeb) {
@@ -141,7 +141,7 @@ class AttendanceLocationService {
       throw Exception(
         isWeb
             ? '위치 권한이 필요해요. 브라우저 또는 기기 설정에서 위치 권한을 허용해 주세요.'
-            : '출석 확인을 위해 위치 권한이 필요해요.',
+            : '출결 확인을 위해 위치 권한이 필요해요.',
       );
     } catch (e, stack) {
       logMsg(

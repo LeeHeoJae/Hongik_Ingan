@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_animated_switcher.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_location_service.dart';
 import 'package:hongik_ingan/features/attendance/domain/attendance_submission_result.dart';
@@ -216,7 +217,7 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
           (next.phase == AttendancePhase.locating ||
               next.phase == AttendancePhase.submitting)) {
         final message = next.phase == AttendancePhase.submitting
-            ? '출석을 제출하고 있어요.'
+            ? '출결 번호를 제출하고 있어요.'
             : '위치를 확인하고 있어요.';
         if (_flow!.value.message != message) {
           _flow!.value = AttendanceDialogState.processing(message);
@@ -253,8 +254,9 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
         (recoveryMessage != null
             ? (lecture != null ? '이전 조회 정보' : null)
             : null) ??
-        (displayError != null && attendance.isLectureStale && lecture != null
-            ? '$displayError 이전 조회 정보'
+        // 연결 지연은 제목이 이미 알려준다.
+        (displayError == AttendanceController.connectionDelayMessage
+            ? null
             : displayError) ??
         ((isFetching || attendance.isLectureStale) && lecture != null
             ? '이전 조회 정보'
@@ -282,7 +284,7 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
         final statusMessage = AttendanceStatusMessage(
           key: const ValueKey('attendance-status-message'),
           title: _interactionError != null
-              ? '출결 진행 실패'
+              ? '출결을 진행하지 못했어요'
               : recoveryMessage ?? _statusTitle(attendance),
           description: description,
           schedule: description == schedule?.label ? schedule : null,
@@ -306,8 +308,9 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
               ? Icons.error_outline_rounded
               : recoveryMessage != null && widget.recoveryPhase.isActive
               ? Icons.refresh_rounded
+              // 패널 제목의 체크 아이콘과 겹치므로 따로 두지 않는다.
               : canEnterCode
-              ? Icons.check_circle_outline_rounded
+              ? null
               : switch (attendance.phase) {
                   AttendancePhase.fetchingLecture => Icons.refresh_rounded,
                   AttendancePhase.enteringCode => Icons.keyboard_rounded,
@@ -352,24 +355,32 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
                                 fontWeight: FontWeight.w500,
                               ),
                         ),
-                        TextButton.icon(
-                          onPressed: attendance.isBusy ? null : _refreshLecture,
-                          style: TextButton.styleFrom(
-                            foregroundColor: palette.textSecondary,
-                            minimumSize: const Size(32, 32),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            visualDensity: VisualDensity.standard,
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            textStyle: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  fontSize: 13,
-                                  height: 1.3,
-                                  fontWeight: FontWeight.w500,
-                                ),
+                        // 아래 버튼이 같은 새로고침을 할 때는 숨긴다.
+                        if (!attendance.isLectureStale &&
+                            attendance.error == null &&
+                            !recoveryFailed)
+                          TextButton.icon(
+                            onPressed: attendance.isBusy
+                                ? null
+                                : _refreshLecture,
+                            style: TextButton.styleFrom(
+                              foregroundColor: palette.textSecondary,
+                              minimumSize: const Size(32, 32),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              visualDensity: VisualDensity.standard,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                              textStyle: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    fontSize: 13,
+                                    height: 1.3,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                            ),
+                            icon: const Icon(Icons.refresh_rounded, size: 16),
+                            label: const Text('수업 정보 새로고침'),
                           ),
-                          icon: const Icon(Icons.refresh_rounded, size: 16),
-                          label: const Text('수업 정보 새로고침'),
-                        ),
                         if (!mobile) const LocationStatusLine(),
                       ],
                     ),
@@ -387,10 +398,15 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
             ? '연결 확인 중'
             : switch (attendance.phase) {
                 AttendancePhase.fetchingLecture =>
-                  submissionResult != null ? '수업 확인 중' : '수업 조회 중',
+                  submissionResult != null
+                      ? '수업 확인 중'
+                      : hasDisplayLecture
+                      ? '수업 조회 중'
+                      // 바로 위 상태 제목이 조회 중임을 알려준다.
+                      : '수업 새로고침',
                 AttendancePhase.enteringCode => '번호 입력 중',
                 AttendancePhase.locating => '위치 확인 중',
-                AttendancePhase.submitting => '출석 제출 중',
+                AttendancePhase.submitting => '출결 제출 중',
                 AttendancePhase.idle =>
                   submissionResult != null
                       ? '수업 다시 확인'
@@ -500,23 +516,23 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
   String _statusTitle(AttendanceState attendance) {
     final result = attendance.submissionResult;
     if (result != null) {
-      return result.isUnconfirmed ? '출결 처리 여부 확인 불가' : '출결 안내';
+      return result.isUnconfirmed ? '출결 결과를 확인해 주세요' : '출결 안내';
     }
     if (attendance.isLectureStale && !attendance.sessionExpired) {
-      return attendance.error == null ? '수업 정보 확인 중' : '학교 연결 지연';
+      return attendance.error == null ? '수업 정보 확인 중' : '학교 연결이 늦어지고 있어요';
     }
-    if (attendance.error != null) return '수업 조회 실패';
+    if (attendance.error != null) return '수업을 불러오지 못했어요';
     return switch (attendance.phase) {
       AttendancePhase.fetchingLecture => '수업 조회 중',
       AttendancePhase.enteringCode => '출결 번호 입력 중',
       AttendancePhase.locating => '위치 확인 중',
-      AttendancePhase.submitting => '출석 제출 중',
+      AttendancePhase.submitting => '출결 제출 중',
       AttendancePhase.idle =>
         attendance.currentLecture != null
             ? '번호 입력 가능'
             : attendance.hasCheckedLecture
             ? '출결 가능한 수업이 없어요'
-            : '수업 확인 전',
+            : '아직 수업을 확인하지 않았어요',
     };
   }
 
@@ -618,8 +634,8 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
                 (dialogContext) => AppDialog(
                   key: const ValueKey('attendance-retry-confirmation'),
                   title: const Text('출결 결과 확인'),
-                  content: const Text(
-                    '이전 요청의 처리 여부를 확인하지 못했어요. 학교 출결 내역을 확인한 뒤 다시 입력해 주세요. 다시 입력하면 요청을 한 번 더 보내요.',
+                  content: const KeepWordsText(
+                    '이전 요청이 처리됐는지 확인하지 못했어요. 다시 입력하면 요청을 한 번 더 보내니, 학교 출결 내역을 먼저 확인해 주세요.',
                   ),
                   secondaryAction: OutlinedButton(
                     onPressed: () => Navigator.of(dialogContext).pop(),

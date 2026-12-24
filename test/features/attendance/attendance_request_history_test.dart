@@ -240,7 +240,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('attendance-history-button')));
       await tester.pumpAndSettle();
       expect(find.text('출결 번호  0705'), findsOneWidget);
-      expect(find.text('서버 응답'), findsOneWidget);
+      expect(find.text('학교 안내'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     },
@@ -381,7 +381,7 @@ void main() {
         expect(find.text('요청 시각  2026.10.04 10:02:03'), findsOneWidget);
         expect(find.text('출결 번호  0123'), findsOneWidget);
         expect(
-          find.text(scenario.response ? '서버 응답' : '서버 결과 확인 불가'),
+          find.text(scenario.response ? '학교 안내' : '결과 미확인'),
           findsOneWidget,
         );
         expect(
@@ -550,12 +550,12 @@ void main() {
     expect(
       tester
           .widget<ElevatedButton>(
-            find.widgetWithText(ElevatedButton, '출석 제출 중'),
+            find.widgetWithText(ElevatedButton, '출결 제출 중'),
           )
           .onPressed,
       isNull,
     );
-    expect(find.text('출석을 제출하고 있어요.'), findsOneWidget);
+    expect(find.text('출결 번호를 제출하고 있어요.'), findsOneWidget);
     final pending = await h.repository.load('student');
     expect(pending, hasLength(1));
     expect(pending.single.hasKnownResult, isFalse);
@@ -569,7 +569,7 @@ void main() {
     await tester.ensureVisible(historyButton);
     await tester.tap(historyButton);
     await tester.pumpAndSettle();
-    expect(find.text('서버 응답'), findsOneWidget);
+    expect(find.text('학교 안내'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(AttendanceHistoryView),
@@ -577,7 +577,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('서버 결과 확인 불가'), findsNothing);
+    expect(find.text('결과 미확인'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

@@ -50,7 +50,7 @@ void main() {
   test('a populated history summary has more gaps to give up', () {
     final empty = presentation();
     final populated = presentation(history: records);
-    expect(empty.showHistory, isTrue);
+    expect(empty.showHistory, isFalse);
     expect(populated.showHistory, isTrue);
     expect(
       populated.heightReduction(HomeAttendanceDensity.tight),

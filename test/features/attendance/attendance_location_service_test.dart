@@ -68,7 +68,7 @@ void main() {
             return false;
           },
         ),
-        failsWith('출석 확인을 위해 위치 권한이 필요해요'),
+        failsWith('출결 확인을 위해 위치 권한이 필요해요'),
       );
       expect(confirmed, 1);
       expect(geolocator.permissionRequests, 0);
@@ -95,7 +95,7 @@ void main() {
           return false;
         },
       ),
-      failsWith('출석 확인을 위해 위치 권한이 필요해요'),
+      failsWith('출결 확인을 위해 위치 권한이 필요해요'),
     );
     expect(confirmed, 1);
     expect(geolocator.positionRequests, 0);

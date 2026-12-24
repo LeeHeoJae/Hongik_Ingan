@@ -12,7 +12,10 @@ class AttendanceCourseKey {
   final String section;
 
   String get id => '$year:$semester:$courseCode:$section';
-  String get termLabel => '$year-$semester';
+  String get termLabel => switch (semester) {
+    '1' || '2' => '$year년 $semester학기',
+    _ => '$year-$semester',
+  };
   Map<String, String> toParams() => {
     'yy': year,
     'hakgi': semester,

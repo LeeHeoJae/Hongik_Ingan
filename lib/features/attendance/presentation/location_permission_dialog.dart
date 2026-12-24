@@ -14,8 +14,8 @@ Future<bool> showLocationPermissionDialog(BuildContext context) async {
     builder: (dialogContext) => AppDialog(
       key: const ValueKey('location-permission-rationale'),
       leading: const AppDialogIcon(Icons.location_on_rounded),
-      title: const Text('출석 확인에 위치가 필요해요'),
-      content: const Text('출석 제출과 학교까지 거리 확인에만 사용해요.'),
+      title: const Text('출결 확인에 위치가 필요해요'),
+      content: const Text('출결 제출과 학교까지 거리 확인에만 사용해요.'),
       secondaryAction: OutlinedButton(
         onPressed: () => Navigator.of(dialogContext).pop(false),
         child: const Text('나중에'),

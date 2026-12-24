@@ -166,7 +166,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('수업 확인 전'), findsOneWidget);
+    expect(find.text('아직 수업을 확인하지 않았어요'), findsOneWidget);
     _expectInactiveActionIcon(tester);
     expect(find.text('검증된 수업'), findsNothing);
 
@@ -189,7 +189,7 @@ void main() {
       const AttendanceState(hasCheckedLecture: true, error: '서버에 연결하지 못했어요.'),
     );
     await tester.pump();
-    expect(find.text('수업 조회 실패'), findsOneWidget);
+    expect(find.text('수업을 불러오지 못했어요'), findsOneWidget);
     expect(find.text('출결 가능한 수업이 없어요'), findsNothing);
     expect(find.text('서버에 연결하지 못했어요.'), findsOneWidget);
     await tester.tap(find.text('다시 시도'));
@@ -254,7 +254,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('출석 제출 중'), findsWidgets);
+    expect(find.text('출결 제출 중'), findsWidgets);
     expect(tester.takeException(), isNull);
     await tester.pumpAndSettle();
   });
@@ -451,13 +451,17 @@ void main() {
             currentLecture: lecture,
             hasCheckedLecture: true,
             isLectureStale: true,
-            error: '학교 연결이 지연되고 있어요.',
+            error: AttendanceController.connectionDelayMessage,
           ),
         );
         await tester.pump();
         expect(find.text('Course'), findsOneWidget);
-        expect(find.text('학교 연결 지연'), findsOneWidget);
-        expect(find.textContaining('이전 조회 정보'), findsOneWidget);
+        expect(find.text('학교 연결이 늦어지고 있어요'), findsOneWidget);
+        expect(find.textContaining('지연되고'), findsNothing);
+        expect(find.text('이전 조회 정보'), findsOneWidget);
+        // 같은 새로고침 버튼을 두 개 두지 않는다.
+        expect(find.text('다시 시도'), findsOneWidget);
+        expect(find.text('수업 정보 새로고침'), findsNothing);
         expect(find.text('출결 번호 입력'), findsNothing);
         expect(tester.takeException(), isNull);
       },

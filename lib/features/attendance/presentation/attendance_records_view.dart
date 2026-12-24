@@ -374,11 +374,11 @@ class _SchoolAttendanceView extends ConsumerWidget {
                               ? overview.staleDetails.contains(item.key.id)
                                     ? '갱신 실패 · 이전 정보'
                                     : detail.isPublished
-                                    ? '출결표 공개'
+                                    ? null
                                     : '출결표 비공개'
                               : detailState?.hasError == true ||
                                     overview.courseRefreshFailed
-                              ? '출결표 확인하지 못함'
+                              ? '출결표 확인 실패'
                               : '출결표 확인 중';
                           final tally = detail?.isPublished == true
                               ? detail!.tally
@@ -406,7 +406,7 @@ class _SchoolAttendanceView extends ConsumerWidget {
                                 text: [
                                   item.key.termLabel,
                                   item.codeLabel,
-                                  status,
+                                  ?status,
                                 ].join(' · '),
                                 children: [
                                   for (final (label, color) in issues) ...[
@@ -533,8 +533,8 @@ class _SchoolAttendanceDetailView extends StatelessWidget {
     if (!detail.isPublished) {
       return ContentStateMessage(
         icon: Icons.lock_outline_rounded,
-        title: '출결표가 공개되지 않았어요.',
-        message: '학교에서 이 과목의 출결표를 공개하지 않았어요.',
+        title: '학교에서 출결표를 공개하지 않았어요.',
+        message: '',
         actionLabel: '이 과목의 요청 기록 보기',
         actionIcon: Icons.history_rounded,
         onAction: onShowRequests,

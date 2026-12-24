@@ -151,8 +151,8 @@ void main() {
     expect(attendance.requests, 1);
 
     attendance.fails = false;
-    expect(find.text('위치 실패'), findsOneWidget);
-    await tester.tap(find.text('위치 실패'));
+    expect(find.text('위치 확인 실패'), findsOneWidget);
+    await tester.tap(find.text('위치 확인 실패'));
     await tester.pumpAndSettle();
     expect(attendance.requests, 2);
     expect(find.text('홍익대로부터 100m'), findsOneWidget);
@@ -181,7 +181,7 @@ void main() {
 
   for (final (accuracy, expected) in [
     (500.0, '홍익대로부터 100m'),
-    (5000.0, '위치 부정확'),
+    (5000.0, '위치가 정확하지 않아요'),
   ]) {
     testWidgets('warns only above 500m accuracy: $accuracy', (tester) async {
       _useScreenHeight(tester, 900);

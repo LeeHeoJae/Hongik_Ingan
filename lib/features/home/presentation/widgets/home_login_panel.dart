@@ -32,7 +32,7 @@ class HomeLoginPanel extends ConsumerWidget {
     );
     return LoginForm(
       presentationBuilder: (fields, action) => HomeLoginBody(
-        status: HomeLoginStatus(error: error),
+        status: HomeLoginStatus(error: error, inForm: true),
         fields: fields,
         action: action,
       ),
@@ -58,9 +58,17 @@ class HomeLoginPanel extends ConsumerWidget {
 }
 
 class HomeLoginStatus extends ConsumerWidget {
-  const HomeLoginStatus({super.key, this.error, this.initializing = false});
+  const HomeLoginStatus({
+    super.key,
+    this.error,
+    this.initializing = false,
+    this.inForm = false,
+  });
   final String? error;
   final bool initializing;
+
+  /// 입력 폼에서는 버튼이 이미 말하는 상태를 다시 적지 않는다.
+  final bool inForm;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -73,20 +81,25 @@ class HomeLoginStatus extends ConsumerWidget {
         : loginError != null
         ? LoginStatus.failed
         : home.loginStatus;
+    if (inForm &&
+        !initializing &&
+        (status == LoginStatus.required || status == LoginStatus.loggingIn)) {
+      return const SizedBox.shrink(key: ValueKey('login-status-message'));
+    }
     final title = initializing && status == LoginStatus.required
-        ? '저장된 로그인 정보를 확인하고 있어요.'
+        ? '저장된 로그인 정보를 확인하고 있어요'
         : switch (status) {
             LoginStatus.required => '로그인이 필요해요',
-            LoginStatus.checkingSession => '저장된 로그인 정보를 확인하고 있어요.',
-            LoginStatus.loggingIn => '로그인 중',
-            LoginStatus.automaticLogin => '자동으로 로그인하고 있어요.',
+            LoginStatus.checkingSession => '저장된 로그인 정보를 확인하고 있어요',
+            LoginStatus.loggingIn => '로그인하고 있어요',
+            LoginStatus.automaticLogin => '자동으로 로그인하고 있어요',
             LoginStatus.recoveringSession =>
-              home.recoveryPhase.message ?? '학교 연결을 복구하고 있어요.',
+              home.recoveryPhase.message ?? '학교 연결을 복구하고 있어요',
             LoginStatus.securityCodeRequired => '보안코드를 입력해 주세요',
-            LoginStatus.verifyingSecurityCode => '보안코드를 확인하고 있어요.',
+            LoginStatus.verifyingSecurityCode => '보안코드를 확인하고 있어요',
             LoginStatus.failed => '로그인하지 못했어요',
             LoginStatus.expired => '다시 로그인이 필요해요',
-            LoginStatus.verificationFailed => '로그인 상태 확인 실패',
+            LoginStatus.verificationFailed => '로그인 상태를 확인하지 못했어요',
           };
     final description = switch (status) {
       LoginStatus.failed => loginError ?? home.statusMessage,

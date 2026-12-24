@@ -8,7 +8,7 @@ import '../domain/attendance_request_record.dart';
 import '../domain/attendance_submission_result.dart';
 
 /// A short preview with a direct link to the full request history.
-class AttendanceHistorySummary extends ConsumerStatefulWidget {
+class AttendanceHistorySummary extends ConsumerWidget {
   const AttendanceHistorySummary({
     super.key,
     required this.userId,
@@ -23,26 +23,7 @@ class AttendanceHistorySummary extends ConsumerStatefulWidget {
   final AsyncValue<List<AttendanceRequestRecord>>? historySnapshot;
 
   @override
-  ConsumerState<AttendanceHistorySummary> createState() =>
-      _AttendanceHistorySummaryState();
-}
-
-class _AttendanceHistorySummaryState
-    extends ConsumerState<AttendanceHistorySummary> {
-  bool _observedEmpty = false;
-  bool _fadeFirstRecord = false;
-
-  @override
-  void didUpdateWidget(covariant AttendanceHistorySummary oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.userId != widget.userId) {
-      _observedEmpty = false;
-      _fadeFirstRecord = false;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
     final secondary = theme.textTheme.bodySmall?.copyWith(
@@ -51,7 +32,7 @@ class _AttendanceHistorySummaryState
     );
     Widget historyAction() => TextButton.icon(
       key: const ValueKey('attendance-history-summary-action'),
-      onPressed: widget.onRecordPressed,
+      onPressed: onRecordPressed,
       style: TextButton.styleFrom(
         minimumSize: const Size(32, 32),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -69,39 +50,10 @@ class _AttendanceHistorySummaryState
       label: const Text('최근 출결 요청'),
     );
     final history =
-        widget.historySnapshot ??
+        historySnapshot ??
         ref.watch<AsyncValue<List<AttendanceRequestRecord>>>(
-          attendanceHistoryProvider(widget.userId),
+          attendanceHistoryProvider(userId),
         );
-    final records = history.asData?.value;
-    if (records != null) {
-      if (records.isEmpty) {
-        _observedEmpty = true;
-        _fadeFirstRecord = false;
-      } else if (_observedEmpty) {
-        _observedEmpty = false;
-        _fadeFirstRecord = true;
-      }
-    }
-    if (history.asData?.value.isEmpty == true &&
-        MediaQuery.sizeOf(context).width >= 600 &&
-        MediaQuery.textScalerOf(context).scale(14) <= 19) {
-      return Row(
-        key: const ValueKey('attendance-history-summary'),
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          historyAction(),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              '아직 출결 요청 기록이 없어요.',
-              key: const ValueKey('attendance-history-summary-body'),
-              style: secondary,
-            ),
-          ),
-        ],
-      );
-    }
     return Column(
       key: const ValueKey('attendance-history-summary'),
       mainAxisSize: MainAxisSize.min,
@@ -114,9 +66,6 @@ class _AttendanceHistorySummaryState
             loading: () => Text('요청 기록 확인 중', style: secondary),
             error: (_, _) => Text('요청 기록을 불러오지 못했어요.', style: secondary),
             data: (records) {
-              if (records.isEmpty) {
-                return Text('아직 출결 요청 기록이 없어요.', style: secondary);
-              }
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -126,7 +75,7 @@ class _AttendanceHistorySummaryState
                     index < records.length && index < 2;
                     index++
                   ) ...[
-                    if (index > 0) SizedBox(height: widget.recordGap),
+                    if (index > 0) SizedBox(height: recordGap),
                     Builder(
                       builder: (context) {
                         final record = records[index];
@@ -144,8 +93,8 @@ class _AttendanceHistorySummaryState
                             fontWeight: FontWeight.w600,
                           ),
                         );
-                        final recordContent = InkWell(
-                          onTap: widget.onRecordPressed,
+                        return InkWell(
+                          onTap: onRecordPressed,
                           child: Column(
                             key: ValueKey(
                               'attendance-summary-record-${record.id}',
@@ -166,7 +115,7 @@ class _AttendanceHistorySummaryState
                                 ),
                               if (!record.hasKnownResult)
                                 Text(
-                                  '서버 결과 확인 불가',
+                                  '결과 미확인',
                                   style: secondary?.copyWith(
                                     color: palette.warning,
                                   ),
@@ -189,21 +138,6 @@ class _AttendanceHistorySummaryState
                               ),
                             ],
                           ),
-                        );
-                        if (index != 0 ||
-                            !_fadeFirstRecord ||
-                            MediaQuery.disableAnimationsOf(context)) {
-                          return recordContent;
-                        }
-                        return TweenAnimationBuilder<double>(
-                          tween: Tween(begin: 0, end: 1),
-                          duration: const Duration(milliseconds: 120),
-                          builder: (context, value, child) => Opacity(
-                            opacity: value,
-                            alwaysIncludeSemantics: true,
-                            child: child,
-                          ),
-                          child: recordContent,
                         );
                       },
                     ),

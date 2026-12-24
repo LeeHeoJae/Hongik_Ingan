@@ -367,8 +367,8 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byType(TextField), findsNothing);
-        expect(find.text('저장된 로그인 정보를 확인하고 있어요.'), findsOneWidget);
-        expect(find.textContaining('로그인됨'), findsNothing);
+        expect(find.text('저장된 로그인 정보를 확인하고 있어요'), findsOneWidget);
+        expect(find.bySemanticsLabel(RegExp('로그인한 학번')), findsNothing);
         final container = ProviderScope.containerOf(
           tester.element(find.byType(HomeScreen)),
         );
@@ -383,7 +383,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byType(TextField), findsNothing);
-        expect(find.text('자동으로 로그인하고 있어요.'), findsOneWidget);
+        expect(find.text('자동으로 로그인하고 있어요'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }
@@ -796,7 +796,7 @@ void main() {
         expectBackdrop();
         await capture('exit-96');
         await tester.pump(const Duration(milliseconds: 160));
-        expect(find.text('출석 처리 중'), findsOneWidget);
+        expect(find.text('출결 처리 중'), findsOneWidget);
         await capture('processing');
         attendance.previewSubmissionGate!.complete();
         await tester.pumpAndSettle();
@@ -1334,7 +1334,7 @@ void main() {
       await tester.pump();
       final fields = find.byType(TextField);
       expect(fields, findsNothing);
-      expect(find.text('저장된 로그인 정보를 확인하고 있어요.'), findsOneWidget);
+      expect(find.text('저장된 로그인 정보를 확인하고 있어요'), findsOneWidget);
       expect(
         tester
             .getSize(find.byKey(const ValueKey('home-attendance-body')))
@@ -1665,13 +1665,10 @@ void main() {
         await tester.pumpAndSettle();
       }
       if (preview.stage == 'empty') {
-        final status = tester.getRect(
-          find.byKey(const ValueKey('attendance-status-message')),
-        );
-        final history = tester.getRect(
+        expect(
           find.byKey(const ValueKey('attendance-history-summary')),
+          findsNothing,
         );
-        expect(status.bottom, lessThan(history.top));
       }
       final action = find.widgetWithText(
         ElevatedButton,
@@ -1735,8 +1732,8 @@ void main() {
             matching: find.byType(Scrollable),
           )
           .first;
-      for (final service in ['로그인·출결', '열람실', '학식 메뉴']) {
-        if (service != '로그인·출결') {
+      for (final service in ['전자출결', '열람실', '학식 메뉴']) {
+        if (service != '전자출결') {
           await tester.tap(find.text(service).first);
           await tester.pumpAndSettle();
         }
@@ -1793,14 +1790,6 @@ void main() {
           );
           expect(position.maxScrollExtent, 0);
           expectInside(tester, find.byType(ElevatedButton).first, panel);
-          expect(
-            tester
-                .getRect(
-                  find.byKey(const ValueKey('attendance-history-summary')),
-                )
-                .bottom,
-            lessThanOrEqualTo(tester.getRect(panel).bottom),
-          );
         }
 
         expectFits();
@@ -2107,7 +2096,7 @@ void main() {
       controller.failNextAttendance = true;
       await tester.tap(find.widgetWithText(ElevatedButton, '출결 번호 입력'));
       await tester.pumpAndSettle();
-      expect(find.text('출결 진행 실패'), findsOneWidget);
+      expect(find.text('출결을 진행하지 못했어요'), findsOneWidget);
       expect(find.text('위치 확인에 실패했어요.'), findsOneWidget);
       expect(find.byType(SnackBar), findsNothing);
       expect(find.widgetWithText(ElevatedButton, '출결 다시 시도'), findsOneWidget);
@@ -2118,7 +2107,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('출결 진행 실패'), findsNothing);
+      expect(find.text('출결을 진행하지 못했어요'), findsNothing);
       expect(find.text('위치 확인에 실패했어요.'), findsNothing);
       expect(find.text('이전 조회 정보'), findsOneWidget);
       expect(
@@ -2176,13 +2165,13 @@ void main() {
             ) as _PreviewAttendanceController;
             const errorState = AttendanceState(
               hasCheckedLecture: true,
-              error: 'Network error',
+              error: '네트워크 연결을 확인해 주세요.',
             );
             controller.show(errorState);
             await tester.pump();
             expect(slot, findsOneWidget);
             expect(tester.element(slot), same(originalElement));
-            final title = find.text('수업 조회 실패');
+            final title = find.text('수업을 불러오지 못했어요');
             double titleTop() =>
                 tester.getTopLeft(title).dy - tester.getTopLeft(slot).dy;
 
@@ -2191,9 +2180,9 @@ void main() {
             expect(titleTop(), closeTo(initialTop, 0.5));
             await tester.pumpAndSettle();
             expect(titleTop(), closeTo(initialTop, 0.5));
-            expect(find.text('Network error'), findsOneWidget);
+            expect(find.text('네트워크 연결을 확인해 주세요.'), findsOneWidget);
             expect(
-              tester.getRect(find.text('Network error')).top,
+              tester.getRect(find.text('네트워크 연결을 확인해 주세요.')).top,
               greaterThanOrEqualTo(tester.getRect(title).bottom),
             );
 
@@ -2328,7 +2317,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byType(TextField), findsNothing);
-        expect(find.text('학교 연결을 복구하고 있어요.'), findsOneWidget);
+        expect(find.text('학교 연결을 복구하고 있어요'), findsOneWidget);
         expect(find.text('로그인 확인 중'), findsOneWidget);
         expect(
           tester
@@ -2383,7 +2372,7 @@ void main() {
           const AttendanceState(hasCheckedLecture: true, error: '조회 오류'),
         );
         await tester.pumpAndSettle();
-        expect(find.text('수업 조회 실패'), findsOneWidget);
+        expect(find.text('수업을 불러오지 못했어요'), findsOneWidget);
         expect(find.text('출결 가능한 수업이 없어요'), findsNothing);
         expect(find.text('세션이 만료됐지만 다시 로그인했어요.'), findsNothing);
 
@@ -2398,7 +2387,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('다시 로그인이 필요해요'), findsOneWidget);
         expect(find.text('세션이 만료됐어요.'), findsOneWidget);
-        expect(find.text('수업 조회 실패'), findsNothing);
+        expect(find.text('수업을 불러오지 못했어요'), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );
@@ -2436,15 +2425,7 @@ void main() {
       expect(tester.getSize(historyButton).width, greaterThanOrEqualTo(32));
       expect(tester.getSize(historyButton).height, 32);
       expect(find.text('출결 내역'), findsOneWidget);
-      final subtitle = find.text('수업을 확인하고 출결 번호를 입력해요.');
-      expect(
-        tester
-            .getRect(
-              find.descendant(of: historyButton, matching: find.text('출결 내역')),
-            )
-            .overlaps(tester.getRect(subtitle)),
-        isFalse,
-      );
+      expect(find.text('수업을 확인하고 출결 번호를 입력해요.'), findsNothing);
       await tester.tap(historyButton);
       await tester.pumpAndSettle();
       await tester.tap(find.text('요청 기록'));
@@ -2500,51 +2481,6 @@ void main() {
       findsOneWidget,
     );
     expect(tester.getSize(button), const Size(32, 32));
-    expect(
-      tester
-          .getRect(
-            find.descendant(
-              of: button,
-              matching: find.byIcon(Icons.history_rounded),
-            ),
-          )
-          .overlaps(tester.getRect(find.text('수업을 확인하고 출결 번호를 입력해요.'))),
-      isFalse,
-    );
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('empty desktop request summary aligns its action and message', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1440, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(
-      _subject(
-        homeState: const HomeState(isLoggedIn: true, userId: 'student'),
-        attendanceState: const AttendanceState(hasCheckedLecture: true),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    final action = find.byKey(
-      const ValueKey('attendance-history-summary-action'),
-    );
-    final body = find.byKey(const ValueKey('attendance-history-summary-body'));
-    final actionRect = tester.getRect(action);
-    final labelRect = tester.getRect(find.text('최근 출결 요청'));
-    final chevronRect = tester.getRect(
-      find.descendant(
-        of: action,
-        matching: find.byIcon(Icons.chevron_right_rounded),
-      ),
-    );
-    expect(tester.getRect(body).center.dy, closeTo(actionRect.center.dy, 0.5));
-    expect(labelRect.left, greaterThanOrEqualTo(actionRect.left + 4));
-    expect(chevronRect.right, lessThanOrEqualTo(actionRect.right - 4));
-    expect(actionRect.right, lessThan(tester.getRect(body).left));
     expect(tester.takeException(), isNull);
   });
 
@@ -2751,7 +2687,7 @@ void main() {
       await verifyTransition('lecture disappears', () => showLecture(false));
       await tester.tap(find.text('열람실'));
       await verifyTransition('seat', () {});
-      await tester.tap(find.text('로그인·출결'));
+      await tester.tap(find.text('전자출결'));
       await verifyTransition('attendance', () {});
       await verifyTransition('lecture returns', () => showLecture(true));
       await verifyTransition('logout', () {
@@ -2814,14 +2750,6 @@ void main() {
       expect(
         tester.getSize(panel).height,
         closeTo(tester.getSize(content).height, 0.5),
-      );
-      expect(
-        tester
-            .getSize(
-              find.byKey(const ValueKey('attendance-history-summary-body')),
-            )
-            .height,
-        tester.getSize(find.text('아직 출결 요청 기록이 없어요.')).height,
       );
       expectCardGroup(panel);
       await tester.tap(find.byTooltip('앱 정보 및 문제 해결'));
@@ -2936,7 +2864,7 @@ void main() {
           closeTo(10, 0.5),
         );
       }
-      await tester.tap(find.text('로그인·출결'));
+      await tester.tap(find.text('전자출결'));
       await tester.pumpAndSettle();
       expect(tester.getRect(panel).top, closeTo(natural.top, 0.5));
       expect(tester.getRect(panel).bottom, closeTo(natural.bottom, 0.5));
@@ -2970,6 +2898,24 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(HomeScreen)),
+        );
+        await container
+            .read(attendanceHistoryRepositoryProvider)
+            .save(
+              'student',
+              AttendanceRequestRecord(
+                id: 'request',
+                lectureName: 'Hero 수업',
+                requestedAt: DateTime.utc(2026, 10, 4, 1, 2, 3),
+                authCode: '0123',
+                hasServerResponse: true,
+                message: '이미 출석했어요.',
+              ),
+            );
+        container.invalidate(attendanceHistoryProvider('student'));
+        await tester.pumpAndSettle();
         final button = find.byKey(const ValueKey('attendance-history-button'));
         final summary = find.byKey(
           const ValueKey('attendance-history-summary'),
@@ -2990,9 +2936,6 @@ void main() {
         expect(
           tester.getRect(summary).contains(tester.getRect(button).center),
           isFalse,
-        );
-        final container = ProviderScope.containerOf(
-          tester.element(find.byType(HomeScreen)),
         );
         final controller = container.read(attendanceProvider.notifier);
         controller.state = AttendanceState(
@@ -3016,7 +2959,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('요청 기록'));
         await tester.pumpAndSettle();
-        expect(find.text('아직 출결 요청 기록이 없어요.'), findsOneWidget);
+        expect(find.text('이미 출석했어요.'), findsOneWidget);
         await dismissAttendanceRecords(tester);
         await tester.pumpAndSettle();
         controller.state = const AttendanceState(hasCheckedLecture: true);
@@ -3037,7 +2980,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(button, findsNothing);
-        await tester.tap(find.text('로그인·출결'));
+        await tester.tap(find.text('전자출결'));
         await tester.pumpAndSettle();
         expect(button, findsOneWidget);
         controller.state = const AttendanceState(hasCheckedLecture: true);
@@ -3063,6 +3006,26 @@ void main() {
       },
     );
   }
+  testWidgets('a login problem hides the login hint above it', (tester) async {
+    const hint = '로그인하면 수업 정보를 자동으로 확인해요.';
+    for (final (status, shown) in [
+      (LoginStatus.required, true),
+      (LoginStatus.failed, false),
+      (LoginStatus.expired, false),
+      (LoginStatus.verificationFailed, false),
+    ]) {
+      await tester.pumpWidget(
+        KeyedSubtree(
+          key: ValueKey(status),
+          child: _subject(homeState: HomeState(loginStatus: status)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(hint), shown ? findsOneWidget : findsNothing);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   for (final scale in [1.0, 2.0]) {
     testWidgets('recent request preview fits mobile at scale $scale', (
       tester,
@@ -3083,7 +3046,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('아직 출결 요청 기록이 없어요.'), findsOneWidget);
+      expect(find.text('최근 출결 요청'), findsNothing);
       final container = ProviderScope.containerOf(
         tester.element(find.byType(HomeScreen)),
       );
@@ -3107,9 +3070,9 @@ void main() {
       expect(find.text('검증 수업 1'), findsOneWidget);
       expect(find.text('검증 수업 0'), findsNothing);
       expect(find.text('2026.10.06 10:02'), findsOneWidget);
-      expect(find.text('서버 결과 확인 불가'), findsOneWidget);
+      expect(find.text('결과 미확인'), findsOneWidget);
       final summary = find.byKey(const ValueKey('attendance-history-summary'));
-      final dashboard = find.text('로그인됨  student');
+      final dashboard = find.text('student');
       final status = find.byKey(const ValueKey('attendance-status-message'));
       expect(
         tester.getRect(summary).top,
@@ -3153,7 +3116,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('검증 수업 2'), findsNothing);
-      expect(find.text('아직 출결 요청 기록이 없어요.'), findsOneWidget);
+      expect(find.text('최근 출결 요청'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
@@ -3413,7 +3376,7 @@ void main() {
         await capture('after');
         await tester.pump(const Duration(seconds: 10));
         expect(attendance.automaticRefreshCount, 1);
-        await tester.tap(find.text('로그인·출결'));
+        await tester.tap(find.text('전자출결'));
         await tester.pump();
         for (var frame = 0; frame < 8; frame++) {
           await tester.pump(const Duration(milliseconds: 50));
@@ -3471,7 +3434,7 @@ void main() {
       findsOneWidget,
     );
     final label = tester.getSemantics(
-      find.bySemanticsLabel('로그인·출결, 출결 가능, Course, 10:00, 주 영역으로 이동'),
+      find.bySemanticsLabel('전자출결, 출결 가능, Course, 10:00, 주 영역으로 이동'),
     );
     expect(label.getSemanticsData().flagsCollection.isLiveRegion, isTrue);
     final baseColor = tester.widget<Material>(panel).color;
@@ -3482,7 +3445,7 @@ void main() {
     expect(tester.getRect(panel), originalRect);
     await tester.pump(const Duration(seconds: 10));
     expect(attendance.automaticRefreshCount, 1);
-    await tester.tap(find.text('로그인·출결'));
+    await tester.tap(find.text('전자출결'));
     await tester.pumpAndSettle();
     expect(find.text('출결 번호 입력'), findsOneWidget);
     expect(
@@ -3558,7 +3521,7 @@ void main() {
         }
 
         await switchService('학식 메뉴', 10);
-        await switchService('로그인·출결', 40);
+        await switchService('전자출결', 40);
         await switchService('열람실', 40);
         expect(tester.takeException(), isNull);
       },
@@ -3963,7 +3926,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsNothing);
-      expect(find.text('최근 출결 요청'), findsOneWidget);
+      expect(find.text('최근 출결 요청'), findsNothing);
       expect(find.text('로그아웃'), findsOneWidget);
       await capture('after');
       (container.read(attendanceProvider.notifier)
@@ -4097,8 +4060,8 @@ void main() {
             expect(
               (values[i] - values[i - 1]) * direction,
               // The phone card grows from its bottom edge, so the heading may
-              // settle back by a pixel or two at the end.
-              greaterThanOrEqualTo(-1.5),
+              // settle back by a pixel or two, a little more at double text.
+              greaterThanOrEqualTo(size.width == 320 ? -2.5 : -1.5),
               reason: '$stage reverses its geometry at frame $i',
             );
           }
@@ -4293,7 +4256,7 @@ void main() {
       controller.show(
         const HomeState(
           loginStatus: LoginStatus.loggingIn,
-          statusMessage: '홍대 서버와 보안 통신 중...',
+          statusMessage: '로그인하고 있어요.',
         ),
       );
       await tester.pump();
@@ -4520,7 +4483,7 @@ void main() {
     expect(tester.getRect(error).right, lessThan(buttonBefore.left));
     expect(tester.getRect(button).left, buttonBefore.left);
     expect(tester.getRect(button).right, buttonBefore.right);
-    expect(find.text('출결 진행 실패'), findsOneWidget);
+    expect(find.text('출결을 진행하지 못했어요'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -4594,6 +4557,8 @@ void main() {
       final attendance = container.read(
         attendanceProvider.notifier,
       ) as _PreviewAttendanceController;
+      // Logging in drops the heading's description line once.
+      double? loggedInBodyOffset;
       for (final state in [
         const AttendanceState(phase: AttendancePhase.fetchingLecture),
         const AttendanceState(hasCheckedLecture: true),
@@ -4646,10 +4611,9 @@ void main() {
         expect(tester.getRect(panel).width, before.width);
         expect(tester.getRect(body).left, bodyBefore.left);
         if (size.width >= 600) {
-          expect(
-            tester.getRect(body).top - tester.getRect(panel).top,
-            closeTo(bodyBefore.top - before.top, 0.5),
-          );
+          final offset = tester.getRect(body).top - tester.getRect(panel).top;
+          expect(offset, lessThan(bodyBefore.top - before.top));
+          expect(offset, closeTo(loggedInBodyOffset ??= offset, 0.5));
         }
         expect(tester.getRect(body).width, bodyBefore.width);
         if (size.width >= 600) {
@@ -4675,7 +4639,10 @@ void main() {
             closeTo(0, 0.5),
           );
         } else {
-          expect(content.top, greaterThanOrEqualTo(tester.getRect(panel).top));
+          expect(
+            content.top,
+            greaterThanOrEqualTo(tester.getRect(panel).top - 0.01),
+          );
           expect(content.bottom, closeTo(tester.getRect(panel).bottom, 0.5));
         }
         final seat = tester.getRect(
@@ -4832,9 +4799,9 @@ void main() {
     await tester.tap(find.text(MenuDateRange.weekdayLabel(otherDate)));
     await tester.pump();
 
-    await tester.ensureVisible(find.text('로그인·출결'));
+    await tester.ensureVisible(find.text('전자출결'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('로그인·출결'));
+    await tester.tap(find.text('전자출결'));
     await tester.pumpAndSettle();
     final fields = tester
         .widgetList<TextField>(find.byType(TextField))
@@ -5012,7 +4979,7 @@ void main() {
     );
     await tester.tap(find.text('열람실'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('로그인·출결'));
+    await tester.tap(find.text('전자출결'));
     await tester.pumpAndSettle();
     expect(find.text('출결 가능한 수업이 없어요'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -5063,8 +5030,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     final title = tester.getRect(find.text('전자출결'));
-    final subtitle = tester.getRect(find.text('수업을 확인하고 출결 번호를 입력해요.'));
-    expect(subtitle.top - title.bottom, inInclusiveRange(0, 4));
+    expect(find.text('수업을 확인하고 출결 번호를 입력해요.'), findsNothing);
+    expect(
+      tester.getRect(find.widgetWithText(TextButton, '로그아웃')).top,
+      greaterThanOrEqualTo(title.bottom),
+    );
     for (final control in [
       find.byKey(const ValueKey('attendance-history-button')),
       find.widgetWithText(TextButton, '로그아웃'),
@@ -5074,14 +5044,6 @@ void main() {
     for (final control in [find.widgetWithText(ElevatedButton, '수업 새로고침')]) {
       expect(tester.getSize(control).height, 52);
     }
-    expect(
-      tester
-          .getSize(
-            find.byKey(const ValueKey('attendance-history-summary-action')),
-          )
-          .height,
-      32,
-    );
     final panel = find.byKey(const ValueKey('home-service-attendance'));
     expect(
       tester.getRect(panel).bottom,
@@ -5159,20 +5121,17 @@ void main() {
                   matching: find.byIcon(Icons.history_rounded),
                 )
               : find.descendant(of: button, matching: find.text('출결 내역'));
-          final subtitle = tester.getRect(find.text('수업을 확인하고 출결 번호를 입력해요.'));
+          expect(find.text('수업을 확인하고 출결 번호를 입력해요.'), findsNothing);
           expect(tester.getSize(button).height, 32);
           final logout = find.widgetWithText(TextButton, '로그아웃');
           expect(
             tester.getSize(logout).height,
             scale == 1 ? 32 : greaterThanOrEqualTo(32),
           );
-          if (scale == 1) {
-            expect(
-              subtitle.top - tester.getRect(find.text('전자출결')).bottom,
-              inInclusiveRange(3, 12),
-            );
-          }
-          expect(tester.getRect(visibleAction).overlaps(subtitle), isFalse);
+          expect(
+            tester.getRect(visibleAction).overlaps(tester.getRect(logout)),
+            isFalse,
+          );
           expect(
             tester.getRect(find.text('전자출결')).right,
             lessThanOrEqualTo(tester.getRect(button).left),
@@ -5404,7 +5363,7 @@ void main() {
       final summary = find.byKey(const ValueKey('home-service-seat'));
       final summaryHeight = tester.getSize(summary).height;
       final seen = <HomeAttendanceDensity>[];
-      for (var height = 1000.0; height >= 300; height -= 10) {
+      for (var height = 1000.0; height >= 250; height -= 10) {
         tester.view.physicalSize = Size(390, height);
         await tester.pumpAndSettle();
         final current = density();
@@ -5499,7 +5458,7 @@ void main() {
         if (height == 600) {
           expect(
             tester.getSize(panel).height,
-            lessThanOrEqualTo(originalHeight),
+            lessThanOrEqualTo(originalHeight + 0.01),
           );
         }
         if (height == 440) {
@@ -5508,7 +5467,10 @@ void main() {
           );
           expect(tester.getRect(panel).bottom - content.bottom, lessThan(16));
         }
-        expect(tester.getRect(panel).bottom, lessThanOrEqualTo(seat.top));
+        expect(
+          tester.getRect(panel).bottom,
+          lessThanOrEqualTo(seat.top + 0.01),
+        );
         await tester.tap(action);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);

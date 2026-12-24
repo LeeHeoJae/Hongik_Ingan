@@ -27,8 +27,10 @@ class HomeAttendancePresentation {
   final SessionRecoveryPhase recoveryPhase;
   final bool sessionLoading;
 
+  // 기록이 없거나 아직 읽는 중이면 제목만 남지 않게 요약 전체를 뺀다.
   bool get showHistory =>
       userId != null &&
+      (history?.asData?.value.isNotEmpty ?? history?.hasError ?? false) &&
       attendance.submissionResult == null &&
       (attendance.currentLecture == null || attendance.error != null);
 

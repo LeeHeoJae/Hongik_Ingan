@@ -445,6 +445,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         error: _loginError,
         initializing: _initializingSession,
       ),
+      showLoginSubtitle:
+          _loginError == null &&
+          switch (ref.read(homeControllerProvider).loginStatus) {
+            LoginStatus.failed ||
+            LoginStatus.expired ||
+            LoginStatus.verificationFailed => false,
+            _ => true,
+          },
     ),
     HomeService.seat => HomeSeatPanel(isPrimary: isPrimary),
     HomeService.menu => const HomeMenuPanel(),

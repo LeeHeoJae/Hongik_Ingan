@@ -238,7 +238,7 @@ void main() {
           } else {
             controller.location.complete();
             await tester.pump();
-            expect(find.text('출석을 제출하고 있어요.'), findsOneWidget);
+            expect(find.text('출결 번호를 제출하고 있어요.'), findsOneWidget);
             controller.result.complete(
               outcome == 'unconfirmed'
                   ? const AttendanceSubmissionResult.unconfirmed(

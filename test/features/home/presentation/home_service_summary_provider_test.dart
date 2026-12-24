@@ -191,10 +191,7 @@ void main() {
           ),
         );
         final summary = container.read(provider);
-        expect(
-          summary.status,
-          result.isUnconfirmed ? '출결 처리 여부 확인 불가' : '출결 안내',
-        );
+        expect(summary.status, result.isUnconfirmed ? '출결 결과 미확인' : '출결 안내');
         expect(summary.secondary, result.message);
         expect(summary.facts, contains((label: '다음 동작', value: '수업 다시 확인')));
         expect(summary.attentionKey, isNull);
@@ -294,6 +291,7 @@ void main() {
       final provider = homeServiceSummaryProvider(HomeService.attendance);
       container.listen(provider, (_, _) => changes++, fireImmediately: true);
       expect(container.read(provider).status, '로그인 필요');
+      expect(container.read(provider).secondary, isNull);
       home.change(const HomeState(rememberMe: true, autoLogin: true));
       expect(container.read(provider).status, '로그인 필요');
       expect(changes, 1);
@@ -305,6 +303,14 @@ void main() {
       );
       expect(container.read(provider).secondary, 'Checking');
       expect(changes, 2);
+      home.change(
+        const HomeState(
+          loginStatus: LoginStatus.loggingIn,
+          statusMessage: '로그인하고 있어요.',
+        ),
+      );
+      expect(container.read(provider).status, '로그인 확인 중');
+      expect(container.read(provider).secondary, isNull);
     },
   );
 

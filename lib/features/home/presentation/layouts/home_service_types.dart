@@ -4,7 +4,7 @@ enum HomeService { attendance, seat, menu }
 
 extension HomeServiceLabel on HomeService {
   String get title => switch (this) {
-    HomeService.attendance => '로그인·출결',
+    HomeService.attendance => '전자출결',
     HomeService.seat => '열람실',
     HomeService.menu => '학식 메뉴',
   };

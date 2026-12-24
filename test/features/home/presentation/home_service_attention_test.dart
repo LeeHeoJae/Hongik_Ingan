@@ -30,7 +30,7 @@ void main() {
       await tester.tap(find.text('열람실'));
       await tester.pumpAndSettle();
       expect(outline().width, 2);
-      await tester.tap(find.text('로그인·출결'));
+      await tester.tap(find.text('전자출결'));
       await tester.pumpAndSettle();
       expect(outline().width, 2);
       expect(color(tester), normalColor);
@@ -97,7 +97,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
     expect(color(tester), settledColor);
-    await tester.tap(find.text('로그인·출결'));
+    await tester.tap(find.text('전자출결'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('열람실'));
     await tester.pumpAndSettle();

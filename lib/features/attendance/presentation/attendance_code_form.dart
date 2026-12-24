@@ -367,8 +367,8 @@ class _AttendanceCodeFormState extends State<AttendanceCodeForm> {
         (flow!.canRetry || flow.result!.outcome == AttendanceOutcome.failure) &&
         widget.onRetry != null;
     final title = switch (stage) {
-      AttendanceDialogStage.input => '출석 인증번호',
-      AttendanceDialogStage.processing => '출석 처리 중',
+      AttendanceDialogStage.input => '출결 번호 입력',
+      AttendanceDialogStage.processing => '출결 처리 중',
       AttendanceDialogStage.result => '출결 안내',
     };
     final actionLabel = processing
@@ -385,7 +385,7 @@ class _AttendanceCodeFormState extends State<AttendanceCodeForm> {
       controller: _controller,
       focusNode: _focusNode,
       length: 4,
-      label: '인증번호 4자리',
+      label: '출결 번호 4자리',
       onChanged: (_) => setState(() {}),
       onSubmitted: (_) => _submit(),
     );

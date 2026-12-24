@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/presentation/app_motion.dart';
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/attendance/domain/class_period.dart';
 
@@ -10,7 +11,7 @@ class AttendanceStatusMessage extends StatelessWidget {
   const AttendanceStatusMessage({
     super.key,
     required this.title,
-    required this.icon,
+    this.icon,
     this.description,
     this.schedule,
     this.onScheduleTap,
@@ -21,7 +22,7 @@ class AttendanceStatusMessage extends StatelessWidget {
   });
 
   final String title;
-  final IconData icon;
+  final IconData? icon;
   final String? description;
 
   /// Laid out line by line in place of [description], which still reads it out.
@@ -65,18 +66,21 @@ class AttendanceStatusMessage extends StatelessWidget {
       height: 1.4,
     );
     final iconSize = isProminent && large ? 26.0 : 20.0;
+    final icon = this.icon;
     final detail = description?.trim().isNotEmpty ?? false ? description : null;
     final heading = Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          // Centered on the first line when the title wraps.
-          height: MediaQuery.textScalerOf(context).scale(titleSize) * 1.4,
-          child: Icon(icon, size: iconSize, color: color),
-        ),
-        const SizedBox(width: 8),
-        Flexible(child: Text(title, style: titleStyle)),
+        if (icon != null) ...[
+          SizedBox(
+            // Centered on the first line when the title wraps.
+            height: MediaQuery.textScalerOf(context).scale(titleSize) * 1.4,
+            child: Icon(icon, size: iconSize, color: color),
+          ),
+          const SizedBox(width: 8),
+        ],
+        Flexible(child: KeepWordsText(title, style: titleStyle)),
       ],
     );
     final trailing = this.trailing;
@@ -107,7 +111,7 @@ class AttendanceStatusMessage extends StatelessWidget {
         if (detail != null)
           Padding(
             padding: EdgeInsets.only(
-              left: iconSize + 8,
+              left: icon == null ? 0 : iconSize + 8,
               top: isProminent ? 10 : 2,
             ),
             child: TweenAnimationBuilder<double>(
@@ -120,7 +124,7 @@ class AttendanceStatusMessage extends StatelessWidget {
                   Opacity(opacity: opacity, child: child),
               child: schedule == null
                   ? ExcludeSemantics(
-                      child: Text(detail, style: descriptionStyle),
+                      child: KeepWordsText(detail, style: descriptionStyle),
                     )
                   : _buildSchedule(
                       context,

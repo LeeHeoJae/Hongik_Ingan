@@ -109,7 +109,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(service.courseReads, 1);
       expect(service.detailReads, 2);
-      final course = find.textContaining('출결표 공개 · 지각 1');
+      final course = find.textContaining(
+        '2026년 2학기 · ${testCourse.codeLabel} · 지각 1',
+      );
       expect(course, findsOneWidget);
       final late =
           (tester.widget<Text>(course).textSpan! as TextSpan).children!.last;
@@ -188,7 +190,7 @@ void main() {
       await tester.ensureVisible(find.text(privateCourse.name));
       await tester.tap(find.text(privateCourse.name));
       await tester.pumpAndSettle();
-      expect(find.text('출결표가 공개되지 않았어요.'), findsOneWidget);
+      expect(find.text('학교에서 출결표를 공개하지 않았어요.'), findsOneWidget);
       await _capture(tester, boundary, '${scenario.name}-private');
       final action = find.text('이 과목의 요청 기록 보기');
       await tester.ensureVisible(action);
@@ -206,6 +208,8 @@ void main() {
       );
       expect(find.text('이 과목의 서버 응답'), findsOneWidget);
       expect(find.text('이전 기록'), findsNothing);
+      expect(find.textContaining('이 과목의 요청이에요'), findsNothing);
+      expect(find.textContaining('${privateCourse.name}\n'), findsNothing);
       await _capture(tester, boundary, '${scenario.name}-requests');
       await tester.tap(find.text('전체 요청 기록'));
       await tester.pumpAndSettle();
@@ -510,13 +514,14 @@ void main() {
 
     gate.complete();
     await tester.pumpAndSettle();
-    expect(find.textContaining('출결표 공개'), findsOneWidget);
-    expect(find.textContaining('출결표 확인하지 못함'), findsOneWidget);
+    expect(find.textContaining('출결표 확인 중'), findsNothing);
+    expect(find.textContaining('출결표 공개'), findsNothing);
+    expect(find.textContaining('출결표 확인 실패'), findsOneWidget);
     service.failId = null;
     await tester.tap(find.bySemanticsLabel('학교 출결 새로고침'));
     await tester.pumpAndSettle();
     expect(service.courseReads, 2);
-    expect(find.textContaining('출결표 공개'), findsOneWidget);
+    expect(find.textContaining('출결표 확인 실패'), findsNothing);
     expect(find.textContaining('출결표 비공개'), findsOneWidget);
   });
 

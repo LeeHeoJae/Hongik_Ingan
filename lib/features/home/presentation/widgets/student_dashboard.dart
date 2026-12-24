@@ -26,7 +26,8 @@ class StudentDashboard extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            userId.isEmpty ? '로그인됨' : '로그인됨  $userId',
+            userId.isEmpty ? '로그인됨' : userId,
+            semanticsLabel: userId.isEmpty ? null : '로그인한 학번 $userId',
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: palette.textSecondary),
           ),

@@ -8,8 +8,7 @@ class HomePanelHeading extends StatelessWidget {
     super.key,
     required this.service,
     required this.title,
-    required this.subtitle,
-    this.alternateSubtitle,
+    this.subtitle,
     this.trailing,
     this.trailingWidth = 44,
     this.onRefresh,
@@ -18,8 +17,7 @@ class HomePanelHeading extends StatelessWidget {
   });
   final HomeService service;
   final String title;
-  final String subtitle;
-  final String? alternateSubtitle;
+  final String? subtitle;
   final Widget? trailing;
   final double trailingWidth;
   final VoidCallback? onRefresh;
@@ -30,7 +28,7 @@ class HomePanelHeading extends StatelessWidget {
   Widget build(BuildContext context) {
     final trailing = this.trailing;
     final transition = this.transition;
-    final alternateSubtitle = this.alternateSubtitle;
+    final subtitle = this.subtitle;
     final palette =
         Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
     final subtitleStyle = Theme.of(context).textTheme.bodySmall
@@ -84,25 +82,14 @@ class HomePanelHeading extends StatelessWidget {
             ),
           ),
         ),
-        Stack(
-          children: [
-            if (alternateSubtitle != null)
-              Visibility(
-                visible: false,
-                maintainSize: true,
-                maintainAnimation: true,
-                maintainState: true,
-                child: Text(alternateSubtitle, style: subtitleStyle),
-              ),
-            if (transition == null)
-              Text(subtitle, style: subtitleStyle)
-            else
-              FadeTransition(
-                opacity: transition,
-                child: Text(subtitle, style: subtitleStyle),
-              ),
-          ],
-        ),
+        if (subtitle != null)
+          if (transition == null)
+            Text(subtitle, style: subtitleStyle)
+          else
+            FadeTransition(
+              opacity: transition,
+              child: Text(subtitle, style: subtitleStyle),
+            ),
       ],
     );
     return Row(

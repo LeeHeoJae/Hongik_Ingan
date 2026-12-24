@@ -23,6 +23,7 @@ class HomeAttendancePanel extends StatefulWidget {
     required this.onContentSizeChanged,
     required this.sessionContentBuilder,
     required this.loginStatus,
+    this.showLoginSubtitle = true,
     this.studentCard,
   });
 
@@ -33,6 +34,9 @@ class HomeAttendancePanel extends StatefulWidget {
   final VoidCallback onContentSizeChanged;
   final Widget Function(bool isLoggedIn) sessionContentBuilder;
   final Widget loginStatus;
+
+  /// 로그인 오류가 보일 때는 오류보다 먼저 읽히지 않게 숨긴다.
+  final bool showLoginSubtitle;
 
   /// Shown under the action where the action has a column of its own.
   final Widget? studentCard;
@@ -49,7 +53,6 @@ class _HomeAttendancePanelState extends State<HomeAttendancePanel> {
   Widget build(BuildContext context) {
     final density = HomeAttendanceDensityScope.of(context);
     const loginSubtitle = '로그인하면 수업 정보를 자동으로 확인해요.';
-    const attendanceSubtitle = '수업을 확인하고 출결 번호를 입력해요.';
     final presentation = widget.presentation;
     final hasAttendanceSession = presentation.isLoggedIn;
     final recovering = presentation.recovering;
@@ -206,12 +209,12 @@ class _HomeAttendancePanelState extends State<HomeAttendancePanel> {
                     ? const AttendanceRecordsButton()
                     : null,
                 trailingWidth: historyWidth,
-                subtitle: hasAttendanceSession || recovering
-                    ? attendanceSubtitle
+                subtitle:
+                    hasAttendanceSession ||
+                        recovering ||
+                        !widget.showLoginSubtitle
+                    ? null
                     : loginSubtitle,
-                alternateSubtitle: hasAttendanceSession
-                    ? loginSubtitle
-                    : attendanceSubtitle,
                 transition: incoming,
               ),
             ),

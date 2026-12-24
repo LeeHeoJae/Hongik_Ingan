@@ -23,6 +23,7 @@ final homeServiceSummaryProvider = Provider.autoDispose
               (state) => (
                 isLoggedIn: state.isLoggedIn,
                 isLoading: state.isLoading,
+                loginStatus: state.loginStatus,
                 statusMessage: state.statusMessage,
                 recoveryPhase: state.recoveryPhase,
               ),
@@ -31,9 +32,11 @@ final homeServiceSummaryProvider = Provider.autoDispose
           if (!home.isLoggedIn) {
             return HomeServiceSummaryData(
               status: home.isLoading ? '로그인 확인 중' : '로그인 필요',
-              secondary: home.isLoading
+              // 직접 로그인할 때의 안내는 위 상태와 같은 말이다.
+              secondary:
+                  home.isLoading && home.loginStatus != LoginStatus.loggingIn
                   ? home.statusMessage
-                  : '출결을 이용하려면 로그인해 주세요.',
+                  : null,
             );
           }
           final attendance = summaryRef.watch(
@@ -53,7 +56,7 @@ final homeServiceSummaryProvider = Provider.autoDispose
           final result = attendance.submissionResult;
           if (result != null) {
             return HomeServiceSummaryData(
-              status: result.isUnconfirmed ? '출결 처리 여부 확인 불가' : '출결 안내',
+              status: result.isUnconfirmed ? '출결 결과 미확인' : '출결 안내',
               secondary: result.message,
               facts: const [(label: '다음 동작', value: '수업 다시 확인')],
             );
@@ -95,7 +98,7 @@ final homeServiceSummaryProvider = Provider.autoDispose
             final progress = switch (attendance.phase) {
               AttendancePhase.enteringCode => '번호 입력 중',
               AttendancePhase.locating => '위치 확인 중',
-              AttendancePhase.submitting => '출석 제출 중',
+              AttendancePhase.submitting => '출결 제출 중',
               _ => '출결 진행 중',
             };
             return HomeServiceSummaryData(
@@ -132,9 +135,7 @@ final homeServiceSummaryProvider = Provider.autoDispose
           return HomeServiceSummaryData(
             status: attendance.hasCheckedLecture ? '출결 가능한 수업 없음' : '수업 확인 전',
             schedule: attendance.hasCheckedLecture ? schedule : null,
-            secondary: attendance.hasCheckedLecture
-                ? schedule?.label ?? '새로고침으로 다시 확인할 수 있어요.'
-                : '조회된 수업 정보가 아직 없어요.',
+            secondary: attendance.hasCheckedLecture ? schedule?.label : null,
           );
         case HomeService.seat:
           const location = SeatLocation.tBuilding;
