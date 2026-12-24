@@ -131,7 +131,6 @@ void main() {
       addTearDown(mode.dispose);
 
       late HongikPalette currentPalette;
-      late ColorScheme currentScheme;
 
       await tester.pumpWidget(
         ValueListenableBuilder<ThemeMode>(
@@ -146,7 +145,6 @@ void main() {
                   final theme = Theme.of(context);
                   currentPalette =
                       theme.extension<HongikPalette>() ?? HongikPalette.light;
-                  currentScheme = theme.colorScheme;
                   return SingleChildScrollView(
                     child: Column(
                       children: [
@@ -242,9 +240,9 @@ void main() {
             reason: 'seat card outline lagged at ${elapsed}ms ($nextMode)',
           );
           expect(
-            paintedOutlineColor(tonalBtn),
-            currentScheme.primary,
-            reason: 'tonal button outline lagged at ${elapsed}ms ($nextMode)',
+            physicalShapeOf(tonalBtn).color,
+            currentPalette.tonalSurface,
+            reason: 'tonal button surface lagged at ${elapsed}ms ($nextMode)',
           );
           expect(
             paintedOutlineColor(outlinedBtn),

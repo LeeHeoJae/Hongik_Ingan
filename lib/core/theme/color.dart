@@ -35,7 +35,7 @@ final class AppColor {
 
   // App additions: colors outside the original Hongik palette.
   // Light theme colors (existing hk-prefixed names kept for compatibility).
-  static const hkActionBlue = Color(0xFF1B64DA);
+  static const hkActionBlue = Color(0xFF1F428F);
   static const hkCardOutline = Color(0xFFE6E8EB);
   static const hkSeatSurface = Color(0xFFE0F1EC);
   static const hkMenuSurface = Color(0xFFFFEED8);
@@ -147,7 +147,7 @@ final class HongikPalette extends ThemeExtension<HongikPalette> {
 
   static const dark = HongikPalette(
     brandNavy: AppColor.darkAccentBlue,
-    brandBlue: AppColor.darkAccentMint,
+    brandBlue: AppColor.darkAccentBlue,
     brandRed: AppColor.darkError,
     success: AppColor.darkSuccess,
     warning: AppColor.darkWarning,

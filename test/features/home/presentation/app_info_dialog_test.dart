@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/features/home/presentation/widgets/app_info_dialog.dart';
 
@@ -37,6 +38,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('홍익인간'), findsOneWidget);
       expect(find.text('v1.4.0'), findsOneWidget);
+      // 홈 헤더의 로고와 같은 배경색을 쓴다.
+      final logo = tester.widget<Container>(
+        find
+            .ancestor(of: find.byType(Image), matching: find.byType(Container))
+            .first,
+      );
+      expect(
+        (logo.decoration! as BoxDecoration).color,
+        (scenario.dark ? HongikPalette.dark : HongikPalette.light).brandNavy,
+      );
       final close = find.widgetWithText(FilledButton, '닫기');
       final closeRect = tester.getRect(close);
       expect(closeRect.height, greaterThanOrEqualTo(44));

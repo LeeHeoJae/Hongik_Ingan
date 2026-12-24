@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/app_install/domain/app_install_state.dart';
 import 'package:hongik_ingan/features/app_install/presentation/app_install_copy.dart';
@@ -29,15 +30,7 @@ class AppInstallGuideContent extends StatelessWidget {
       children: [
         Row(
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: palette.brandNavy.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: Icon(guide.icon, color: palette.brandNavy, size: 22),
-            ),
+            AppDialogIcon(guide.icon),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -108,8 +101,7 @@ class _InstallStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette =
-        Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -119,13 +111,13 @@ class _InstallStep extends StatelessWidget {
           height: 28,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: palette.brandNavy.withValues(alpha: 0.12),
+            color: colorScheme.primary.withValues(alpha: 0.09),
             shape: BoxShape.circle,
           ),
           child: Text(
             '$number',
             style: TextStyle(
-              color: palette.brandNavy,
+              color: colorScheme.primary,
               fontWeight: FontWeight.w800,
             ),
           ),

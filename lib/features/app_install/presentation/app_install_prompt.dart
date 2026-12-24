@@ -66,20 +66,7 @@ class AppInstallPrompt extends StatelessWidget {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
-                                color: palette.brandNavy.withValues(
-                                  alpha: 0.12,
-                                ),
-                                borderRadius: BorderRadius.circular(13),
-                              ),
-                              child: Icon(
-                                Icons.install_mobile_rounded,
-                                color: palette.brandNavy,
-                              ),
-                            ),
+                            const AppDialogIcon(Icons.install_mobile_rounded),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(

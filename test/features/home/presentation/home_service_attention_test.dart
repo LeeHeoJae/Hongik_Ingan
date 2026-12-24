@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/features/home/presentation/layouts/home_service_workspace.dart';
 
@@ -10,7 +11,7 @@ void main() {
   Color color(WidgetTester tester) => tester.widget<Material>(panel).color!;
 
   for (final dark in [false, true]) {
-    testWidgets('ready outline follows both slots and clears: $dark', (
+    testWidgets('ready tint marks only the secondary card and clears: $dark', (
       tester,
     ) async {
       final h = _Harness();
@@ -21,18 +22,15 @@ void main() {
       final normalColor = color(tester);
       h.show('course-1');
       await tester.pumpAndSettle();
-      expect(outline().width, 2);
-      expect(
-        outline().color,
-        (dark ? darkThemeData : themeData).colorScheme.primary,
-      );
+      expect(outline(), normalOutline);
       expect(color(tester), normalColor);
       await tester.tap(find.text('열람실'));
       await tester.pumpAndSettle();
-      expect(outline().width, 2);
+      expect(outline(), normalOutline);
+      expect(color(tester), isNot(normalColor));
       await tester.tap(find.text('전자출결'));
       await tester.pumpAndSettle();
-      expect(outline().width, 2);
+      expect(outline(), normalOutline);
       expect(color(tester), normalColor);
       h.show(null);
       await tester.pumpAndSettle();
@@ -51,13 +49,20 @@ void main() {
       h.show('course-1');
       await tester.pump();
       final baseline = color(tester);
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 200));
       final peak = color(tester);
-      expect(peak, isNot(baseline));
+      final theme = Theme.of(tester.element(panel));
+      expect(
+        peak,
+        Color.alphaBlend(
+          theme.colorScheme.primary.withValues(alpha: 0.3),
+          theme.extension<HongikPalette>()!.cardSurface,
+        ),
+      );
       h.show('course-2');
       await tester.pump();
       expect(color(tester), peak);
-      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 800));
       expect(color(tester), baseline);
       await tester.pump(const Duration(milliseconds: 16));
       final pulse =
@@ -149,17 +154,13 @@ void main() {
           await h.mount(tester, dark: dark, reducedMotion: true, textScale: 2);
           await tester.tap(find.text('열람실'));
           await tester.pumpAndSettle();
+          final normalColor = color(tester);
           h.show('course-1');
           await tester.pump();
           final settledColor = color(tester);
           await tester.pump(const Duration(milliseconds: 200));
           expect(color(tester), settledColor);
-          expect(
-            (tester.widget<Material>(panel).shape as RoundedRectangleBorder)
-                .side
-                .width,
-            2,
-          );
+          expect(settledColor, isNot(normalColor));
           expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
           final caption = find.text('출결 가능');
           expect(

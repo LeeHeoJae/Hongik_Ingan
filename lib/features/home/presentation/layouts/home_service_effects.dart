@@ -187,7 +187,7 @@ class HomeServiceAttentionSurfaceState
   final Set<String> _seen = {};
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 500),
+    duration: const Duration(seconds: 1),
   );
   late final Animation<double> _pulse = TweenSequence<double>([
     TweenSequenceItem(
@@ -262,16 +262,14 @@ class HomeServiceAttentionSurfaceState
         color: _emphasized && !widget.isPrimary
             ? Color.alphaBlend(
                 theme.colorScheme.primary.withValues(
-                  alpha: 0.04 + _pulse.value * 0.08,
+                  alpha: 0.04 + _pulse.value * 0.26,
                 ),
                 surface,
               )
             : surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: _emphasized
-              ? BorderSide(color: theme.colorScheme.primary, width: 2)
-              : BorderSide(color: palette.cardOutline),
+          side: BorderSide(color: palette.cardOutline),
         ),
         clipBehavior: Clip.antiAlias,
         shadowColor: palette.cardShadow,

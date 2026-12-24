@@ -3448,11 +3448,12 @@ void main() {
     await tester.tap(find.text('전자출결'));
     await tester.pumpAndSettle();
     expect(find.text('출결 번호 입력'), findsOneWidget);
+    // The primary card relies on its status text and button instead.
     expect(
       (tester.widget<Material>(panel).shape as RoundedRectangleBorder)
           .side
           .width,
-      2,
+      1,
     );
     expect(tester.takeException(), isNull);
     semantics.dispose();

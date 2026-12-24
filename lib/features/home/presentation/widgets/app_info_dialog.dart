@@ -45,7 +45,7 @@ class AppInfoDialog extends StatelessWidget {
         height: 40,
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
-          color: AppColor.hkMidnightBlue,
+          color: palette.brandNavy,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Image.asset(

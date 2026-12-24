@@ -28,6 +28,7 @@ var themeData = ThemeData(
         surfaceContainerLow: AppColor.hkWhite,
         surfaceContainer: AppColor.hkBrightGray,
         surfaceContainerHigh: AppColor.hkLightGray,
+        surfaceContainerHighest: AppColor.hkBrightGray,
         outline: AppColor.hkMediumGray,
         outlineVariant: AppColor.hkLightGray,
         surfaceTint: Colors.transparent,
@@ -53,7 +54,7 @@ var themeData = ThemeData(
   inputDecorationTheme: InputDecorationTheme(
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(16),
-      borderSide: const BorderSide(color: AppColor.hkMediumBlue, width: 2),
+      borderSide: const BorderSide(color: AppColor.hkActionBlue, width: 2),
     ),
     disabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(16),
@@ -117,7 +118,7 @@ var darkThemeData = ThemeData(
         seedColor: AppColor.hkMidnightBlue,
         primary: AppColor.darkAccentBlue,
         onPrimary: AppColor.darkOnAccent,
-        secondary: AppColor.darkAccentMint,
+        secondary: AppColor.darkAccentBlue,
         onSecondary: AppColor.darkOnAccent,
         surface: AppColor.darkSurface,
         brightness: Brightness.dark,
@@ -160,10 +161,20 @@ var darkThemeData = ThemeData(
   iconButtonTheme: IconButtonThemeData(
     style: ButtonStyle(side: _darkButtons.smallFocusRing),
   ),
+  switchTheme: SwitchThemeData(
+    // 기본값인 outline은 카드 윤곽용이라 꺼진 손잡이가 트랙에 묻힌다.
+    thumbColor: WidgetStateProperty.resolveWith(
+      (states) =>
+          states.contains(WidgetState.selected) ||
+              states.contains(WidgetState.disabled)
+          ? null
+          : AppColor.darkTextSecondary,
+    ),
+  ),
   inputDecorationTheme: InputDecorationTheme(
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(16),
-      borderSide: const BorderSide(color: AppColor.darkAccentMint, width: 2),
+      borderSide: const BorderSide(color: AppColor.darkAccentBlue, width: 2),
     ),
     disabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(16),
@@ -317,8 +328,6 @@ final class _ButtonStyles {
     foreground: onTonal,
     disabledBackground: disabledTonal,
     disabledForeground: onDisabledTonal,
-    side: BorderSide(color: primaryColor),
-    disabledSide: BorderSide(color: disabledOutline),
   );
 
   ButtonStyle get outlined => _style(
