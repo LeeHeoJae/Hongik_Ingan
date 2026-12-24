@@ -156,7 +156,9 @@ class SeatController extends _$SeatController {
     } on SeatServiceException catch (error) {
       if (!_isCurrentRequest(generation)) return;
       final latestErrors = Map<SeatLocation, String>.of(state.errors)
-        ..[location] = error.message;
+        ..[location] = error is SeatParseException
+            ? '잠시 후 다시 시도해 주세요.'
+            : error.message;
       state = state.copyWith(errors: latestErrors);
     } finally {
       if (_isCurrentRequest(generation)) {

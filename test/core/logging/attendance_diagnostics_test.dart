@@ -37,7 +37,9 @@ void main() {
         _Transport('<html><title>unexpected maintenance page</title></html>'),
       ).getActiveLecture();
       expect(result.status, LectureFetchStatus.failure);
+      expect(result.message, '잠시 후 다시 시도해 주세요.');
       final logs = printer.events.map((e) => e.message).join('\n');
+      expect(logs, contains('lecture table not found'));
       expect(logs, contains('unexpected maintenance page'));
       expect(logs, contains('requestId=semantic-test'));
       expect(logs, contains('status=200'));

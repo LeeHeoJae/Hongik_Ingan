@@ -376,7 +376,7 @@ class AttendanceController extends _$AttendanceController {
       state = state.copyWith(
         phase: AttendancePhase.idle,
         hasCheckedLecture: true,
-        error: '수업 정보를 불러오지 못했어요.',
+        error: '잠시 후 다시 시도해 주세요.',
         isRetryingFailedLecture: false,
       );
       logMsg(

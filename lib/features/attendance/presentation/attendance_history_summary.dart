@@ -83,7 +83,7 @@ class AttendanceHistorySummary extends ConsumerWidget {
                         String two(int value) =>
                             value.toString().padLeft(2, '0');
                         final timestamp =
-                            '${time.year}.${two(time.month)}.${two(time.day)} '
+                            '${time.month}월 ${time.day}일 '
                             '${two(time.hour)}:${two(time.minute)}';
                         final name = Text(
                           record.lectureName,

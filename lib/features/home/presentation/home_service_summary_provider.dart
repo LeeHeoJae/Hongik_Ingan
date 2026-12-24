@@ -57,8 +57,7 @@ final homeServiceSummaryProvider = Provider.autoDispose
           if (result != null) {
             return HomeServiceSummaryData(
               status: result.isUnconfirmed ? '출결 결과 미확인' : '출결 안내',
-              secondary: result.message,
-              facts: const [(label: '다음 동작', value: '수업 다시 확인')],
+              secondary: result.isUnconfirmed ? null : result.message,
             );
           }
           if (home.recoveryPhase.message case final message?) {
@@ -70,28 +69,16 @@ final homeServiceSummaryProvider = Provider.autoDispose
           if (attendance.isLectureStale && !attendance.sessionExpired) {
             return HomeServiceSummaryData(
               status: attendance.error == null ? '수업 정보 확인 중' : '학교 연결 지연',
-              secondary:
-                  attendance.error ??
-                  (attendance.currentLecture != null
-                      ? '이전 조회 정보'
-                      : '현재 수업을 확인하고 있어요.'),
-              facts: const [(label: '다음 동작', value: '수업 새로고침')],
+              secondary: attendance.currentLecture != null ? '이전 조회 정보' : null,
             );
           }
           if (attendance.phase == AttendancePhase.fetchingLecture &&
               (!attendance.hasCheckedLecture ||
                   attendance.isRetryingFailedLecture)) {
-            return const HomeServiceSummaryData(
-              status: '수업 조회 중',
-              secondary: '현재 수업을 확인하고 있어요.',
-            );
+            return const HomeServiceSummaryData(status: '수업 조회 중');
           }
           if (attendance.error != null || attendance.sessionExpired) {
-            return HomeServiceSummaryData(
-              status: '수업 조회 실패',
-              secondary: attendance.error ?? '출결 서버 세션이 만료됐어요.',
-              facts: const [(label: '다음 동작', value: '다시 시도')],
-            );
+            return const HomeServiceSummaryData(status: '수업 조회 실패');
           }
           if (attendance.phase != AttendancePhase.idle &&
               attendance.phase != AttendancePhase.fetchingLecture) {
@@ -125,7 +112,6 @@ final homeServiceSummaryProvider = Provider.autoDispose
                     ]),
               status: lecture.name,
               secondary: lecture.time,
-              facts: const [(label: '다음 동작', value: '출결 번호 입력')],
             );
           }
           final schedule = classScheduleFor(

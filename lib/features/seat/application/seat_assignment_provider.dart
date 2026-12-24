@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hongik_ingan/core/logging/logger.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
 
 import '../../home/application/home_controller.dart';
@@ -185,7 +186,7 @@ class SeatAssignmentNotifier extends Notifier<SeatAssignmentState> {
           credentials.$2.isEmpty) {
         state = SeatAssignmentState(
           assignment: state.assignment,
-          errorMessage: '정보 저장을 켜고 다시 로그인해 주세요.',
+          errorMessage: '로그아웃한 뒤 정보 저장을 켜고 다시 로그인해 주세요.',
           errorKind: SeatAssignmentFailureKind.credentialsRequired,
           reminderEnabled: reminderEnabled,
         );
@@ -269,6 +270,11 @@ class SeatAssignmentNotifier extends Notifier<SeatAssignmentState> {
         reminderNotice: sync.notice,
       );
     } on SeatAssignmentException catch (error) {
+      logMsg(
+        'seat assignment result=failure kind=${error.kind.name}',
+        level: LogLevel.warning,
+        error: error.debugDetail,
+      );
       if (!ref.mounted || generation != _generation) return;
       state = SeatAssignmentState(
         assignment: state.assignment,

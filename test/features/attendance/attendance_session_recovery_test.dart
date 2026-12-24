@@ -478,7 +478,7 @@ void main() {
       final result = await AuthService(transport)
           .login('student', 'test-password');
       expect(result.isFailure, isTrue);
-      expect(result.message, '출결 서버가 로그인 세션을 인식하지 못했어요.');
+      expect(result.message, '출결 서버에 로그인하지 못했어요.');
     },
   );
 

@@ -351,8 +351,7 @@ class _SchoolAttendanceView extends ConsumerWidget {
                       if (courses.isEmpty) {
                         return const ContentStateMessage(
                           icon: Icons.school_outlined,
-                          title: '수강과목이 없어요.',
-                          message: '',
+                          title: '수강과목이 없어요',
                         );
                       }
                       return ListView.separated(
@@ -511,7 +510,7 @@ class _OverviewError extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ContentStateMessage(
     icon: Icons.error_outline_rounded,
-    title: '학교 출결을 확인하지 못했어요.',
+    title: '학교 출결을 확인하지 못했어요',
     message: error is AttendanceOverviewException
         ? (error as AttendanceOverviewException).message
         : '잠시 후 다시 시도해 주세요.',
@@ -533,8 +532,7 @@ class _SchoolAttendanceDetailView extends StatelessWidget {
     if (!detail.isPublished) {
       return ContentStateMessage(
         icon: Icons.lock_outline_rounded,
-        title: '학교에서 출결표를 공개하지 않았어요.',
-        message: '',
+        title: '학교에서 출결표를 공개하지 않았어요',
         actionLabel: '이 과목의 요청 기록 보기',
         actionIcon: Icons.history_rounded,
         onAction: onShowRequests,
@@ -543,8 +541,7 @@ class _SchoolAttendanceDetailView extends StatelessWidget {
     if (detail.entries.isEmpty) {
       return const ContentStateMessage(
         icon: Icons.event_note_outlined,
-        title: '아직 학교 출결 내역이 없어요.',
-        message: '',
+        title: '아직 학교 출결 내역이 없어요',
       );
     }
     return SchoolAttendanceTable(

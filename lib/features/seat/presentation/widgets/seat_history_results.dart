@@ -206,7 +206,7 @@ class _SeatHistoryResultsState extends State<SeatHistoryResults> {
       note: _history == null
           ? null
           : forecast != null
-          ? _forecastLabel(forecast)
+          ? _cardForecastLabel(room, forecast)
           : data == null || _isStale(data)
           ? null
           : _usualLabel(data['usual']),
@@ -231,8 +231,16 @@ String _forecastLabel(Map forecast) {
         ? '당분간 붐벼요'
         : '${_roughTime(relieveAt)} 자리가 날 수 있어요';
   }
-  return fullAt == null ? '당분간 여유 있어요' : '${_roughTime(fullAt)} 붐빌 수 있어요';
+  return fullAt == null ? '당분간 자리가 있어요' : '${_roughTime(fullAt)} 붐빌 수 있어요';
 }
+
+// `여유` 배지가 붙은 카드는 같은 말 대신 상세로 가는 이름을 보여준다.
+String _cardForecastLabel(Seat room, Map forecast) =>
+    seatStatusLabel(room) == '여유' &&
+        !(forecast['full'] as bool) &&
+        forecast['fullAt'] == null
+    ? '시간대별 추이'
+    : _forecastLabel(forecast);
 
 String? _usualLabel(Object? level) => switch (level) {
   'busy' => '평소보다 붐빔',
@@ -371,7 +379,7 @@ class _SeatHistoryDetail extends StatelessWidget {
     final level = stale ? null : data['usual'];
     final usual = _usualLabel(level);
     final observed = _kst(data['observedAt'] as String);
-    final date = stale ? '${observed.month}/${observed.day} ' : '';
+    final date = stale ? '${observed.month}월 ${observed.day}일 ' : '';
     final stamp =
         '$date${observed.hour.toString().padLeft(2, '0')}:'
         '${observed.minute.toString().padLeft(2, '0')} 기준'

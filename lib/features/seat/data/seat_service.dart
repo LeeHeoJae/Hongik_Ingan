@@ -48,7 +48,7 @@ class SeatService {
       );
       diagnosticResponse = response;
       if ((response.statusCode ?? 500) >= 400) {
-        throw const SeatServiceException('열람실 서버가 정상 응답을 보내지 않았어요.');
+        throw const SeatServiceException('열람실 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
       }
 
       final body = _decodeResponseBody(response);

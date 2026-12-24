@@ -47,7 +47,7 @@ class SeatAssignmentService {
     final (kind, message) = switch (failure.kind) {
       StudentCardFailureKind.credentialsRequired => (
         SeatAssignmentFailureKind.credentialsRequired,
-        '정보 저장을 켜고 다시 로그인해 주세요.',
+        '로그아웃한 뒤 정보 저장을 켜고 다시 로그인해 주세요.',
       ),
       StudentCardFailureKind.authenticationFailed => (
         SeatAssignmentFailureKind.authRejected,
@@ -59,7 +59,7 @@ class SeatAssignmentService {
       ),
       StudentCardFailureKind.protocolError => (
         SeatAssignmentFailureKind.parseError,
-        '좌석 배정 응답을 해석하지 못했어요.',
+        '좌석 배정 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
       ),
     };
     return SeatAssignmentException(

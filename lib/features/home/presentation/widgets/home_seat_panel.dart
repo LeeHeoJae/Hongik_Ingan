@@ -64,7 +64,7 @@ class _HomeSeatPanelState extends ConsumerState<HomeSeatPanel> {
     final seatSubtitle = showProgress && state.hasStatus
         ? '${state.selectedLocation.label} 좌석을 확인하고 있어요.'
         : updatedAt == null
-        ? '건물을 선택해 좌석 현황을 확인해요.'
+        ? state.selectedLocation.label
         : '${state.selectedLocation.label} · ${updatedAt.hour.toString().padLeft(2, '0')}:${updatedAt.minute.toString().padLeft(2, '0')} 기준';
     return Padding(
       padding: homePanelPadding(context),

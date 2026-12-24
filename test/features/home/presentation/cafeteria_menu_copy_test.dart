@@ -70,13 +70,13 @@ void main() {
     await tester.longPress(find.byKey(const ValueKey('meal-copy-breakfast-0')));
     await tester.pump();
 
-    expect(copiedText, '12월 07일 (월) 기숙사 식당 조식: 미역국, 계란말이');
+    expect(copiedText, '12월 7일 (월) 기숙사 식당 조식: 미역국, 계란말이');
     expect(find.text('조식 메뉴를 복사했어요.'), findsOneWidget);
 
     await tester.longPress(find.byKey(const ValueKey('meal-copy-dinner-0')));
     await tester.pump();
 
-    expect(copiedText, '12월 07일 (월) 기숙사 식당 석식: 제육볶음, 콩나물국');
+    expect(copiedText, '12월 7일 (월) 기숙사 식당 석식: 제육볶음, 콩나물국');
     expect(find.text('석식 메뉴를 복사했어요.'), findsOneWidget);
   });
 }

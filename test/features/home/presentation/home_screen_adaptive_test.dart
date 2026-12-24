@@ -1145,8 +1145,9 @@ void main() {
               .copyWith(loadingLocations: {SeatLocation.tBuilding}),
         );
     await tester.pump();
-    expect(find.byType(CircularProgressIndicator), findsWidgets);
-    expect(find.text('T동 좌석을 확인하고 있어요.'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('좌석 확인 중'), findsOneWidget);
+    expect(find.text('T동 좌석을 확인하고 있어요.'), findsNothing);
     (container.read(seatControllerProvider.notifier) as _PreviewSeatController)
         .show(
           container.read(seatControllerProvider).copyWith(loadingLocations: {}),
@@ -2430,7 +2431,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('요청 기록'));
       await tester.pumpAndSettle();
-      expect(find.text('아직 출결 요청 기록이 없어요.'), findsOneWidget);
+      expect(find.text('아직 출결 요청 기록이 없어요'), findsOneWidget);
       await dismissAttendanceRecords(tester);
       await tester.pumpAndSettle();
       expect(tester.getRect(action), originalRect);
@@ -3069,7 +3070,7 @@ void main() {
       expect(find.text('검증 수업 2'), findsOneWidget);
       expect(find.text('검증 수업 1'), findsOneWidget);
       expect(find.text('검증 수업 0'), findsNothing);
-      expect(find.text('2026.10.06 10:02'), findsOneWidget);
+      expect(find.text('10월 6일 10:02'), findsOneWidget);
       expect(find.text('결과 미확인'), findsOneWidget);
       final summary = find.byKey(const ValueKey('attendance-history-summary'));
       final dashboard = find.text('student');
@@ -5238,7 +5239,7 @@ void main() {
         );
         expect(action.bottom, lessThanOrEqualTo(panel.bottom + 0.5));
         expect(action.top, greaterThanOrEqualTo(panel.top - 0.5));
-        expect(find.text('아직 출결 요청 기록이 없어요.'), findsNothing);
+        expect(find.text('아직 출결 요청 기록이 없어요'), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );

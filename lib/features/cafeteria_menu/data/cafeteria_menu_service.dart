@@ -250,6 +250,7 @@ class CafeteriaMenuService {
         cacheDay: cacheDay,
       );
       if (!MenuDateRange.isSameDate(menu.date, expectedDate)) {
+        logMsg('cafeteria result=dateMismatch', level: LogLevel.warning);
         return DailyMenu.failure(
           date: expectedDate,
           status: MenuDayStatus.parseFailed,

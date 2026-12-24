@@ -85,7 +85,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('이번 주 · 09월 28일 ~ 10월 02일'), findsOneWidget);
+      expect(find.text('이번 주 · 9월 28일 ~ 10월 2일'), findsOneWidget);
       expect(find.text('다음 주 식단이 아직 공개되지 않아 이번 주 식단을 보여드려요.'), findsOneWidget);
       final selector = tester.widget<CafeteriaMenuDateSelector>(
         find.byType(CafeteriaMenuDateSelector),
@@ -271,7 +271,7 @@ void main() {
             DailyMenu.failure(
               date: date,
               status: MenuDayStatus.networkError,
-              message: '식당 메뉴 페이지에 연결할 수 없어요.',
+              message: '식당 메뉴 서버가 정상 응답을 보내지 않았어요.',
             ),
           ],
         ),
@@ -281,6 +281,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('식당 메뉴를 불러오지 못했어요'), findsOneWidget);
+    expect(find.text('잠시 후 다시 시도해 주세요.'), findsOneWidget);
+    expect(find.textContaining('응답'), findsNothing);
     _expectVisibleInStage(tester, '다시 시도');
     expect(tester.takeException(), isNull);
   });
@@ -454,7 +456,7 @@ void main() {
         tester.getRect(find.byType(CafeteriaMenuDateSelector)).bottom,
       ),
     );
-    expect(find.text('09월 21일'), findsNothing);
+    expect(find.text('9월 21일'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

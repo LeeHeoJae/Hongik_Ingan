@@ -97,7 +97,7 @@ class SeatCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      SeatPill(label: _statusLabel(seat), color: color),
+                      SeatPill(label: seatStatusLabel(seat), color: color),
                     ],
                   ),
                   const SizedBox(height: 2),
@@ -197,14 +197,6 @@ class SeatCard extends StatelessWidget {
       ),
     );
   }
-
-  String _statusLabel(Seat seat) {
-    if (seat.availableSeats <= 0) return '만석';
-    if (seat.usageRate >= 85) return '혼잡';
-    if (seat.usageRate >= 65) return '다소 혼잡';
-    if (seat.usageRate >= 40) return '보통';
-    return '여유';
-  }
 }
 
 class SeatPill extends StatelessWidget {
@@ -281,6 +273,14 @@ class _AnimatedSeatProgress extends StatelessWidget {
       },
     );
   }
+}
+
+String seatStatusLabel(Seat seat) {
+  if (seat.availableSeats <= 0) return '만석';
+  if (seat.usageRate >= 85) return '혼잡';
+  if (seat.usageRate >= 65) return '다소 혼잡';
+  if (seat.usageRate >= 40) return '보통';
+  return '여유';
 }
 
 Color seatUsageColor(BuildContext context, Seat seat) {

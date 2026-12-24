@@ -66,6 +66,9 @@ class AttendanceService {
 
   final SchoolHttpTransport _transport;
 
+  /// 화면에는 다음 행동만 안내하고 원인은 로그에 남긴다.
+  static const _unreadableMessage = '잠시 후 다시 시도해 주세요.';
+
   /// 현재 출석 가능한 강의를 조회.
   Future<LectureFetchResult> getActiveLecture({
     bool isAutomatic = false,
@@ -106,7 +109,7 @@ class AttendanceService {
       );
     } catch (e, stack) {
       return _logResult(
-        LectureFetchResult.failure(message: '출결 페이지 형식을 분석하지 못했어요.', error: e),
+        LectureFetchResult.failure(message: _unreadableMessage, error: e),
         stackTrace: stack,
       );
     }
@@ -134,7 +137,10 @@ class AttendanceService {
   LectureFetchResult parseLecturePage(String body) {
     final inspected = AttendanceSessionResponse(body);
     if (inspected.isEmpty) {
-      return const LectureFetchResult.failure(message: '출결 서버 응답이 비어 있어요.');
+      return const LectureFetchResult.failure(
+        message: _unreadableMessage,
+        error: 'empty response',
+      );
     }
     if (inspected.sessionExpired) {
       return const LectureFetchResult.failure(
@@ -152,7 +158,10 @@ class AttendanceService {
     final document = inspected.document;
     final table = document.querySelector('table');
     if (table == null) {
-      return const LectureFetchResult.failure(message: '출결 페이지를 찾지 못했어요.');
+      return const LectureFetchResult.failure(
+        message: _unreadableMessage,
+        error: 'lecture table not found',
+      );
     }
 
     final rows = table.querySelectorAll('tbody > tr');
@@ -164,7 +173,8 @@ class AttendanceService {
     final lecture = _parseLectureRow(row: active.row, form: active.form);
     if (lecture == null) {
       return const LectureFetchResult.failure(
-        message: '출석 가능한 수업 정보를 분석하지 못했어요.',
+        message: _unreadableMessage,
+        error: 'unreadable lecture row',
       );
     }
     return LectureFetchResult.success(lecture);
@@ -325,7 +335,7 @@ class AttendanceService {
         context: responseLogContext(response),
       );
       return const AttendanceSubmissionResult.unconfirmed(
-        '출결 서버 응답을 해석하지 못했어요. 학교 출결 내역을 확인한 뒤 다시 입력해 주세요.',
+        '출결 처리 여부를 확인하지 못했어요. 학교 출결 내역을 확인한 뒤 다시 입력해 주세요.',
         hasServerResponse: true,
       );
     } on DioException catch (e, stack) {

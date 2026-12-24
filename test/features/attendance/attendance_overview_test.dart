@@ -170,6 +170,17 @@ void main() {
     });
   }
 
+  test('읽지 못한 원인은 화면 안내와 분리해 남긴다', () async {
+    await expectLater(
+      AttendanceOverviewService(_Transport('<p>변경된 화면</p>')).fetchCourses(),
+      throwsA(
+        isA<AttendanceOverviewException>()
+            .having((e) => e.message, 'message', '잠시 후 다시 시도해 주세요.')
+            .having((e) => '$e', 'reason', 'course list not found'),
+      ),
+    );
+  });
+
   test('redirect is recognized before HTML parsing', () async {
     await expectLater(
       AttendanceOverviewService(_Transport('', status: 302)).fetchCourses(),

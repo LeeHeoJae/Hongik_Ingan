@@ -125,7 +125,7 @@ void main() {
       expect(inside(first, firstMessage), findsOneWidget);
       expect(inside(first, secondMessage), findsNothing);
       final number = inside(first, '출결 번호  0123');
-      final time = inside(first, '요청 시각  2026.10.04 10:02:03');
+      final time = inside(first, '요청 시각  2026년 10월 4일 10:02:03');
       expect(number, findsOneWidget);
       expect(time, findsOneWidget);
       expect(
@@ -261,7 +261,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('출결 내역'), findsOneWidget);
       expect(find.text('디지털 미디어 디자인과 인터랙션 프로그래밍 실습'), findsOneWidget);
-      expect(find.text('요청 시각  2026.10.04 10:02:03'), findsWidgets);
+      expect(find.text('요청 시각  2026년 10월 4일 10:02:03'), findsWidgets);
       expect(find.text('출결 번호  0123'), findsWidgets);
       expect(
         find.byType(BottomSheet),
@@ -299,11 +299,11 @@ void main() {
     expect(find.byType(ContentLoadingSkeleton), findsOneWidget);
     repository.pending!.completeError(StateError('Read failed'));
     await tester.pumpAndSettle();
-    expect(find.text('요청 기록을 불러오지 못했어요.'), findsOneWidget);
+    expect(find.text('요청 기록을 불러오지 못했어요'), findsOneWidget);
     repository.pending = null;
     await tester.tap(find.text('다시 시도'));
     await tester.pumpAndSettle();
-    expect(find.text('아직 출결 요청 기록이 없어요.'), findsOneWidget);
+    expect(find.text('아직 출결 요청 기록이 없어요'), findsOneWidget);
     expect(repository.reads, 2);
     expect(tester.takeException(), isNull);
   });

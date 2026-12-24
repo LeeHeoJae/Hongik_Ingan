@@ -181,7 +181,7 @@ class _HomeHeaderState extends ConsumerState<HomeHeader> {
     return HomeSplashObstacle(
       child: Semantics(
         label: '홍익인간 앱 로고',
-        hint: '누르면 스플래시 문구를 바꾸고, 길게 누르면 문제 해결용 로그를 공유합니다',
+        hint: '누르면 스플래시 문구를 바꾸고, 길게 누르면 진단 로그를 공유해요',
         image: true,
         button: true,
         child: Material(

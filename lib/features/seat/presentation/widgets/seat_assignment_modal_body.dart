@@ -62,7 +62,7 @@ class SeatAssignmentModalBody extends ConsumerWidget {
                 children: [
                   Flexible(
                     child: Text(
-                      assignment?.isAssigned == true ? '내 배정 좌석' : '내 좌석 배정 정보',
+                      '내 좌석',
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -287,7 +287,7 @@ class SeatAssignmentModalBody extends ConsumerWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '입실 ${_formatRecordTime(record.checkInAt, reference: assignment.fetchedAt)} · 퇴실 $expiryText',
+                '입실 ${_formatRecordTime(record.checkInAt, reference: assignment.fetchedAt)}',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: palette.textSecondary,
                   fontFeatures: const [FontFeature.tabularFigures()],
@@ -327,9 +327,9 @@ class SeatAssignmentModalBody extends ConsumerWidget {
   ) {
     final last = assignment.lastRecord;
     final message = switch (assignment.unassignedReason) {
-      SeatUnassignedReason.returnedDetected => '이미 반납된 좌석으로 보여요.',
-      SeatUnassignedReason.dismissedByUser => '반납 처리했어요.',
-      _ => '현재 배정된 열람실 좌석이 없어요.',
+      SeatUnassignedReason.returnedDetected => '이미 반납된 좌석으로 보여요',
+      SeatUnassignedReason.dismissedByUser => '반납 처리했어요',
+      _ => '현재 배정된 열람실 좌석이 없어요',
     };
     final helperText =
         state.reminderNotice ??
@@ -475,9 +475,7 @@ class SeatAssignmentModalBody extends ConsumerWidget {
         time.month == reference.month &&
         time.day == reference.day;
     if (isSameDate) return '$hh:$mm';
-    final month = time.month.toString().padLeft(2, '0');
-    final day = time.day.toString().padLeft(2, '0');
-    return '$month.$day $hh:$mm';
+    return '${time.month}월 ${time.day}일 $hh:$mm';
   }
 
   String _formatRecordRange(SeatAssignmentRecord record) {
@@ -485,14 +483,14 @@ class SeatAssignmentModalBody extends ConsumerWidget {
     final start = record.checkInAt;
     final end = record.checkOutAt;
     final startText =
-        '${two(start.month)}.${two(start.day)} ${two(start.hour)}:${two(start.minute)}';
+        '${start.month}월 ${start.day}일 ${two(start.hour)}:${two(start.minute)}';
     final sameDay =
         start.year == end.year &&
         start.month == end.month &&
         start.day == end.day;
     final endText = sameDay
         ? '${two(end.hour)}:${two(end.minute)}'
-        : '${two(end.month)}.${two(end.day)} ${two(end.hour)}:${two(end.minute)}';
+        : '${end.month}월 ${end.day}일 ${two(end.hour)}:${two(end.minute)}';
     return '$startText~$endText';
   }
 }

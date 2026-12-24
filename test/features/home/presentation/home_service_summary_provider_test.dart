@@ -192,14 +192,18 @@ void main() {
         );
         final summary = container.read(provider);
         expect(summary.status, result.isUnconfirmed ? '출결 결과 미확인' : '출결 안내');
-        expect(summary.secondary, result.message);
-        expect(summary.facts, contains((label: '다음 동작', value: '수업 다시 확인')));
+        // 처리 여부를 모를 때의 긴 설명은 주 카드에서 보여준다.
+        expect(
+          summary.secondary,
+          result.isUnconfirmed ? isNull : result.message,
+        );
+        expect(summary.facts, isEmpty);
         expect(summary.attentionKey, isNull);
       }
       attendance.finishAttendanceFlow(attendance.submissionRevision);
       final restored = container.read(provider);
       expect(restored.status, lecture.name);
-      expect(restored.facts, contains((label: '다음 동작', value: '출결 번호 입력')));
+      expect(restored.facts, isEmpty);
       expect(restored.attentionKey, isNotNull);
     });
   }
@@ -236,22 +240,27 @@ void main() {
       ]) {
         attendance.change(state);
         final summary = container.read(provider);
-        expect(
-          summary.facts,
-          isNot(contains((label: '다음 동작', value: '출결 번호 입력'))),
-        );
+        expect(summary.facts, isEmpty);
         expect(summary.attentionKey, isNull);
         if (state.currentLecture == null) {
           expect(summary.status, '수업 정보 확인 중');
-          expect(summary.secondary, '현재 수업을 확인하고 있어요.');
-          expect(summary.secondary, isNot(contains('이전 조회 정보')));
+          expect(summary.secondary, isNull);
+        } else if (state.sessionExpired) {
+          expect(summary.status, '수업 조회 실패');
+          expect(summary.secondary, isNull);
+        } else {
+          expect(
+            summary.status,
+            state.error == null ? '수업 정보 확인 중' : '학교 연결 지연',
+          );
+          expect(summary.secondary, '이전 조회 정보');
         }
       }
       attendance.change(
         AttendanceState(currentLecture: lecture, hasCheckedLecture: true),
       );
       final summary = container.read(provider);
-      expect(summary.facts, contains((label: '다음 동작', value: '출결 번호 입력')));
+      expect(summary.secondary, lecture.time);
       expect(summary.attentionKey, isNotNull);
     },
   );

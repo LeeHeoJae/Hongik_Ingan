@@ -110,7 +110,7 @@ class _AttendanceHistoryViewState extends ConsumerState<AttendanceHistoryView> {
               loading: () => const ContentLoadingSkeleton(itemCount: 2),
               error: (_, _) => ContentStateMessage(
                 icon: Icons.error_outline_rounded,
-                title: '요청 기록을 불러오지 못했어요.',
+                title: '요청 기록을 불러오지 못했어요',
                 message: '잠시 후 다시 시도해 주세요.',
                 tone: ContentStateTone.error,
                 actionLabel: '다시 시도',
@@ -131,8 +131,8 @@ class _AttendanceHistoryViewState extends ConsumerState<AttendanceHistoryView> {
                   return ContentStateMessage(
                     icon: Icons.history_rounded,
                     title: widget.courseFilter == null
-                        ? '아직 출결 요청 기록이 없어요.'
-                        : '이 과목의 요청 기록이 없어요.',
+                        ? '아직 출결 요청 기록이 없어요'
+                        : '이 과목의 요청 기록이 없어요',
                     message: widget.courseFilter == null
                         ? '이 기기에서 보낸 최근 20건을 보여줘요.'
                         : '과목을 알 수 없는 이전 기록은 전체 요청 기록에서 확인해요.',
@@ -183,7 +183,7 @@ class _HistoryRecord extends StatelessWidget {
     final time = toCampusTime(record.requestedAt);
     String two(int value) => value.toString().padLeft(2, '0');
     final timestamp =
-        '${time.year}.${two(time.month)}.${two(time.day)} '
+        '${time.year}년 ${time.month}월 ${time.day}일 '
         '${two(time.hour)}:${two(time.minute)}:${two(time.second)}';
     final courseCode = RegExp(r'^\[(\d+)\]\s*(?=\S)')
         .firstMatch(record.lectureName);

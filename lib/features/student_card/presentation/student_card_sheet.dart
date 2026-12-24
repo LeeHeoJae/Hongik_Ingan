@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:hongik_ingan/core/logging/logger.dart';
 import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 
 import 'package:hongik_ingan/core/presentation/app_motion.dart';
@@ -272,7 +273,7 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
           credentials.$2.isEmpty) {
         throw const StudentCardFailure(
           kind: StudentCardFailureKind.credentialsRequired,
-          message: '정보 저장을 켜고 다시 로그인해 주세요.',
+          message: '로그아웃한 뒤 정보 저장을 켜고 다시 로그인해 주세요.',
         );
       }
 
@@ -306,8 +307,13 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
           ? error
           : const StudentCardFailure(
               kind: StudentCardFailureKind.networkError,
-              message: '모바일 학생증을 가져오지 못했어요.',
+              message: '학생증 QR을 불러오지 못했어요.',
             );
+      logMsg(
+        'student card result=failure kind=${failure.kind.name}',
+        level: LogLevel.warning,
+        error: failure.debugDetail ?? error.runtimeType,
+      );
       setState(() {
         _qr = null;
         _loading = false;
@@ -501,7 +507,7 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
                                     const CircularProgressIndicator(),
                                     const SizedBox(height: 14),
                                     Text(
-                                      '모바일 학생증을 준비하고 있어요.',
+                                      '학생증 QR을 준비하고 있어요.',
                                       textAlign: TextAlign.center,
                                       style: theme.textTheme.bodySmall
                                           ?.copyWith(
@@ -520,8 +526,8 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
                                       color: palette.brandRed,
                                     ),
                                     const SizedBox(height: 10),
-                                    Text(
-                                      failure?.message ?? '모바일 학생증을 가져오지 못했어요.',
+                                    KeepWordsText(
+                                      failure?.message ?? '학생증 QR을 불러오지 못했어요.',
                                       textAlign: TextAlign.center,
                                       style: theme.textTheme.bodyMedium
                                           ?.copyWith(height: 1.45),
@@ -577,15 +583,6 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
               ),
               Text(
                 '시간이 끝나면 새 QR로 바뀌어요.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: palette.textSecondary,
-                  height: 1.4,
-                ),
-              ),
-            ] else if (failure != null && !failure.canRetry) ...[
-              Text(
-                '홈 화면의 로그인 영역에서 정보 저장을 켜고 다시 로그인해 주세요.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: palette.textSecondary,

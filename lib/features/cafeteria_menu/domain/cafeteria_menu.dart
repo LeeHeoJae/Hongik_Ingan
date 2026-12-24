@@ -186,9 +186,5 @@ final class MenuDateRange {
     };
   }
 
-  static String monthDayLabel(DateTime date) {
-    final month = date.month.toString().padLeft(2, '0');
-    final day = date.day.toString().padLeft(2, '0');
-    return '$month월 $day일';
-  }
+  static String monthDayLabel(DateTime date) => '${date.month}월 ${date.day}일';
 }

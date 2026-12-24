@@ -159,7 +159,7 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
         final colorScheme = theme.colorScheme;
         final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
         return AppDialog(
-          title: const Text('내 좌석 배정 정보'),
+          title: const Text('내 좌석'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,

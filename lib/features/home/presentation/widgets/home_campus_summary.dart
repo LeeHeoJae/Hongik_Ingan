@@ -41,7 +41,7 @@ final class HomeCampusSummary {
     }
     if (day.status == MenuDayStatus.networkError ||
         day.status == MenuDayStatus.parseFailed) {
-      return HomeServiceSummaryData(status: '메뉴 조회 실패', secondary: day.message);
+      return const HomeServiceSummaryData(status: '메뉴 조회 실패');
     }
     final warning = day.refreshError != null ? '갱신 실패 · 이전 정보' : null;
     final compactWarning = day.refreshError != null ? '이전 정보' : null;
@@ -196,7 +196,7 @@ final class HomeCampusSummary {
     required String? error,
     required bool loading,
   }) {
-    const label = 'T동 노트북 열람실';
+    const label = 'T동 노트북열람실';
     if (status == null) {
       return HomeServiceSummaryData(
         eyebrow: label,
@@ -205,7 +205,6 @@ final class HomeCampusSummary {
             : error != null
             ? '좌석 조회 실패'
             : '좌석 조회 전',
-        secondary: error,
       );
     }
     final rooms = status.rooms

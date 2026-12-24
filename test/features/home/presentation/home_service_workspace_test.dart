@@ -312,7 +312,7 @@ void main() {
                   detailBuilder: (_, _) => const SizedBox(height: 180),
                   summaryBuilder: (service, _) => service == HomeService.seat
                       ? const HomeServiceSummaryData(
-                          eyebrow: 'T동 노트북 열람실',
+                          eyebrow: 'T동 노트북열람실',
                           status: '85석 남음',
                           warning: '갱신 실패 · 이전 정보',
                           compactWarning: '이전 정보',
@@ -344,7 +344,7 @@ void main() {
       expect(find.text('85석 남음'), findsOneWidget);
       expect(
         find.bySemanticsLabel(
-          '열람실, T동 노트북 열람실, 85석 남음, 갱신 실패 · 이전 정보, 주 영역으로 이동',
+          '열람실, T동 노트북열람실, 85석 남음, 갱신 실패 · 이전 정보, 주 영역으로 이동',
         ),
         findsOneWidget,
       );
@@ -1142,7 +1142,7 @@ void main() {
                   detailBuilder: (_, _) => const SizedBox(height: 180),
                   summaryBuilder: (service, _) => switch (service) {
                     HomeService.seat => const HomeServiceSummaryData(
-                      eyebrow: 'T동 노트북 열람실',
+                      eyebrow: 'T동 노트북열람실',
                       status: '42석 남음',
                       availableSeats: 42,
                       facts: [

@@ -554,7 +554,10 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text('정보 저장을 켜고 다시 로그인해 주세요.'), findsOneWidget);
+        expect(
+          find.bySemanticsLabel('로그아웃한 뒤 정보 저장을 켜고 다시 로그인해 주세요.'),
+          findsOneWidget,
+        );
         expect(find.text('다시 시도'), findsNothing);
       },
     );

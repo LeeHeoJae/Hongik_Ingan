@@ -1,9 +1,11 @@
 import 'package:dio/dio.dart';
 import 'package:html/dom.dart';
 import 'package:html/parser.dart' as html;
+import 'package:hongik_ingan/core/logging/logger.dart';
 import 'package:hongik_ingan/core/network/attendance_session_response.dart';
 import 'package:hongik_ingan/core/network/school_request_options.dart';
 import 'package:hongik_ingan/core/network/school_transport.dart';
+
 import '../domain/attendance_overview.dart';
 
 class AttendanceOverviewException implements Exception {
@@ -11,13 +13,20 @@ class AttendanceOverviewException implements Exception {
     this.message, {
     this.sessionExpired = false,
     this.integrationError = false,
-  });
+  }) : reason = null;
+
+  /// 화면에는 다음 행동만 안내하고 [reason]은 로그에 남긴다.
+  const AttendanceOverviewException.unreadable(String this.reason)
+    : message = '잠시 후 다시 시도해 주세요.',
+      sessionExpired = false,
+      integrationError = false;
 
   final String message;
+  final String? reason;
   final bool sessionExpired;
   final bool integrationError;
   @override
-  String toString() => message;
+  String toString() => reason ?? message;
 }
 
 class AttendanceOverviewService {
@@ -42,7 +51,11 @@ class AttendanceOverviewService {
         options: _options,
       );
       return _parseCoursesDocument(_validatedDocument(response));
-    } on DioException {
+    } on AttendanceOverviewException catch (error) {
+      _logFailure(error);
+      rethrow;
+    } on DioException catch (error) {
+      _logFailure(error.type);
       throw const AttendanceOverviewException('학교 출결 현황에 연결하지 못했어요.');
     }
   }
@@ -63,10 +76,20 @@ class AttendanceOverviewService {
         ),
       );
       return _parseDetailDocument(_validatedDocument(response), course);
-    } on DioException {
+    } on AttendanceOverviewException catch (error) {
+      _logFailure(error);
+      rethrow;
+    } on DioException catch (error) {
+      _logFailure(error.type);
       throw const AttendanceOverviewException('학교 출결 현황에 연결하지 못했어요.');
     }
   }
+
+  static void _logFailure(Object error) => logMsg(
+    'attendance overview result=failure',
+    level: LogLevel.warning,
+    error: error,
+  );
 
   Document _validatedDocument(Response<String> response) {
     final body = response.data ?? '';
@@ -84,12 +107,14 @@ class AttendanceOverviewService {
     }
     if (inspected.integrationError) {
       throw const AttendanceOverviewException(
-        '학교 출결 시스템 연동을 확인하지 못했어요.',
+        '학교 연결이 지연되고 있어요. 잠시 후 다시 시도해 주세요.',
         integrationError: true,
       );
     }
     if (response.statusCode != 200 || body.trim().isEmpty) {
-      throw const AttendanceOverviewException('학교 출결 현황을 불러오지 못했어요.');
+      throw const AttendanceOverviewException.unreadable(
+        'empty or failed response',
+      );
     }
     return inspected.document;
   }
@@ -108,7 +133,9 @@ class AttendanceOverviewService {
         _text(heading) != '수강과목 출결현황' ||
         table == null ||
         !table.text.contains('학수번호')) {
-      throw const AttendanceOverviewException('수강과목 목록 형식을 확인하지 못했어요.');
+      throw const AttendanceOverviewException.unreadable(
+        'course list not found',
+      );
     }
     final courses = <AttendanceCourse>[];
     for (final row in table.querySelectorAll('tbody > tr')) {
@@ -120,13 +147,17 @@ class AttendanceOverviewService {
       }
       if (cells.length != 4 ||
           row.querySelector('form[action="stud05.jsp"]') == null) {
-        throw const AttendanceOverviewException('수강과목 정보를 확인하지 못했어요.');
+        throw const AttendanceOverviewException.unreadable(
+          'unreadable course row',
+        );
       }
       // The school populates empty hidden fields from these cells on click.
       final term = RegExp(r'^(\d{4})-(.+)$').firstMatch(_text(cells[0]));
       final code = RegExp(r'^(\d+)-(\d+)$').firstMatch(_text(cells[2]));
       if (term == null || code == null || _text(cells[3]).isEmpty) {
-        throw const AttendanceOverviewException('수강과목 식별 정보를 확인하지 못했어요.');
+        throw const AttendanceOverviewException.unreadable(
+          'unreadable course key',
+        );
       }
       courses.add(
         AttendanceCourse(
@@ -157,7 +188,9 @@ class AttendanceOverviewService {
   ) {
     final heading = document.querySelector('h4');
     if (heading == null || _text(heading) != '수강과목 출결현황 - ${course.name}') {
-      throw const AttendanceOverviewException('선택한 과목의 출결 현황을 확인하지 못했어요.');
+      throw const AttendanceOverviewException.unreadable(
+        'course heading mismatch',
+      );
     }
     if (document.body?.text.contains('출석부가 공개되지 않았습니다.') == true) {
       return SchoolAttendanceDetail(course: course, isPublished: false);
@@ -170,14 +203,18 @@ class AttendanceOverviewService {
             .toList() ??
         [];
     if (table == null || schedules.isEmpty || !table.text.contains('출결')) {
-      throw const AttendanceOverviewException('학교 출결표 형식을 확인하지 못했어요.');
+      throw const AttendanceOverviewException.unreadable(
+        'attendance table not found',
+      );
     }
     final entries = <SchoolAttendanceEntry>[];
     for (final row in table.querySelectorAll('tbody > tr')) {
       final cells = row.querySelectorAll('td');
       final week = cells.isEmpty ? null : int.tryParse(_text(cells[0]));
       if (week == null || cells.length != 1 + schedules.length * 2) {
-        throw const AttendanceOverviewException('학교 출결표 내용을 확인하지 못했어요.');
+        throw const AttendanceOverviewException.unreadable(
+          'unreadable attendance row',
+        );
       }
       for (var index = 0; index < schedules.length; index++) {
         entries.add(

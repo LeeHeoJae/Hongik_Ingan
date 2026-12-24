@@ -328,7 +328,7 @@ void main() {
     (
       name: 'unknown response',
       body: '<html>unexpected</html>',
-      message: '출결 서버 응답을 해석하지 못했어요. 학교 출결 내역을 확인한 뒤 다시 입력해 주세요.',
+      message: '출결 처리 여부를 확인하지 못했어요. 학교 출결 내역을 확인한 뒤 다시 입력해 주세요.',
       response: false,
       networkError: false,
     ),
@@ -378,7 +378,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('검증된 수업'), findsWidgets);
-        expect(find.text('요청 시각  2026.10.04 10:02:03'), findsOneWidget);
+        expect(find.text('요청 시각  2026년 10월 4일 10:02:03'), findsOneWidget);
         expect(find.text('출결 번호  0123'), findsOneWidget);
         expect(
           find.text(scenario.response ? '학교 안내' : '결과 미확인'),

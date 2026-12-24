@@ -10,7 +10,7 @@ class ContentStateMessage extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    required this.message,
+    this.message,
     this.actionLabel,
     this.actionIcon = Icons.refresh_rounded,
     this.onAction,
@@ -19,7 +19,7 @@ class ContentStateMessage extends StatelessWidget {
 
   final IconData icon;
   final String title;
-  final String message;
+  final String? message;
   final String? actionLabel;
   final IconData actionIcon;
   final VoidCallback? onAction;
@@ -38,7 +38,7 @@ class ContentStateMessage extends StatelessWidget {
       child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 32),
         child: Semantics(
-          label: '$title. $message',
+          label: message == null ? title : '$title. $message',
           liveRegion: true,
           container: true,
           child: Column(
@@ -57,15 +57,17 @@ class ContentStateMessage extends StatelessWidget {
                       style: Theme.of(context).textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.w800),
                     ),
-                    const SizedBox(height: 8),
-                    KeepWordsText(
-                      message,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: palette.textSecondary,
-                        height: 1.45,
+                    if (message case final message?) ...[
+                      const SizedBox(height: 8),
+                      KeepWordsText(
+                        message,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: palette.textSecondary,
+                          height: 1.45,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -94,8 +96,7 @@ class CompactContentStateMessage extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    required this.message,
-    this.isLoading = false,
+    this.message,
     this.tone = ContentStateTone.neutral,
     this.actionLabel,
     this.onAction,
@@ -103,8 +104,7 @@ class CompactContentStateMessage extends StatelessWidget {
 
   final IconData icon;
   final String title;
-  final String message;
-  final bool isLoading;
+  final String? message;
   final ContentStateTone tone;
   final String? actionLabel;
   final VoidCallback? onAction;
@@ -113,7 +113,7 @@ class CompactContentStateMessage extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette =
         Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
-    final button = isLoading || actionLabel == null
+    final button = actionLabel == null
         ? null
         : FilledButton(
             onPressed: onAction,
@@ -132,24 +132,17 @@ class CompactContentStateMessage extends StatelessWidget {
     final content = Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        if (isLoading)
-          const SizedBox(
-            width: 22,
-            height: 22,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          )
-        else
-          Icon(
-            icon,
-            size: 22,
-            color: tone == ContentStateTone.error
-                ? palette.brandRed
-                : palette.brandBlue,
-          ),
+        Icon(
+          icon,
+          size: 22,
+          color: tone == ContentStateTone.error
+              ? palette.brandRed
+              : palette.brandBlue,
+        ),
         const SizedBox(width: 12),
         Expanded(
           child: Semantics(
-            label: '$title. $message',
+            label: message == null ? title : '$title. $message',
             liveRegion: true,
             container: true,
             excludeSemantics: true,
@@ -162,12 +155,14 @@ class CompactContentStateMessage extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodyMedium
                       ?.copyWith(fontWeight: FontWeight.w800),
                 ),
-                const SizedBox(height: 3),
-                KeepWordsText(
-                  message,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: palette.textSecondary),
-                ),
+                if (message case final message?) ...[
+                  const SizedBox(height: 3),
+                  KeepWordsText(
+                    message,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: palette.textSecondary),
+                  ),
+                ],
               ],
             ),
           ),

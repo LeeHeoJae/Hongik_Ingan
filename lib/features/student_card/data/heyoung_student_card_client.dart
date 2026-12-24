@@ -18,6 +18,9 @@ bool get isStudentCardSupported =>
 ///
 /// Uses an isolated [Dio] instance without logging interceptors so credentials,
 /// challenge keys, cookies, and QR strings are never written to logs.
+/// 화면에는 다음 행동만 안내하고 원인은 debugDetail에 남긴다.
+const _unreadableMessage = '학생증 QR을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';
+
 class HeyoungStudentCardClient {
   HeyoungStudentCardClient({
     required this._deviceStore,
@@ -101,7 +104,7 @@ class HeyoungStudentCardClient {
     if (normalizedId.isEmpty || password.isEmpty) {
       throw const StudentCardFailure(
         kind: StudentCardFailureKind.credentialsRequired,
-        message: '정보 저장을 켜고 다시 로그인해 주세요.',
+        message: '로그아웃한 뒤 정보 저장을 켜고 다시 로그인해 주세요.',
       );
     }
 
@@ -188,7 +191,7 @@ class HeyoungStudentCardClient {
     if (rawList is! List) {
       throw const StudentCardFailure(
         kind: StudentCardFailureKind.protocolError,
-        message: '알림 목록 응답을 해석하지 못했어요.',
+        message: _unreadableMessage,
         debugDetail: 'HMS0102S01 / pushMsgList-not-list',
       );
     }
@@ -235,7 +238,8 @@ class HeyoungStudentCardClient {
     if (enckey is! String || enckey.length != 96) {
       throw const StudentCardFailure(
         kind: StudentCardFailureKind.protocolError,
-        message: '모바일 학생증 응답을 해석하지 못했어요.',
+        message: _unreadableMessage,
+        debugDetail: 'invalid-enckey',
       );
     }
 
@@ -245,7 +249,8 @@ class HeyoungStudentCardClient {
     } on FormatException {
       throw const StudentCardFailure(
         kind: StudentCardFailureKind.protocolError,
-        message: '모바일 학생증 응답을 해석하지 못했어요.',
+        message: _unreadableMessage,
+        debugDetail: 'password-encryption-failed',
       );
     }
 
@@ -280,7 +285,7 @@ class HeyoungStudentCardClient {
     if (!codeAccepted || !idMatches) {
       throw const StudentCardFailure(
         kind: StudentCardFailureKind.authenticationFailed,
-        message: '모바일 학생증 로그인을 완료하지 못했어요.',
+        message: '헤이영 로그인을 완료하지 못했어요. 다시 시도해 주세요.',
       );
     }
 
@@ -315,7 +320,8 @@ class HeyoungStudentCardClient {
         payload.length > _maxQrLength) {
       throw const StudentCardFailure(
         kind: StudentCardFailureKind.protocolError,
-        message: '모바일 학생증 QR 값을 받지 못했어요.',
+        message: _unreadableMessage,
+        debugDetail: 'invalid-qr-payload',
       );
     }
     return StudentCardQr(
@@ -362,7 +368,7 @@ class HeyoungStudentCardClient {
     } on DioException catch (error) {
       throw StudentCardFailure(
         kind: StudentCardFailureKind.networkError,
-        message: '모바일 학생증 서버와 통신하지 못했어요.',
+        message: '헤이영 서버와 통신하지 못했어요.',
         debugDetail: '$serviceId / ${error.type.name}',
       );
     }
@@ -371,7 +377,7 @@ class HeyoungStudentCardClient {
     if (statusCode == 401 || statusCode == 403) {
       throw StudentCardFailure(
         kind: StudentCardFailureKind.authenticationFailed,
-        message: '모바일 학생증 세션이 만료됐어요. 다시 시도해 주세요.',
+        message: '헤이영 로그인이 만료됐어요. 다시 시도해 주세요.',
         debugDetail: '$serviceId / HTTP $statusCode',
       );
     }
@@ -382,7 +388,7 @@ class HeyoungStudentCardClient {
     } on FormatException {
       throw StudentCardFailure(
         kind: StudentCardFailureKind.protocolError,
-        message: '모바일 학생증 응답을 해석하지 못했어요.',
+        message: _unreadableMessage,
         debugDetail: '$serviceId / invalid-json (HTTP $statusCode)',
       );
     }
@@ -390,7 +396,7 @@ class HeyoungStudentCardClient {
     if (decoded is! Map<String, dynamic>) {
       throw StudentCardFailure(
         kind: StudentCardFailureKind.protocolError,
-        message: '모바일 학생증 응답을 해석하지 못했어요.',
+        message: _unreadableMessage,
         debugDetail: '$serviceId / invalid-json (HTTP $statusCode)',
       );
     }
@@ -410,9 +416,7 @@ class HeyoungStudentCardClient {
     if (!succeeded) {
       throw StudentCardFailure(
         kind: StudentCardFailureKind.protocolError,
-        message: errorCode.isEmpty
-            ? '모바일 학생증 요청이 거절됐어요.'
-            : '모바일 학생증 요청이 거절됐어요. ($errorCode)',
+        message: _unreadableMessage,
         debugDetail:
             '$serviceId / HTTP $statusCode / tranState=$tranState / errorCode=$errorCode',
       );

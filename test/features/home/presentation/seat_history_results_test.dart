@@ -205,6 +205,40 @@ void main() {
     },
   );
 
+  testWidgets('a roomy card names its history instead of repeating the badge', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SeatHistoryResults(
+            location: SeatLocation.tBuilding,
+            rooms: const [
+              Seat(
+                name: '노트북',
+                totalSeats: 100,
+                usedSeats: 20,
+                availableSeats: 80,
+                usageRate: 20,
+              ),
+            ],
+            updatedAt: DateTime.now(),
+            roomWidth: 300,
+            fetchHistory: (_) async => {
+              '노트북': {
+                'observedAt': DateTime.now().toUtc().toIso8601String(),
+                'forecast': {'full': false, 'fullAt': null, 'relieveAt': null},
+              },
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('시간대별 추이'), findsOneWidget);
+    expect(find.text('당분간 자리가 있어요'), findsNothing);
+  });
+
   testWidgets('chart shows tooltip on tap and hover without extra height', (
     tester,
   ) async {
@@ -259,7 +293,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('당분간 여유 있어요'));
+    await tester.tap(find.text('당분간 자리가 있어요'));
     await tester.pumpAndSettle();
 
     final chartFinder = find.bySemanticsLabel(RegExp('09시부터 24시까지의 사용률 그래프'));

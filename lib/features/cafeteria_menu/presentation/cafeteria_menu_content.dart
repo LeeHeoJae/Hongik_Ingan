@@ -153,19 +153,19 @@ class CafeteriaMenuContent extends ConsumerWidget {
     final isLoading = state.isLoading && menu == null;
     late final IconData icon;
     late final String title;
-    late final String message;
+    late final String? message;
     late final String? actionLabel;
     var isError = false;
 
     if (isLoading) {
       icon = Icons.restaurant_menu_rounded;
       title = '메뉴 확인 중';
-      message = '선택한 날짜의 메뉴를 확인하고 있어요.';
+      message = null;
       actionLabel = null;
     } else if (menu == null && state.error != null) {
       icon = Icons.wifi_off_rounded;
       title = '식당 메뉴를 불러오지 못했어요';
-      message = state.error!;
+      message = '잠시 후 다시 시도해 주세요.';
       actionLabel = '다시 시도';
       isError = true;
     } else if (menu == null) {
@@ -176,24 +176,24 @@ class CafeteriaMenuContent extends ConsumerWidget {
     } else if (menu.status == MenuDayStatus.networkError) {
       icon = Icons.wifi_off_rounded;
       title = '식당 메뉴를 불러오지 못했어요';
-      message = menu.message ?? '식당 메뉴 페이지에 연결할 수 없어요.';
+      message = '잠시 후 다시 시도해 주세요.';
       actionLabel = '다시 시도';
       isError = true;
     } else if (menu.status == MenuDayStatus.parseFailed) {
       icon = Icons.error_outline_rounded;
       title = '메뉴를 읽지 못했어요';
-      message = menu.message ?? '식당 메뉴 페이지 형식이 변경됐을 수 있어요.';
+      message = '잠시 후 다시 시도해 주세요.';
       actionLabel = '다시 시도';
       isError = true;
     } else if (!menu.hasMenu) {
       icon = Icons.no_food_rounded;
       title = menu.message != null ? '운영하지 않는 날이에요' : '등록된 메뉴가 없어요';
-      message = menu.message ?? '선택한 날짜에 등록된 식단 정보가 없어요.';
+      message = menu.message;
       actionLabel = '새로고침';
     } else if (cafeteria == null) {
       icon = Icons.storefront_rounded;
       title = '식당 정보가 없어요';
-      message = '선택한 날짜에 표시할 식당 정보가 없어요.';
+      message = null;
       actionLabel = '새로고침';
     } else {
       icon = Icons.no_food_rounded;
@@ -206,7 +206,6 @@ class CafeteriaMenuContent extends ConsumerWidget {
       icon: icon,
       title: title,
       message: message,
-      isLoading: isLoading,
       tone: isError ? ContentStateTone.error : ContentStateTone.neutral,
       actionLabel: actionLabel,
       onAction: () => AppHaptics.instance.runAction(

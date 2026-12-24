@@ -858,7 +858,7 @@ void main() {
         expect(find.text('노트북열람실2'), findsOneWidget);
         expect(find.text('147번'), findsOneWidget);
         expect(find.text('15:48까지 (2시간 48분 남음)'), findsOneWidget);
-        expect(find.text('입실 11:48 · 퇴실 15:48'), findsOneWidget);
+        expect(find.text('입실 11:48'), findsOneWidget);
         expect(find.text('15:18에 좌석 확인 후 알림'), findsOneWidget);
         expect(find.text('내 좌석 · 147번'), findsOneWidget);
 
@@ -920,9 +920,9 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('my-seat-assignment-card')));
         await tester.pumpAndSettle();
 
-        expect(find.text('이미 반납된 좌석으로 보여요.'), findsOneWidget);
+        expect(find.text('이미 반납된 좌석으로 보여요'), findsOneWidget);
         expect(
-          find.text('최근 기록 · 노트북열람실2 147번 (12.08 11:48~15:48)'),
+          find.text('최근 기록 · 노트북열람실2 147번 (12월 8일 11:48~15:48)'),
           findsOneWidget,
         );
         expect(scheduler.scheduled, isEmpty);
@@ -961,12 +961,12 @@ void main() {
           find.byKey(const ValueKey('mark-seat-returned-button')),
         );
         await tester.pumpAndSettle();
-        expect(find.text('반납 처리했어요.'), findsOneWidget);
+        expect(find.text('반납 처리했어요'), findsOneWidget);
         expect(scheduler.cancelCalls, greaterThan(0));
 
         await tester.tap(find.byKey(const ValueKey('refresh-my-seat-button')));
         await tester.pumpAndSettle();
-        expect(find.text('반납 처리했어요.'), findsOneWidget);
+        expect(find.text('반납 처리했어요'), findsOneWidget);
 
         adapter.pushMessages = [
           {
@@ -1011,9 +1011,9 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('my-seat-assignment-card')));
         await tester.pumpAndSettle();
 
-        expect(find.text('현재 배정된 열람실 좌석이 없어요.'), findsOneWidget);
+        expect(find.text('현재 배정된 열람실 좌석이 없어요'), findsOneWidget);
         expect(
-          find.text('최근 기록 · 노트북열람실2 147번 (12.08 11:48~15:48)'),
+          find.text('최근 기록 · 노트북열람실2 147번 (12월 8일 11:48~15:48)'),
           findsOneWidget,
         );
 
@@ -1048,7 +1048,7 @@ void main() {
             ),
           ),
         );
-        expect(find.text('내 좌석 배정 정보'), findsOneWidget);
+        expect(find.text('내 좌석'), findsOneWidget);
         expect(find.byTooltip('닫기'), findsOneWidget);
         expect(
           find.byKey(const ValueKey('refresh-my-seat-button')),
@@ -1135,7 +1135,7 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('my-seat-assignment-card')));
         await tester.pumpAndSettle();
 
-        expect(find.text('현재 배정된 열람실 좌석이 없어요.'), findsOneWidget);
+        expect(find.text('현재 배정된 열람실 좌석이 없어요'), findsOneWidget);
         await tester.tap(find.byKey(const ValueKey('seat-reminder-switch')));
         await tester.pumpAndSettle();
         expect(scheduler.permissionRequests, 1);

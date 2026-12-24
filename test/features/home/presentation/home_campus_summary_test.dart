@@ -389,6 +389,7 @@ void main() {
         summary.status,
         day.status == MenuDayStatus.noMenu ? day.message : '메뉴 조회 실패',
       );
+      expect(summary.secondary, isNull);
     }
   });
 
@@ -424,7 +425,7 @@ void main() {
   test('다른 건물을 선택해도 T동 노트북 좌석만 합산한다', () {
     final state = seats();
     final summary = _seatSummary(state);
-    expect(summary.eyebrow, 'T동 노트북 열람실');
+    expect(summary.eyebrow, 'T동 노트북열람실');
     expect(summary.status, '35석 남음');
     expect(summary.facts.map((fact) => fact.value), ['15석', '20석']);
     expect(state.selectedLocation, SeatLocation.rBuilding);
@@ -450,6 +451,14 @@ void main() {
       _seatSummary(stale),
     );
     expect(_seatSummary(stale.copyWith(errors: {})).warning, isNull);
+  });
+
+  test('조회 실패는 작은 카드에 제목만 표시한다', () {
+    final summary = _seatSummary(
+      SeatState(errors: const {SeatLocation.tBuilding: '연결 실패'}),
+    );
+    expect(summary.status, '좌석 조회 실패');
+    expect(summary.secondary, isNull);
   });
 
   test('T동 갱신 실패는 이전 수치임을 표시하고 다른 건물 오류는 무시한다', () {

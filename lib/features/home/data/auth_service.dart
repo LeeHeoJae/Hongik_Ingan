@@ -462,7 +462,11 @@ class AuthService {
     );
     if (canContinue != null && !canContinue()) return;
     if (!hasAttendanceSession) {
-      throw const AttendanceSessionException('출결 서버 세션 쿠키를 발급받지 못했어요.');
+      logMsg(
+        'attendance session activation reason=missingSessionCookie',
+        level: LogLevel.warning,
+      );
+      throw const AttendanceSessionException('출결 서버에 로그인하지 못했어요.');
     }
 
     final indexResponse = await http.get<String>(
@@ -502,7 +506,7 @@ class AuthService {
             response.statusCode! >= 300 &&
             response.statusCode! < 400)) {
       throw const AttendanceSessionException(
-        '출결 서버가 로그인 세션을 인식하지 못했어요.',
+        '출결 서버에 로그인하지 못했어요.',
         sessionExpired: true,
       );
     }
@@ -513,7 +517,7 @@ class AuthService {
       );
     }
     if (responseBody.trim().isEmpty || response.statusCode != 200) {
-      throw const AttendanceSessionException('출결 서버 응답을 확인하지 못했어요.');
+      throw const AttendanceSessionException('출결 서버에 연결하지 못했어요.');
     }
   }
 

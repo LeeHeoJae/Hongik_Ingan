@@ -2,35 +2,31 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hongik_ingan/core/presentation/widgets/content_loading_skeleton.dart';
 import 'package:hongik_ingan/core/presentation/widgets/content_state_message.dart';
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 
 void main() {
-  testWidgets('compact loading hides actions and exposes a live status', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: CompactContentStateMessage(
-            icon: Icons.refresh,
-            title: 'Loading',
-            message: 'Please wait',
-            isLoading: true,
-            actionLabel: 'Retry',
+  testWidgets(
+    'a title-only message has no empty line and reads only the title',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: CompactContentStateMessage(
+              icon: Icons.refresh,
+              title: 'Loading',
+            ),
           ),
         ),
-      ),
-    );
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.byType(FilledButton), findsNothing);
-    final status = tester
-        .widgetList<Semantics>(find.byType(Semantics))
-        .singleWhere(
-          (widget) => widget.properties.label == 'Loading. Please wait',
-        );
-    expect(status.properties.liveRegion, isTrue);
-  });
+      );
+      expect(find.byType(KeepWordsText), findsOneWidget);
+      expect(find.byType(FilledButton), findsNothing);
+      final status = find.semantics.byLabel('Loading');
+      expect(status, findsOne);
+      expect(status.evaluate().single.flagsCollection.isLiveRegion, isTrue);
+    },
+  );
 
   testWidgets('compact error allows retry with an accessible touch target', (
     tester,
@@ -131,7 +127,6 @@ void main() {
             body: CompactContentStateMessage(
               icon: Icons.no_food_rounded,
               title: '등록된 메뉴가 없어요',
-              message: '',
               tone: tone,
               actionLabel: '새로고침',
               onAction: () {},

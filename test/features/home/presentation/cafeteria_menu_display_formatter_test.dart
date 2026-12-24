@@ -41,7 +41,7 @@ void main() {
         meal: breakfast,
         date: date,
       ),
-      '12월 07일 (월) 기숙사 식당 조식: 미역국, 계란말이, 김치',
+      '12월 7일 (월) 기숙사 식당 조식: 미역국, 계란말이, 김치',
     );
     expect(
       CafeteriaMenuDisplayFormatter.mealCopyText(
@@ -50,7 +50,7 @@ void main() {
         date: date,
         optionLabel: 'A안',
       ),
-      '12월 07일 (월) 기숙사 식당 중식 A안: 돈까스, 샐러드, 미소된장국',
+      '12월 7일 (월) 기숙사 식당 중식 A안: 돈까스, 샐러드, 미소된장국',
     );
   });
 }

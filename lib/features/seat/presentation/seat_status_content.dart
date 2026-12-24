@@ -6,7 +6,6 @@ import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart
 import 'package:hongik_ingan/core/presentation/widgets/content_state_message.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/seat/application/seat_controller.dart';
-import 'package:hongik_ingan/features/seat/domain/seat.dart';
 import 'package:hongik_ingan/features/seat/presentation/widgets/my_seat_assignment_card.dart';
 import 'package:hongik_ingan/features/seat/presentation/widgets/seat_history_results.dart';
 import 'package:hongik_ingan/features/seat/presentation/widgets/seat_location_selector.dart';
@@ -191,17 +190,12 @@ class _SeatStatusContentState extends ConsumerState<SeatStatusContent> {
         : isError
         ? '열람실 현황을 불러오지 못했어요'
         : '표시할 좌석 정보가 없어요';
-    final message = isLoading
-        ? '${state.selectedLocation.label} 좌석을 확인하고 있어요.'
-        : isError
-        ? state.error!
-        : '열람실 서버에 좌석 정보가 등록되어 있지 않아요.';
+    final message = isError ? state.error! : null;
 
     return CompactContentStateMessage(
       icon: isError ? Icons.wifi_off_rounded : Icons.event_seat_outlined,
       title: title,
       message: message,
-      isLoading: isLoading,
       tone: isError ? ContentStateTone.error : ContentStateTone.neutral,
       actionLabel: isLoading
           ? null
