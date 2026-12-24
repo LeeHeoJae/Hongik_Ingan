@@ -17,6 +17,7 @@ class AppInfoDialog extends StatelessWidget {
     this.onShareLogs,
     this.onCheckUpdate,
     this.hasUpdate = false,
+    this.onOpenPrivacy,
   });
 
   final String version;
@@ -31,6 +32,7 @@ class AppInfoDialog extends StatelessWidget {
   /// 업데이트를 확인할 수 없는 환경에서는 null.
   final VoidCallback? onCheckUpdate;
   final bool hasUpdate;
+  final VoidCallback? onOpenPrivacy;
 
   @override
   Widget build(BuildContext context) {
@@ -123,6 +125,13 @@ class AppInfoDialog extends StatelessWidget {
             trailingIcon: Icons.open_in_new_rounded,
             onTap: onOpenSource,
           ),
+          if (onOpenPrivacy != null)
+            _AppInfoAction(
+              icon: Icons.privacy_tip_outlined,
+              label: '개인정보처리방침',
+              trailingIcon: Icons.open_in_new_rounded,
+              onTap: onOpenPrivacy!,
+            ),
           if (onShareLogs != null)
             _AppInfoAction(
               icon: Icons.upload_file_outlined,

@@ -118,6 +118,10 @@ class _HomeInstallHostState extends ConsumerState<HomeInstallHost> {
                   Uri.parse('https://github.com/LeeHeoJae/Hongik_Ingan'),
                   mode: LaunchMode.externalApplication,
                 ),
+                onOpenPrivacy: () => launchUrl(
+                  Uri.parse('https://hongik-ingan.vercel.app/privacy.html'),
+                  mode: LaunchMode.externalApplication,
+                ),
                 onShareLogs: kIsWeb ? null : shareLogFile,
                 hasUpdate: hasUpdate,
                 onCheckUpdate: kIsWeb || AppInfo.version.isEmpty
