@@ -55,33 +55,11 @@ class AttendanceTestController extends Notifier<AttendanceTestScenario?> {
     AttendanceTestScenario scenario = AttendanceTestScenario.normal,
   ]) async {
     if (!_canChange) return;
-    final latency = ref.read(attendanceTestLatencyProvider);
     final transport = AttendanceTestTransport(
       scenario: scenario,
-      latency: latency,
+      latency: ref.read(attendanceTestLatencyProvider),
     );
-    final source = AttendanceDataSource(
-      transport: transport,
-      historyRepository: _MemoryHistoryRepository(),
-      locationProvider: () async {
-        if (latency > Duration.zero) await Future<void>.delayed(latency);
-        if (transport.scenario == AttendanceTestScenario.locationFailure) {
-          throw Exception('위치 권한이 거부됐어요.');
-        }
-        return Position(
-          latitude: 37.551,
-          longitude: 126.925,
-          timestamp: DateTime.now(),
-          accuracy: 1,
-          altitude: 0,
-          altitudeAccuracy: 0,
-          heading: 0,
-          headingAccuracy: 0,
-          speed: 0,
-          speedAccuracy: 0,
-        );
-      },
-    );
+    final source = createAttendanceFixtureSource(transport);
     ref.read(attendanceDataSourceOverrideProvider.notifier).setSource(source);
     state = scenario;
     ref.invalidate(attendanceOverviewProvider);
@@ -119,6 +97,34 @@ class AttendanceTestController extends Notifier<AttendanceTestScenario?> {
     await controller.fetchLecture(forceRefresh: true);
   }
 }
+
+/// 학교 서버와 위치·저장소를 쓰지 않는 출결 예시 환경. 체험 모드도 함께 쓴다.
+AttendanceDataSource createAttendanceFixtureSource(
+  AttendanceTestTransport transport,
+) => AttendanceDataSource(
+  transport: transport,
+  historyRepository: _MemoryHistoryRepository(),
+  locationProvider: () async {
+    if (transport.latency > Duration.zero) {
+      await Future<void>.delayed(transport.latency);
+    }
+    if (transport.scenario == AttendanceTestScenario.locationFailure) {
+      throw Exception('위치 권한이 거부됐어요.');
+    }
+    return Position(
+      latitude: 37.551,
+      longitude: 126.925,
+      timestamp: DateTime.now(),
+      accuracy: 1,
+      altitude: 0,
+      altitudeAccuracy: 0,
+      heading: 0,
+      headingAccuracy: 0,
+      speed: 0,
+      speedAccuracy: 0,
+    );
+  },
+);
 
 /// Only fixture responses are supported. There is deliberately no network fallback.
 class AttendanceTestTransport implements SchoolHttpTransport {

@@ -8,8 +8,11 @@ import 'package:hongik_ingan/core/network/school_transport.dart';
 import 'package:hongik_ingan/core/network/school_transport_provider.dart';
 import 'package:hongik_ingan/core/user_dao.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
+import 'package:hongik_ingan/features/attendance/application/attendance_data_source.dart';
+import 'package:hongik_ingan/features/attendance/debug/attendance_test_environment.dart';
 import 'package:hongik_ingan/features/home/application/automatic_relogin_policy.dart';
 import 'package:hongik_ingan/features/home/application/credential_operation_queue.dart';
+import 'package:hongik_ingan/features/demo/demo_mode.dart';
 import 'package:hongik_ingan/features/home/data/auth_service.dart';
 import 'package:hongik_ingan/features/home/domain/session_status.dart';
 import 'package:hongik_ingan/features/home/domain/login_result.dart';
@@ -292,6 +295,7 @@ class HomeController extends _$HomeController {
     if (active != null) return active.then((_) {});
     if (state.isLoading ||
         !state.isLoggedIn ||
+        ref.read(demoModeProvider) ||
         ref.read(attendanceProvider.notifier).hasActiveSubmission ||
         ref.read(attendanceProvider.notifier).lectureRetryDelay >
             Duration.zero) {
@@ -631,6 +635,7 @@ class HomeController extends _$HomeController {
         '학번과 비밀번호를 모두 입력해 주세요.',
       );
     }
+    if (isDemoLogin(effectiveId, effectivePw)) return _loginDemo();
     _sessionRecoveryInFlight = null;
     _sessionCredentials = null;
     if (securityCode == null) {
@@ -722,6 +727,39 @@ class HomeController extends _$HomeController {
     return result;
   }
 
+  /// 학교에 로그인하지 않고 예시 데이터로 로그인 상태를 만든다. 아무것도 저장하지 않는다.
+  LoginResult _loginDemo() {
+    _sessionRecoveryInFlight = null;
+    _sessionCredentials = null;
+    _pendingSecurityCodeCredentials = null;
+    _resetAutomaticRelogin();
+    _updateChecks.cancelScheduled();
+    _authGeneration++;
+    ref.read(attendanceProvider.notifier).resetSession();
+    _setDemoMode(true);
+    state = state.copyWith(
+      isLoggedIn: true,
+      loginStatus: LoginStatus.required,
+      recoveryPhase: SessionRecoveryPhase.verifyingLecture,
+      statusMessage: '체험 모드로 로그인했어요.',
+      userId: demoId,
+    );
+    _prefetchLecture();
+    scheduleUpdateCheck(delay: const Duration(seconds: 2));
+    return const LoginResult.success();
+  }
+
+  void _setDemoMode(bool enabled) {
+    ref.read(demoModeProvider.notifier).set(enabled);
+    ref
+        .read(attendanceDataSourceOverrideProvider.notifier)
+        .setSource(
+          enabled
+              ? createAttendanceFixtureSource(AttendanceTestTransport())
+              : null,
+        );
+  }
+
   void _prefetchLecture([({String body, DateTime receivedAt})? page]) {
     final attendance = ref.read(attendanceProvider.notifier);
     if (page != null &&
@@ -794,6 +832,7 @@ class HomeController extends _$HomeController {
     if (!state.isLoggedIn || userId == null || userId.isEmpty) {
       return null;
     }
+    if (ref.read(demoModeProvider)) return (demoId, demoPassword);
     if (!state.rememberMe) return null;
     final normalizedId = userId.toUpperCase();
     final session = _sessionCredentials;
@@ -821,6 +860,21 @@ class HomeController extends _$HomeController {
   }
 
   Future<void> logout() async {
+    if (ref.read(demoModeProvider)) {
+      // 저장된 로그인 정보와 설정은 체험 모드와 무관하므로 그대로 둔다.
+      _authGeneration++;
+      ref.read(attendanceProvider.notifier).resetSession();
+      _setDemoMode(false);
+      state = state.copyWith(
+        isLoggedIn: false,
+        loginStatus: LoginStatus.required,
+        statusMessage: '로그아웃했어요.',
+        recoveryPhase: SessionRecoveryPhase.idle,
+      );
+      unawaited(ref.read(seatReminderSchedulerProvider).cancel());
+      scheduleUpdateCheck();
+      return;
+    }
     _appConfig.clearSavedPassword();
     _sessionRecoveryInFlight = null;
     _sessionCredentials = null;
