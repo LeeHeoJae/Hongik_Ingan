@@ -6,6 +6,7 @@ import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
+import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/domain/cafeteria_menu.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/presentation/cafeteria_menu_display_formatter.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/presentation/widgets/meal_choice_controls.dart';
@@ -326,21 +327,21 @@ class _MealSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             AppDialogInfoRow(
-              icon: Icons.how_to_vote_outlined,
               title: '투표 방법',
-              description: '로그인 없이 투표할 수 있어요. 메뉴를 누르면 선택되고, 다시 누르면 취소돼요. 투표는 해당 식단 날짜가 끝나는 자정에 마감돼요.',
+              description:
+                  '로그인 없이 투표할 수 있어요. 메뉴를 다시 누르면 취소되고, 식단 날짜의 밤 12시에 마감돼요.',
             ),
             SizedBox(height: 14),
             AppDialogInfoRow(
-              icon: Icons.key_outlined,
               title: '투표 기록',
-              description: '학번과 비밀번호는 투표 서버에 보내지 않아요. 기기나 브라우저를 바꾸거나 저장 정보가 삭제되면 이전 선택을 불러올 수 없어요. 다시 투표하면 기존 표와 별도로 집계돼요.',
+              description: '학번과 비밀번호는 보내지 않아요. 기기나 브라우저를 바꾸거나 저장 정보를 지우면 이전 선택을 불러올 수 없고, 다시 투표하면 따로 집계돼요.',
             ),
           ],
         ),
         action: FilledButton(
+          style: tonalButtonStyle(context),
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('확인'),
+          child: const Text('닫기'),
         ),
       ),
     );

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/presentation/app_motion.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 
@@ -123,7 +124,6 @@ class AppDialog extends StatelessWidget {
     required this.content,
     required this.action,
     this.secondaryAction,
-    this.equalActions = false,
   });
 
   final Widget? leading;
@@ -133,7 +133,6 @@ class AppDialog extends StatelessWidget {
   final Widget? secondaryAction;
 
   /// For a secondary label too long for the narrower button.
-  final bool equalActions;
 
   @override
   Widget build(BuildContext context) {
@@ -182,7 +181,6 @@ class AppDialog extends StatelessWidget {
               child: AppDialogActions(
                 action: action,
                 secondary: secondaryAction,
-                equalWidths: equalActions,
               ),
             ),
           ],
@@ -194,16 +192,10 @@ class AppDialog extends StatelessWidget {
 
 /// Full-width dialog buttons, with the main action wider and on the right.
 class AppDialogActions extends StatelessWidget {
-  const AppDialogActions({
-    super.key,
-    required this.action,
-    this.secondary,
-    this.equalWidths = false,
-  });
+  const AppDialogActions({super.key, required this.action, this.secondary});
 
   final Widget action;
   final Widget? secondary;
-  final bool equalWidths;
 
   @override
   Widget build(BuildContext context) {
@@ -224,7 +216,7 @@ class AppDialogActions extends StatelessWidget {
       children: [
         Expanded(flex: 10, child: secondary!),
         const SizedBox(width: 10),
-        Expanded(flex: equalWidths ? 10 : 16, child: action),
+        Expanded(flex: 16, child: action),
       ],
     );
   }
@@ -253,12 +245,10 @@ class AppDialogIcon extends StatelessWidget {
 class AppDialogInfoRow extends StatelessWidget {
   const AppDialogInfoRow({
     super.key,
-    required this.icon,
     required this.title,
     required this.description,
   });
 
-  final IconData icon;
   final String title;
   final String description;
 
@@ -267,23 +257,17 @@ class AppDialogInfoRow extends StatelessWidget {
     final palette =
         Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
 
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AppDialogIcon(icon),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-              const SizedBox(height: 4),
-              Text(
-                description,
-                style: TextStyle(color: palette.textSecondary, height: 1.45),
-              ),
-            ],
-          ),
+        KeepWordsText(
+          title,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 4),
+        KeepWordsText(
+          description,
+          style: TextStyle(color: palette.textSecondary, height: 1.45),
         ),
       ],
     );

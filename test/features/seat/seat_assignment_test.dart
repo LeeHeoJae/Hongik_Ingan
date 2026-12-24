@@ -831,7 +831,7 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('my-seat-assignment-card')));
         await tester.pumpAndSettle();
         expect(find.text('헤이영 비공식 로그인'), findsOneWidget);
-        expect(find.text('별도 동의'), findsOneWidget);
+        expect(find.text('공식 헤이영 앱에서 로그아웃될 수 있어요.'), findsOneWidget);
         expect(find.text('동의하고 계속'), findsOneWidget);
         expect(adapter.calls, isEmpty);
 
@@ -839,7 +839,6 @@ void main() {
         await tester.pumpAndSettle();
         expect(deviceStore.acceptedUsers, contains('B123456'));
         expect(find.text('동의하고 확인'), findsOneWidget);
-        expect(find.text('별도 동의'), findsOneWidget);
         expect(find.text('최근 3일 알림 중 좌석 정보만 읽어요'), findsOneWidget);
         expect(adapter.calls, isEmpty);
 

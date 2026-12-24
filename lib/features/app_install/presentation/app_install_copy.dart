@@ -19,7 +19,6 @@ extension AppInstallTargetCopy on AppInstallTarget {
       icon: Icons.ios_share_rounded,
       actionDescription: '공유 메뉴에서 홈 화면에 추가하는 방법을 확인해요.',
       promoDescription: '홈 화면에서 바로 열 수 있어요.',
-      introduction: '현재 브라우저의 공유 메뉴에서 홍익인간을 홈 화면에 추가해 주세요.',
       steps: [
         '화면 아래나 주소창에 있는 공유 버튼을 눌러 주세요.',
         '메뉴에서 홈 화면에 추가를 선택해 주세요.',
@@ -75,7 +74,7 @@ class AppInstallGuideCopy {
     required this.icon,
     required this.actionDescription,
     required this.promoDescription,
-    required this.introduction,
+    this.introduction,
     this.steps = const [],
     this.note,
   });
@@ -84,7 +83,7 @@ class AppInstallGuideCopy {
   final IconData icon;
   final String actionDescription;
   final String promoDescription;
-  final String introduction;
+  final String? introduction;
   final List<String> steps;
   final String? note;
 }

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 
@@ -50,14 +51,14 @@ class ContentStateMessage extends StatelessWidget {
                   children: [
                     Icon(icon, size: 42, color: accentColor),
                     const SizedBox(height: 14),
-                    Text(
+                    KeepWordsText(
                       title,
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 8),
-                    Text(
+                    KeepWordsText(
                       message,
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -156,13 +157,13 @@ class CompactContentStateMessage extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                KeepWordsText(
                   title,
                   style: Theme.of(context).textTheme.bodyMedium
                       ?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 3),
-                Text(
+                KeepWordsText(
                   message,
                   style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: palette.textSecondary),

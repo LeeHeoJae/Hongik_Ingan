@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/app_install/domain/app_install_state.dart';
 import 'package:hongik_ingan/features/app_install/presentation/app_install_copy.dart';
@@ -66,14 +67,14 @@ class AppInstallGuideContent extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    guide.introduction,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      height: 1.5,
+                  if (guide.introduction case final introduction?)
+                    KeepWordsText(
+                      introduction,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        height: 1.5,
+                      ),
                     ),
-                  ),
-                  if (guide.steps.isNotEmpty) const SizedBox(height: 14),
                   for (var index = 0; index < guide.steps.length; index++) ...[
                     _InstallStep(number: index + 1, text: guide.steps[index]),
                     if (index != guide.steps.length - 1)
@@ -126,7 +127,7 @@ class _InstallStep extends StatelessWidget {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.only(top: 3),
-            child: Text(text, style: const TextStyle(height: 1.45)),
+            child: KeepWordsText(text, style: const TextStyle(height: 1.45)),
           ),
         ),
       ],
@@ -159,7 +160,7 @@ class _InstallNote extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
+            child: KeepWordsText(
               text,
               style: TextStyle(
                 color: colorScheme.onSurfaceVariant,

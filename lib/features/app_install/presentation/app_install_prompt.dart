@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/app_install/domain/app_install_state.dart';
@@ -33,7 +34,7 @@ class AppInstallPrompt extends StatelessWidget {
       label: '홍익인간 앱 설치 안내. $description',
       child: Material(
         color: palette.cardSurface,
-        elevation: 12,
+        elevation: 4,
         shadowColor: Colors.black.withValues(alpha: 0.24),
         borderRadius: BorderRadius.circular(20),
         clipBehavior: Clip.antiAlias,
@@ -80,7 +81,7 @@ class AppInstallPrompt extends StatelessWidget {
                                         ?.copyWith(fontWeight: FontWeight.w800),
                                   ),
                                   const SizedBox(height: 4),
-                                  Text(
+                                  KeepWordsText(
                                     description,
                                     style: TextStyle(
                                       color: palette.textSecondary,
@@ -88,13 +89,6 @@ class AppInstallPrompt extends StatelessWidget {
                                     ),
                                   ),
                                 ],
-                              ),
-                            ),
-                            IconButton(
-                              onPressed: onDismiss,
-                              icon: const Icon(
-                                Icons.close_rounded,
-                                semanticLabel: '설치 안내 닫기',
                               ),
                             ),
                           ],
@@ -105,15 +99,11 @@ class AppInstallPrompt extends StatelessWidget {
                             onPressed: onDismiss,
                             child: const Text('나중에'),
                           ),
-                          action: FilledButton.icon(
+                          action: FilledButton(
                             onPressed: target == AppInstallTarget.nativePrompt
                                 ? onInstall
                                 : onShowGuide,
-                            icon: const Icon(
-                              Icons.install_mobile_rounded,
-                              size: 18,
-                            ),
-                            label: Text(actionLabel),
+                            child: Text(actionLabel),
                           ),
                         ),
                       ],

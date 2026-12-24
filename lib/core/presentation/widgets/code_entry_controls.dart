@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import 'keep_words_text.dart';
+
 class CodeEntryField extends StatelessWidget {
   const CodeEntryField({
     super.key,
@@ -59,7 +61,7 @@ class CodeEntryField extends StatelessWidget {
     style: textStyle(context),
     decoration: InputDecoration(
       labelText: label,
-      error: error == null ? null : Text(error!),
+      error: error == null ? null : KeepWordsText(error!),
       floatingLabelBehavior: FloatingLabelBehavior.always,
       counterText: '',
       isDense: true,

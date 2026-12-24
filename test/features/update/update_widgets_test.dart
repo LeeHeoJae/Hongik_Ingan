@@ -71,7 +71,10 @@ void main() {
                 .first,
           );
           expect(dialogSurface.width, lessThanOrEqualTo(440));
-          expect(find.text('v1.4.0'), findsOneWidget);
+          expect(
+            find.text(result.info == null ? '현재 버전 v1.4.0' : 'v1.4.0'),
+            findsOneWidget,
+          );
           expect(
             find.text('업데이트하기'),
             result.info == null ? findsNothing : findsOneWidget,

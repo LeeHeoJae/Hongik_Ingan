@@ -30,12 +30,12 @@ class UpdateDialog extends StatelessWidget {
     final (title, description, icon) = switch (result.status) {
       UpdateCheckStatus.available => (
         '새로운 버전이 있어요',
-        '더 안정적이고 편리한 홍익인간을 이용해 보세요.',
+        null,
         Icons.system_update_rounded,
       ),
       UpdateCheckStatus.upToDate => (
         '최신 버전이에요',
-        '현재 최신 버전을 사용하고 있어요.',
+        null,
         Icons.check_circle_outline_rounded,
       ),
       UpdateCheckStatus.failed => (
@@ -45,7 +45,7 @@ class UpdateDialog extends StatelessWidget {
       ),
       UpdateCheckStatus.idle || UpdateCheckStatus.checking => (
         '업데이트 확인 중',
-        '업데이트를 확인하고 있어요.',
+        null,
         Icons.system_update_rounded,
       ),
     };
@@ -97,58 +97,64 @@ class UpdateDialog extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      description,
-                      style: TextStyle(
-                        color: colorScheme.onSurfaceVariant,
-                        height: 1.5,
+                    if (description != null) ...[
+                      Text(
+                        description,
+                        style: TextStyle(
+                          color: colorScheme.onSurfaceVariant,
+                          height: 1.5,
+                        ),
                       ),
-                    ),
-                    if (checking) ...[
                       const SizedBox(height: 12),
+                    ],
+                    if (checking) ...[
                       const LinearProgressIndicator(
                         semanticsLabel: '업데이트 확인 중',
                       ),
+                      const SizedBox(height: 12),
                     ],
-                    const SizedBox(height: 12),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 14,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: latest == null
-                          ? current
-                          : stackedVersions
-                          ? Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                current,
-                                const SizedBox(height: 12),
-                                latest,
-                              ],
-                            )
-                          : Row(
-                              children: [
-                                Expanded(child: current),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
+                    if (latest == null)
+                      Text(
+                        '현재 버전 v$currentVersion',
+                        style: TextStyle(color: colorScheme.onSurfaceVariant),
+                      )
+                    else
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colorScheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: stackedVersions
+                            ? Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  current,
+                                  const SizedBox(height: 12),
+                                  latest,
+                                ],
+                              )
+                            : Row(
+                                children: [
+                                  Expanded(child: current),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                    child: Icon(
+                                      Icons.arrow_forward_rounded,
+                                      color: colorScheme.onSurfaceVariant,
+                                      size: 18,
+                                    ),
                                   ),
-                                  child: Icon(
-                                    Icons.arrow_forward_rounded,
-                                    color: colorScheme.onSurfaceVariant,
-                                    size: 18,
-                                  ),
-                                ),
-                                Expanded(child: latest),
-                              ],
-                            ),
-                    ),
+                                  Expanded(child: latest),
+                                ],
+                              ),
+                      ),
                     if (info != null) ...[
                       const SizedBox(height: 16),
                       Text(

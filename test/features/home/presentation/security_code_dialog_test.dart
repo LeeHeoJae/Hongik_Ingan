@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
 import 'package:hongik_ingan/features/home/domain/login_result.dart';
 import 'package:hongik_ingan/features/home/presentation/widgets/security_code_dialog.dart';
@@ -30,7 +31,7 @@ void main() {
       ProviderScope(
         overrides: [homeControllerProvider.overrideWith(_HomeController.new)],
         child: MaterialApp(
-          theme: ThemeData.dark(),
+          theme: darkThemeData,
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context)
                 .copyWith(textScaler: const TextScaler.linear(1.3)),
@@ -87,8 +88,17 @@ void main() {
     await tester.pumpAndSettle();
     final error = find.text('보안코드 인증 결과를 확인하지 못했어요. 다시 시도해 주세요.');
     expect(error, findsOneWidget);
+    // 오류 전용 테두리가 없어도 밑줄로 바뀌지 않는다.
     expect(
-      tester.renderObject<RenderParagraph>(error).didExceedMaxLines,
+      Theme.of(tester.element(code)).inputDecorationTheme.border,
+      isA<OutlineInputBorder>(),
+    );
+    expect(
+      tester
+          .renderObject<RenderParagraph>(
+            find.descendant(of: error, matching: find.byType(RichText)),
+          )
+          .didExceedMaxLines,
       isFalse,
     );
     expect(tester.widget<TextField>(code).controller!.text, '001234');

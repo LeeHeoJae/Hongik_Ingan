@@ -52,6 +52,7 @@ var themeData = ThemeData(
     style: ButtonStyle(side: _lightButtons.smallFocusRing),
   ),
   inputDecorationTheme: InputDecorationTheme(
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(16),
       borderSide: const BorderSide(color: AppColor.hkActionBlue, width: 2),
@@ -172,6 +173,7 @@ var darkThemeData = ThemeData(
     ),
   ),
   inputDecorationTheme: InputDecorationTheme(
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(16),
       borderSide: const BorderSide(color: AppColor.darkAccentBlue, width: 2),

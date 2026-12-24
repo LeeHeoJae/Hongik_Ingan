@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 
 import 'package:hongik_ingan/core/presentation/app_motion.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_animated_switcher.dart';
@@ -38,85 +39,56 @@ Future<bool?> showHeyoungLoginConsentDialog(
 }) {
   return showAppDialog<bool>(
     context: context,
-    builder: (dialogContext) {
-      final theme = Theme.of(dialogContext);
-      final colorScheme = theme.colorScheme;
-      final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
-      return AppDialog(
-        title: Row(
-          children: [
-            const Expanded(child: Text('헤이영 비공식 로그인')),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: colorScheme.primary.withValues(alpha: 0.09),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                '별도 동의',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: colorScheme.primary,
-                ),
-              ),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const AppDialogInfoRow(
-              icon: Icons.shield_outlined,
-              title: '학생증 QR과 내 좌석 배정에 함께 써요',
-              description: '알림함 조회는 내 좌석 배정에서 따로 동의를 받아요.',
-            ),
-            const SizedBox(height: 14),
-            const AppDialogInfoRow(
-              icon: Icons.lock_outline_rounded,
-              title: '기기에서 바로 요청해요',
-              description: '학번과 비밀번호는 중계 서버 없이 헤이영 서버로 직접 보내요.',
-            ),
-            const SizedBox(height: 14),
-            const AppDialogInfoRow(
-              icon: Icons.info_outline_rounded,
-              title: '비공식 연동 기능이에요',
-              description: '예고 없이 중단되거나 공식 헤이영 앱 로그인이 풀릴 수 있어요.',
-            ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: palette.cardSurfaceMuted,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              foregroundDecoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: palette.mutedCardOutline),
-              ),
-              child: Text(
-                '앱을 내리거나 창을 닫으면 표시된 QR을 바로 지워요.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: palette.textSecondary,
-                  height: 1.45,
-                ),
-              ),
-            ),
-          ],
-        ),
-        secondaryAction: OutlinedButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text('닫기'),
-        ),
-        action: FilledButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: Text(confirmLabel),
-        ),
-      );
-    },
+    builder: (dialogContext) => AppDialog(
+      title: const Text('헤이영 비공식 로그인'),
+      content: const _HeyoungLoginNotice(),
+      secondaryAction: OutlinedButton(
+        onPressed: () => Navigator.of(dialogContext).pop(false),
+        child: const Text('닫기'),
+      ),
+      action: FilledButton(
+        onPressed: () => Navigator.of(dialogContext).pop(true),
+        child: Text(confirmLabel),
+      ),
+    ),
   );
+}
+
+class _HeyoungLoginNotice extends StatelessWidget {
+  const _HeyoungLoginNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette =
+        Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
+    final style = TextStyle(color: palette.textSecondary, height: 1.45);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const KeepWordsText(
+          '학생증 QR과 내 좌석은 헤이영 로그인이 필요해요.',
+          style: TextStyle(height: 1.45),
+        ),
+        const SizedBox(height: 10),
+        for (final (index, text) in const [
+          '학번과 비밀번호는 헤이영 서버로만 직접 보내요.',
+          '공식 헤이영 앱에서 로그아웃될 수 있어요.',
+          '예고 없이 중단될 수 있어요.',
+        ].indexed) ...[
+          if (index > 0) const SizedBox(height: 4),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ExcludeSemantics(child: Text('•', style: style)),
+              const SizedBox(width: 8),
+              Expanded(child: KeepWordsText(text, style: style)),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
 }
 
 Future<void> showStudentCardModal(BuildContext context, String userId) async {
@@ -409,7 +381,7 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
                   ),
                   false => KeyedSubtree(
                     key: const ValueKey('student-card-notice'),
-                    child: _buildNoticeContent(theme),
+                    child: _buildNoticeContent(),
                   ),
                   true => KeyedSubtree(
                     key: const ValueKey('student-card-qr'),
@@ -425,46 +397,18 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
   }
 
   Widget _buildHeader(ThemeData theme) {
-    final colorScheme = theme.colorScheme;
-    final showConsentBadge = _accepted == false;
     return Row(
       children: [
         const AppDialogIcon(Icons.qr_code_2_rounded),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
-            showConsentBadge ? '헤이영 비공식 로그인' : '학생증 QR',
+            _accepted == false ? '헤이영 비공식 로그인' : '학생증 QR',
             style: theme.textTheme.titleLarge?.copyWith(
               fontSize: 18,
               fontWeight: FontWeight.w700,
             ),
           ),
-        ),
-        AppAnimatedSwitcher(
-          child: !showConsentBadge
-              ? const SizedBox.shrink(key: ValueKey('no-consent-badge'))
-              : Padding(
-                  key: const ValueKey('consent-badge'),
-                  padding: const EdgeInsets.only(left: 8),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colorScheme.primary.withValues(alpha: 0.09),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      '별도 동의',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: colorScheme.primary,
-                      ),
-                    ),
-                  ),
-                ),
         ),
         if (!widget.sheetPresentation)
           IconButton(
@@ -476,49 +420,12 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
     );
   }
 
-  Widget _buildNoticeContent(ThemeData theme) {
-    final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
+  Widget _buildNoticeContent() {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const AppDialogInfoRow(
-          icon: Icons.shield_outlined,
-          title: '헤이영 비공식 로그인에 동의해요',
-          description:
-              '학생증 QR 발급과 내 좌석 배정에 함께 쓰며, 알림함 조회는 내 좌석 배정에서 따로 동의를 받아요.',
-        ),
-        const SizedBox(height: 14),
-        const AppDialogInfoRow(
-          icon: Icons.lock_outline_rounded,
-          title: '기기에서 바로 요청해요',
-          description: '학번과 비밀번호는 중계 서버 없이 헤이영 서버로 직접 보내요.',
-        ),
-        const SizedBox(height: 14),
-        const AppDialogInfoRow(
-          icon: Icons.info_outline_rounded,
-          title: '비공식 연동 기능이에요',
-          description: '예고 없이 중단되거나 공식 헤이영 앱 로그인이 풀릴 수 있어요.',
-        ),
-        const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: palette.cardSurfaceMuted,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          foregroundDecoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: palette.mutedCardOutline),
-          ),
-          child: Text(
-            '앱을 내리거나 창을 닫으면 표시된 QR을 바로 지워요.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: palette.textSecondary,
-              height: 1.45,
-            ),
-          ),
-        ),
+        const _HeyoungLoginNotice(),
         const SizedBox(height: 20),
         AppDialogActions(
           secondary: OutlinedButton(

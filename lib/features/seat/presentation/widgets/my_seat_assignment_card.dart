@@ -159,33 +159,12 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
         final colorScheme = theme.colorScheme;
         final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
         return AppDialog(
-          title: Row(
-            children: [
-              const Expanded(child: Text('내 좌석 배정 정보')),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: colorScheme.primary.withValues(alpha: 0.09),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '별도 동의',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: colorScheme.primary,
-                  ),
-                ),
-              ),
-            ],
-          ),
+          title: const Text('내 좌석 배정 정보'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const AppDialogInfoRow(
-                icon: Icons.notifications_none_rounded,
                 title: '최근 3일 알림 중 좌석 정보만 읽어요',
                 description: '배정·반납 정보만 골라 확인하며, 다른 알림과 이름은 저장하거나 보내지 않아요.',
               ),

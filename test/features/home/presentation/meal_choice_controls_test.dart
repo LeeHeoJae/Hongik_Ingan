@@ -833,22 +833,20 @@ void main() {
       expect(find.text('학식 투표 안내'), findsOneWidget);
       expect(find.text('투표 방법'), findsOneWidget);
       expect(find.textContaining('다시 누르면 취소'), findsOneWidget);
-      expect(find.textContaining('날짜가 끝나는 자정에 마감'), findsOneWidget);
+      expect(find.textContaining('식단 날짜의 밤 12시에 마감'), findsOneWidget);
       expect(find.text('투표 기록'), findsOneWidget);
       final dialogSurface = find.descendant(
         of: find.byType(Dialog),
         matching: find.byType(Material),
       );
       expect(tester.getSize(dialogSurface.first).width, lessThanOrEqualTo(400));
-      expect(find.textContaining('학번과 비밀번호는 투표 서버에 보내지 않아요'), findsOneWidget);
-      expect(find.textContaining('다시 투표하면 기존 표와 별도로 집계돼요'), findsOneWidget);
-      expect(find.byIcon(Icons.how_to_vote_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.key_outlined), findsOneWidget);
+      expect(find.textContaining('학번과 비밀번호는 보내지 않아요'), findsOneWidget);
+      expect(find.textContaining('다시 투표하면 따로 집계돼요'), findsOneWidget);
       expect(
-        tester.getCenter(find.text('확인')).dx,
+        tester.getCenter(find.text('닫기')).dx,
         closeTo(tester.getCenter(dialogSurface.first).dx, 1),
       );
-      await tester.tap(find.text('확인'));
+      await tester.tap(find.text('닫기'));
       await tester.pumpAndSettle();
       expect(find.text('학식 투표 안내'), findsNothing);
       expect(service.writes, isEmpty);
@@ -868,7 +866,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('학식 투표 안내'), findsOneWidget);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.text('확인'));
+      await tester.tap(find.text('닫기'));
       await tester.pumpAndSettle();
       expect(find.text('학식 투표 안내'), findsNothing);
     }

@@ -71,6 +71,7 @@ void main() {
     expect(find.text('홍익인간을 앱으로 설치'), findsOneWidget);
     expect(find.text('기기에서 앱처럼 바로 열 수 있어요.'), findsOneWidget);
     expect(find.text('앱 설치'), findsOneWidget);
+    expect(find.bySemanticsLabel('설치 안내 닫기'), findsNothing);
 
     await tester.tap(find.text('앱 설치'));
     await tester.pump();

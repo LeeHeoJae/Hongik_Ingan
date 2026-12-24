@@ -520,10 +520,13 @@ void main() {
           .first,
     );
     expect(dialogSurface.width, lessThanOrEqualTo(440));
-    expect(find.textContaining('홍익대학교 공식 앱이 아니며'), findsOneWidget);
+    expect(find.text('로그인 정보'), findsOneWidget);
     expect(find.text('위치 정보'), findsOneWidget);
-    expect(find.text('자동 로그인 주의'), findsOneWidget);
-    expect(find.text('소스 코드 보기'), findsOneWidget);
+    expect(find.textContaining('공용 기기에서는 사용하지 마세요'), findsOneWidget);
+    expect(find.text('소스 코드 보기'), findsNothing);
+    await tester.tap(find.text('닫기'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
   });
 
   testWidgets('저장 옵션은 이름과 상태를 가진 하나의 조작 영역으로 동작한다', (tester) async {

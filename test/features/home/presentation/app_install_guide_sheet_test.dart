@@ -16,10 +16,9 @@ void main() {
     await tester.pumpWidget(buildSubject(AppInstallTarget.iosManual));
 
     expect(find.text('iPhone 및 iPad'), findsOneWidget);
-    expect(find.textContaining('현재 브라우저의 공유 메뉴'), findsOneWidget);
     expect(find.textContaining('현재 브라우저에서 홍익인간 웹사이트'), findsNothing);
     expect(find.textContaining('공유 버튼'), findsOneWidget);
-    expect(find.textContaining('홈 화면에 추가'), findsNWidgets(2));
+    expect(find.textContaining('홈 화면에 추가'), findsOneWidget);
     expect(find.textContaining('웹 앱으로 열기'), findsOneWidget);
     expect(find.text('이전'), findsNothing);
     expect(find.bySemanticsLabel('설치 안내 닫기'), findsOneWidget);
