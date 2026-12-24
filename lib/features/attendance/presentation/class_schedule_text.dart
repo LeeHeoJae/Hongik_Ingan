@@ -1,3 +1,4 @@
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/attendance/domain/class_period.dart';
 import 'package:material_ui/material_ui.dart';
@@ -50,7 +51,7 @@ class ClassScheduleText extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Flexible(
-          child: Text(
+          child: KeepWordsText(
             schedule.name,
             maxLines: singleLine ? 1 : null,
             overflow: singleLine ? TextOverflow.ellipsis : null,

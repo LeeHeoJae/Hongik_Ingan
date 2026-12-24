@@ -35,6 +35,7 @@ void main() {
                     detailBuilder: (_, _) => const SizedBox(height: 180),
                     summaryBuilder: (service, _) => service == HomeService.menu
                         ? HomeServiceSummaryData(
+                            eyebrow: '중식',
                             status: 'A안 · 메뉴 하나\nB안 · 메뉴 둘',
                             leadingMenuIndex: leadingIndex,
                             hasMenuChoices: true,
@@ -1173,6 +1174,9 @@ void main() {
       final menuStatus = tester.getRect(
         find.descendant(of: menuCard, matching: find.text('오늘 식사 종료')),
       );
+      final noticeStyle = tester.widget<Text>(find.text('오늘 식사 종료')).style!;
+      expect(noticeStyle.fontSize, 14);
+      expect(noticeStyle.fontWeight, FontWeight.w700);
       final menuBounds = tester.getRect(menuCard);
       final topGap = menuStatus.top - menuTitle.bottom;
       final bottomGap = menuBounds.bottom - 10 - menuStatus.bottom;

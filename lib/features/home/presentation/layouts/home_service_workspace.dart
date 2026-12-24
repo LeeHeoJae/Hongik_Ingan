@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hongik_ingan/core/presentation/app_motion.dart';
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/attendance/domain/class_period.dart';
 import 'package:hongik_ingan/features/attendance/presentation/class_schedule_text.dart';

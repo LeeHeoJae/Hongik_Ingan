@@ -8,6 +8,7 @@ import 'package:hongik_ingan/core/presentation/widgets/app_segmented_selector.da
 import 'package:hongik_ingan/core/presentation/widgets/content_loading_skeleton.dart';
 import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
 import 'package:hongik_ingan/core/presentation/widgets/content_state_message.dart';
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
 
@@ -318,7 +319,7 @@ class _SchoolAttendanceView extends ConsumerWidget {
                   onPressed: () => onSelected(null),
                 ),
                 Expanded(
-                  child: Text(
+                  child: KeepWordsText(
                     course.name,
                     style: Theme.of(context).textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.w600),
@@ -394,7 +395,7 @@ class _SchoolAttendanceView extends ConsumerWidget {
                           return ListTile(
                             key: ValueKey('attendance-course-${item.key.id}'),
                             contentPadding: EdgeInsets.zero,
-                            title: Text(
+                            title: KeepWordsText(
                               item.name,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,

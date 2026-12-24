@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_segmented_selector.dart';
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 
@@ -72,7 +73,7 @@ class AppInfoDialog extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
+          KeepWordsText(
             '개인이 개발한 홍익대학교 비공식 오픈소스 앱이에요.',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: palette.textSecondary,
@@ -197,7 +198,7 @@ class _AppInfoAction extends StatelessWidget {
                       ),
                       if (description != null) ...[
                         const SizedBox(height: 4),
-                        Text(
+                        KeepWordsText(
                           description!,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: palette.textSecondary,

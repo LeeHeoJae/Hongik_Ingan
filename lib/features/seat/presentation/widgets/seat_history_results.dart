@@ -7,6 +7,7 @@ import 'package:hongik_ingan/core/presentation/widgets/app_content_fade.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_snack_bar.dart';
 import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/seat/domain/seat.dart';
 import 'package:hongik_ingan/features/seat/presentation/widgets/seat_status_cards.dart';
@@ -441,7 +442,7 @@ class _SeatHistoryDetail extends StatelessWidget {
                   child: Semantics(
                     namesRoute: true,
                     container: true,
-                    child: Text(
+                    child: KeepWordsText(
                       headline,
                       style: theme.textTheme.headlineSmall?.copyWith(
                         fontWeight: FontWeight.w800,

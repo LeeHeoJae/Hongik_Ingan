@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
 
@@ -239,7 +240,7 @@ class _SchoolAttendanceTableState extends ConsumerState<SchoolAttendanceTable> {
               ),
             ),
           ),
-        Text('미입력은 결석을 뜻하지 않아요.', style: secondaryStyle),
+        KeepWordsText('미입력은 결석을 뜻하지 않아요.', style: secondaryStyle),
         const SizedBox(height: 8),
         Expanded(
           child: LayoutBuilder(

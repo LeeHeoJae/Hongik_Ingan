@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:hongik_ingan/core/presentation/widgets/app_notice_transition.dart';
 import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 
 import '../../application/seat_assignment_provider.dart';
@@ -141,7 +142,7 @@ class SeatAssignmentModalBody extends ConsumerWidget {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
+            child: KeepWordsText(
               '좌석 배정 정보를 확인하고 있어요.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: palette.textSecondary,
@@ -167,7 +168,7 @@ class SeatAssignmentModalBody extends ConsumerWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
+                child: KeepWordsText(
                   state.errorMessage!,
                   style: theme.textTheme.bodySmall?.copyWith(height: 1.45),
                 ),
@@ -338,7 +339,7 @@ class SeatAssignmentModalBody extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
+        KeepWordsText(
           message,
           style: theme.textTheme.bodyLarge?.copyWith(
             fontWeight: FontWeight.w600,
@@ -356,7 +357,7 @@ class SeatAssignmentModalBody extends ConsumerWidget {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: palette.mutedCardOutline),
             ),
-            child: Text(
+            child: KeepWordsText(
               '최근 기록 · ${last.roomName} ${last.seatNumber}번 (${_formatRecordRange(last)})',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: palette.textSecondary,
@@ -408,7 +409,7 @@ class SeatAssignmentModalBody extends ConsumerWidget {
                         ? null
                         : Padding(
                             padding: const EdgeInsets.only(top: 2),
-                            child: Text(
+                            child: KeepWordsText(
                               helperText,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: palette.textSecondary,

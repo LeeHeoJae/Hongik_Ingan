@@ -152,8 +152,17 @@ class _RenderMotionRoot extends RenderProxyBox {
   }
 
   void _tick() {
-    markNeedsPaint();
+    _repaint();
     markNeedsSemanticsUpdate();
+  }
+
+  // A fading ancestor is its own layer, so repainting only this root would
+  // leave the parts inside that layer at their old positions.
+  void _repaint() {
+    markNeedsPaint();
+    for (final part in _parts) {
+      if (part.attached) part.markNeedsPaint();
+    }
   }
 
   @override
@@ -236,6 +245,7 @@ class _RenderMotionRoot extends RenderProxyBox {
       // The size reporter commits the card's target after this layout. Start
       // painting the internal movement with that next frame, not before it.
       _pending = true;
+      _repaint();
       final generation = ++_generation;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!attached || generation != _generation) return;

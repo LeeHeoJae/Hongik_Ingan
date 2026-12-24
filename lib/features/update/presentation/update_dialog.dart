@@ -1,6 +1,7 @@
 import 'package:hongik_ingan/core/presentation/app_motion.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_animated_switcher.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -79,7 +80,7 @@ class UpdateDialog extends StatelessWidget {
                 ?current,
               ],
             ),
-            child: Text(title, key: ValueKey(title)),
+            child: KeepWordsText(title, key: ValueKey(title)),
           ),
           content: LayoutBuilder(
             builder: (context, contentConstraints) => AnimatedSize(
@@ -98,7 +99,7 @@ class UpdateDialog extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (description != null) ...[
-                      Text(
+                      KeepWordsText(
                         description,
                         style: TextStyle(
                           color: colorScheme.onSurfaceVariant,
@@ -163,7 +164,7 @@ class UpdateDialog extends StatelessWidget {
                             ?.copyWith(fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 8),
-                      Text(
+                      KeepWordsText(
                         releaseNotes.isEmpty
                             ? '업데이트 내역이 제공되지 않았어요.'
                             : releaseNotes,

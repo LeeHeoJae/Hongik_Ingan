@@ -434,6 +434,38 @@ void main() {
       },
     );
 
+    testWidgets('centers the QR code in the wide dialog', (tester) async {
+      final adapter = _FakeHeyoungAdapter()..timerSeconds = '20';
+      final store = _InMemoryDeviceStore()..acceptedUsers.add('B123456');
+      final controller = _FakeHomeController(
+        const HomeState(isLoggedIn: true, userId: 'B123456'),
+      );
+
+      await tester.pumpWidget(
+        wrap(
+          controller: controller,
+          child: StudentCardModalView(
+            userId: 'B123456',
+            sheetPresentation: false,
+            client: _buildClient(adapter, store),
+            deviceStore: store,
+            resolveCredentials: () async => ('B123456', 'pw'),
+            setBrightnessBoost: (_) async {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final view = tester.getRect(find.byType(StudentCardModalView));
+      expect(view.width, greaterThan(352));
+      expect(
+        tester.getRect(find.bySemanticsLabel('학생증 QR 코드')).center.dx,
+        closeTo(view.center.dx, 0.5),
+      );
+
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('clears QR on pause and reloads on resume', (tester) async {
       final adapter = _FakeHeyoungAdapter()..timerSeconds = '20';
       final store = _InMemoryDeviceStore()..acceptedUsers.add('B123456');

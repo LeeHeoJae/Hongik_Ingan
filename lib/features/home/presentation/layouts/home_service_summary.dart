@@ -235,6 +235,11 @@ class _SummaryContent extends StatelessWidget {
 
   Widget _buildCompactBody(BuildContext context) {
     final style = _bodyStyle(context);
+    final statusStyle = style?.copyWith(
+      fontSize: 14,
+      height: 1.35,
+      fontWeight: FontWeight.w700,
+    );
     final showEyebrow = data.warning == null && data.eyebrow != null;
     final eyebrow = showEyebrow
         ? Padding(
@@ -285,10 +290,12 @@ class _SummaryContent extends StatelessWidget {
               ? 2
               : (data.warning != null || data.secondary != null ? 2 : 4);
           final count = visibleLines.length;
+          // A menu always names its meal; without one, the text is a notice.
+          final isNotice = data.eyebrow == null;
           hero = (height) {
             final total = linesIn(
               height - (count - 1) * 2,
-              scaler.scale(13) * 1.4,
+              isNotice ? scaler.scale(14) * 1.35 : scaler.scale(13) * 1.4,
               maxLinesPerItem * count,
             );
             return Column(
@@ -309,7 +316,7 @@ class _SummaryContent extends StatelessWidget {
                         1,
                         (total + count - 1 - index) ~/ count,
                       ),
-                      style: style,
+                      style: isNotice ? statusStyle : style,
                     ),
                   ),
               ],
@@ -327,7 +334,7 @@ class _SummaryContent extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ?eyebrow,
-              Text(
+              KeepWordsText(
                 data.status,
                 maxLines: linesIn(
                   height,
@@ -335,11 +342,7 @@ class _SummaryContent extends StatelessWidget {
                   !spacious && hasFooter ? 1 : 2,
                 ),
                 overflow: TextOverflow.ellipsis,
-                style: style?.copyWith(
-                  fontSize: 14,
-                  height: 1.35,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: statusStyle,
               ),
             ],
           );
@@ -414,7 +417,7 @@ class _SummaryContent extends StatelessWidget {
             ),
           if (data.availableSeats != null)
             _buildSeatCount(context, 36)
-          else if (service == HomeService.menu)
+          else if (service == HomeService.menu && data.eyebrow != null)
             for (final (index, line) in data.status.split('\n').indexed)
               Padding(
                 padding: EdgeInsets.only(top: index == 0 ? 0 : 5),
@@ -430,7 +433,7 @@ class _SummaryContent extends StatelessWidget {
                 ),
               )
           else
-            Text(
+            KeepWordsText(
               data.status,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -488,7 +491,7 @@ class _SummaryContent extends StatelessWidget {
         maxLines: maxLines,
       );
     }
-    return Text(
+    return KeepWordsText(
       data.secondary!,
       maxLines: maxLines,
       overflow: TextOverflow.ellipsis,

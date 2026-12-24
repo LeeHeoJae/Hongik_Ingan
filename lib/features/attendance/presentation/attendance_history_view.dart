@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hongik_ingan/core/presentation/widgets/content_loading_skeleton.dart';
 import 'package:hongik_ingan/core/presentation/widgets/content_state_message.dart';
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_history_provider.dart';
@@ -152,7 +153,7 @@ class _AttendanceHistoryViewState extends ConsumerState<AttendanceHistoryView> {
                         ? SizedBox(height: widget.compactSheet ? 12 : 16)
                         : const SizedBox(height: 12),
                     itemBuilder: (context, index) => index == 0
-                        ? Text(
+                        ? KeepWordsText(
                             introduction,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: palette.textSecondary,
@@ -234,7 +235,7 @@ class _HistoryRecord extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
+            KeepWordsText(
               courseTitle,
               style: theme.textTheme.bodyLarge?.copyWith(
                 color: theme.colorScheme.onSurface,
@@ -249,7 +250,7 @@ class _HistoryRecord extends StatelessWidget {
             const SizedBox(height: 12),
             responseLabel,
             const SizedBox(height: 4),
-            Text(
+            KeepWordsText(
               record.message,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: switch (record.outcome) {

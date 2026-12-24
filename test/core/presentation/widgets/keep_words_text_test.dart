@@ -41,4 +41,26 @@ void main() {
     expect(find.text(text), findsOneWidget);
     expect(find.bySemanticsLabel(text), findsOneWidget);
   });
+
+  testWidgets('문장 속 메뉴 이름만 굵게 표시하고 원문을 읽어준다', (tester) async {
+    const text = '파일 → Dock에 추가를 선택한 뒤 추가를 눌러 주세요.';
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: KeepWordsText(text, boldNames: ['Dock에 추가', '파일', '추가']),
+      ),
+    );
+    final bold = <String>[];
+    tester
+        .renderObject<RenderParagraph>(find.byType(RichText))
+        .text
+        .visitChildren((span) {
+          if (span is TextSpan && span.style?.fontWeight == FontWeight.w700) {
+            bold.add(span.text!.replaceAll('\u2060', ''));
+          }
+          return true;
+        });
+    expect(bold, ['파일', 'Dock에 추가', '추가']);
+    expect(find.text(text), findsOneWidget);
+    expect(find.bySemanticsLabel(text), findsOneWidget);
+  });
 }

@@ -160,6 +160,57 @@ void main() {
     });
   }
 
+  testWidgets('parts inside a separate layer are painted where they settle', (
+    tester,
+  ) async {
+    final expanded = ValueNotifier(false);
+    addTearDown(expanded.dispose);
+    final painter = _PositionPainter();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 320,
+            child: AttendanceBodyMotion(
+              bottomAligned: false,
+              child: RepaintBoundary(
+                key: const ValueKey('layer'),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AttendanceMotionPart(
+                      fade: false,
+                      child: ValueListenableBuilder(
+                        valueListenable: expanded,
+                        builder: (context, value, _) =>
+                            SizedBox(height: value ? 100 : 40),
+                      ),
+                    ),
+                    AttendanceMotionPart(
+                      fade: false,
+                      child: CustomPaint(
+                        key: const ValueKey('moving'),
+                        painter: painter,
+                        size: const Size(100, 30),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(painter.top, 40);
+    expanded.value = true;
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byKey(const ValueKey('moving'))).top, 100);
+    expect(painter.top, 100);
+  });
+
   testWidgets('reversing a body transition keeps the painted position', (
     tester,
   ) async {
@@ -244,4 +295,15 @@ void main() {
     expect(tester.getRect(find.byKey(const ValueKey('status-true'))), rect);
     expect(tester.takeException(), isNull);
   });
+}
+
+/// Records where it was last painted inside its own layer.
+class _PositionPainter extends CustomPainter {
+  double? top;
+
+  @override
+  void paint(Canvas canvas, Size size) => top = canvas.getTransform()[13];
+
+  @override
+  bool shouldRepaint(_PositionPainter oldDelegate) => false;
 }

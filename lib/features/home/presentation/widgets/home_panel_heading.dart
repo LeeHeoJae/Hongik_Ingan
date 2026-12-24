@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 
 import '../layouts/home_service_workspace.dart';
@@ -61,7 +62,7 @@ class HomePanelHeading extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
+                  child: KeepWordsText(
                     title,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontSize: 20,
@@ -84,11 +85,11 @@ class HomePanelHeading extends StatelessWidget {
         ),
         if (subtitle != null)
           if (transition == null)
-            Text(subtitle, style: subtitleStyle)
+            KeepWordsText(subtitle, style: subtitleStyle)
           else
             FadeTransition(
               opacity: transition,
-              child: Text(subtitle, style: subtitleStyle),
+              child: KeepWordsText(subtitle, style: subtitleStyle),
             ),
       ],
     );

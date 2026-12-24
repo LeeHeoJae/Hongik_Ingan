@@ -459,6 +459,11 @@ void main() {
         expect(find.text('학교 연결이 늦어지고 있어요'), findsOneWidget);
         expect(find.textContaining('지연되고'), findsNothing);
         expect(find.text('이전 조회 정보'), findsOneWidget);
+        expect(
+          tester.getRect(find.text('Course')).top -
+              tester.getRect(find.text('이전 조회 정보')).bottom,
+          greaterThanOrEqualTo(8),
+        );
         // 같은 새로고침 버튼을 두 개 두지 않는다.
         expect(find.text('다시 시도'), findsOneWidget);
         expect(find.text('수업 정보 새로고침'), findsNothing);

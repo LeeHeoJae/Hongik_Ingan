@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:hongik_ingan/core/haptics/app_haptics.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_snack_bar.dart';
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
@@ -35,7 +36,7 @@ class CafeteriaMenuSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
+        KeepWordsText(
           [
             if (cafeteria.priceInfo.trim().isNotEmpty)
               cafeteria.priceInfo.trim(),

@@ -1,3 +1,4 @@
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Shows a short floating notice using the app's shared SnackBar theme.
@@ -13,7 +14,7 @@ void showAppSnackBar(
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: Text(message),
+        content: KeepWordsText(message),
         width: screenWidth >= 480 ? 320 : null,
         duration: duration,
       ),

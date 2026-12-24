@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -179,7 +180,7 @@ class _TimetableSheetViewState extends State<_TimetableSheetView> {
                                     horizontal: 14,
                                     vertical: 10,
                                   ),
-                                  child: Text(
+                                  child: KeepWordsText(
                                     selectedDetail,
                                     textAlign: TextAlign.center,
                                     style: theme.textTheme.bodySmall?.copyWith(
@@ -396,7 +397,9 @@ class _WeeklyTimetableGrid extends StatelessWidget {
                                         ) %
                                         courseColors.length],
                               ),
-                            if (weekday == campusNow.weekday &&
+                            // 수업 중에는 강조된 칸이 현재를 알려주므로 글자를 덮지 않게 뺀다.
+                            if (currentBlock == null &&
+                                weekday == campusNow.weekday &&
                                 nowMinutes >= minHour * 60 &&
                                 nowMinutes <= (maxHour + 1) * 60)
                               _buildNowLine(
@@ -491,7 +494,7 @@ class _WeeklyTimetableGrid extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Flexible(
-                    child: Text(
+                    child: KeepWordsText(
                       block.name,
                       overflow: TextOverflow.ellipsis,
                       maxLines: 4,

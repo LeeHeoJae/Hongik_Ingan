@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
 
@@ -120,7 +121,7 @@ class AttendanceHistorySummary extends ConsumerWidget {
                                     color: palette.warning,
                                   ),
                                 ),
-                              Text(
+                              KeepWordsText(
                                 record.message,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,

@@ -43,7 +43,7 @@ class AppInstallGuideContent extends StatelessWidget {
                         ?.copyWith(fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 2),
-                  Text(
+                  KeepWordsText(
                     guide.subtitle,
                     style: TextStyle(
                       color: palette.textSecondary,
@@ -70,19 +70,24 @@ class AppInstallGuideContent extends StatelessWidget {
                   if (guide.introduction case final introduction?)
                     KeepWordsText(
                       introduction,
+                      boldNames: guide.menuNames,
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                         height: 1.5,
                       ),
                     ),
                   for (var index = 0; index < guide.steps.length; index++) ...[
-                    _InstallStep(number: index + 1, text: guide.steps[index]),
+                    _InstallStep(
+                      number: index + 1,
+                      text: guide.steps[index],
+                      menuNames: guide.menuNames,
+                    ),
                     if (index != guide.steps.length - 1)
                       const SizedBox(height: 10),
                   ],
                   if (guide.note != null) ...[
                     const SizedBox(height: 14),
-                    _InstallNote(text: guide.note!),
+                    _InstallNote(text: guide.note!, menuNames: guide.menuNames),
                   ],
                 ],
               ),
@@ -95,10 +100,15 @@ class AppInstallGuideContent extends StatelessWidget {
 }
 
 class _InstallStep extends StatelessWidget {
-  const _InstallStep({required this.number, required this.text});
+  const _InstallStep({
+    required this.number,
+    required this.text,
+    required this.menuNames,
+  });
 
   final int number;
   final String text;
+  final List<String> menuNames;
 
   @override
   Widget build(BuildContext context) {
@@ -127,7 +137,11 @@ class _InstallStep extends StatelessWidget {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.only(top: 3),
-            child: KeepWordsText(text, style: const TextStyle(height: 1.45)),
+            child: KeepWordsText(
+              text,
+              boldNames: menuNames,
+              style: const TextStyle(height: 1.45),
+            ),
           ),
         ),
       ],
@@ -136,9 +150,10 @@ class _InstallStep extends StatelessWidget {
 }
 
 class _InstallNote extends StatelessWidget {
-  const _InstallNote({required this.text});
+  const _InstallNote({required this.text, required this.menuNames});
 
   final String text;
+  final List<String> menuNames;
 
   @override
   Widget build(BuildContext context) {
@@ -162,6 +177,7 @@ class _InstallNote extends StatelessWidget {
           Expanded(
             child: KeepWordsText(
               text,
+              boldNames: menuNames,
               style: TextStyle(
                 color: colorScheme.onSurfaceVariant,
                 height: 1.45,

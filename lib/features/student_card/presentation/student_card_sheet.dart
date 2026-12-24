@@ -461,7 +461,7 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
             : 320.0;
         final qrSize = math.min(320.0, math.max(160.0, maxSide));
 
-        return Column(
+        final content = Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -506,7 +506,7 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
                                   children: [
                                     const CircularProgressIndicator(),
                                     const SizedBox(height: 14),
-                                    Text(
+                                    KeepWordsText(
                                       '학생증 QR을 준비하고 있어요.',
                                       textAlign: TextAlign.center,
                                       style: theme.textTheme.bodySmall
@@ -615,6 +615,8 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
             ],
           ],
         );
+        // 전체 폭 버튼이 없는 넓은 화면에서도 가운데에 놓는다.
+        return SizedBox(width: double.infinity, child: content);
       },
     );
   }

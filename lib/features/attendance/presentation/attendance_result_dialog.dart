@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/attendance/domain/attendance_submission_result.dart';
 
@@ -41,7 +42,7 @@ class AttendanceResultDialog extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
+              child: KeepWordsText(
                 result.message,
                 style: TextStyle(
                   color: success || result.isError

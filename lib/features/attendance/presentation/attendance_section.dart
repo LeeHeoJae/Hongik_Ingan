@@ -324,7 +324,9 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  // 상태 아래 설명을 수업명과 구분한다.
+                  if (description != null) const SizedBox(height: 8),
+                  KeepWordsText(
                     lecture.name,
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                       color: colorScheme.onSurface,
