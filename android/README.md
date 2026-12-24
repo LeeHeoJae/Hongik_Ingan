@@ -26,17 +26,18 @@ From the repository root on this Windows development environment:
 & 'C:/flutter/bin/flutter.bat' build apk --debug --flavor dev --no-pub
 ```
 
-Build distribution APKs with an explicit build number:
+Increase the build number in `pubspec.yaml` (`version: x.y.z+N`) for every
+release, then build the Play bundle and the GitHub APK from the same version:
 
 ```powershell
-& 'C:/flutter/bin/flutter.bat' build apk --release --flavor prod --no-pub --split-per-abi --build-number=<N> --dart-define=APP_ENV=production
+& 'C:/flutter/bin/flutter.bat' build appbundle --release --flavor prod --no-pub --dart-define=APP_ENV=production
+& 'C:/flutter/bin/flutter.bat' build apk --release --flavor prod --no-pub --target-platform android-arm64 --dart-define=APP_ENV=production
 ```
 
-Android refuses to install an APK over one with a higher `versionCode`.
-`pubspec.yaml` has no build number, so omitting `--build-number` uses 1.
-`--split-per-abi` adds 2000 for arm64-v8a, the published APK. Version 1.4.0 used
-build number 2002 (`versionCode` 4002), so use at least 2003 and increase it for
-every release.
+Android refuses to install an app over one with a higher `versionCode`, so both
+channels must share one sequence. Do not use `--split-per-abi`: it adds 2000 to
+the arm64-v8a `versionCode`. Earlier releases used it (up to 4002 for 1.4.0),
+which is why the build number starts from 5000.
 Build success does not verify Android 17 runtime behavior: check startup,
 login and saved credentials, location permissions, attendance, seat requests,
 log sharing, back navigation, and tablet/window resizing on a test device.
