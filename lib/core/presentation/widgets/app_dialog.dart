@@ -132,8 +132,6 @@ class AppDialog extends StatelessWidget {
   final Widget action;
   final Widget? secondaryAction;
 
-  /// For a secondary label too long for the narrower button.
-
   @override
   Widget build(BuildContext context) {
     final dialogTheme = Theme.of(context).dialogTheme;
