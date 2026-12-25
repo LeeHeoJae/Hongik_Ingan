@@ -213,7 +213,7 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
                 child: Text.rich(
                   TextSpan(
                     children: [
-                      const TextSpan(text: '만료 알림을 켜면 '),
+                      const TextSpan(text: '동의하면 만료 30분 전 알림이 켜지고, '),
                       TextSpan(
                         text: '열람실 탭 진입·앱 복귀·QR 창 닫기',
                         style: TextStyle(

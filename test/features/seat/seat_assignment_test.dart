@@ -879,6 +879,7 @@ void main() {
         expect(deviceStore.acceptedUsers, contains('B123456'));
         expect(find.text('동의하고 확인'), findsOneWidget);
         expect(find.text('최근 3일 알림 중 좌석 정보만 읽어요'), findsOneWidget);
+        expect(find.textContaining('동의하면 만료 30분 전 알림이 켜지고'), findsOneWidget);
         expect(adapter.calls, isEmpty);
 
         await tester.tap(find.text('동의하고 확인'));
