@@ -1067,6 +1067,88 @@ void main() {
       },
     );
 
+    testWidgets('창이 열려 있을 때 알림을 눌러도 창을 하나만 둔다', (tester) async {
+      final deviceStore = _InMemoryDeviceStore()..acceptedUsers.add('B123456');
+      await tester.pumpWidget(
+        wrap(
+          controller: _FakeHomeController(
+            const HomeState(isLoggedIn: true, userId: 'B123456'),
+          ),
+          deviceStore: deviceStore,
+          seatStore: _InMemorySeatAssignmentStore()
+            ..acceptedUsers.add('B123456'),
+          scheduler: _FakeReminderScheduler(),
+          occupancyChecker: makeChecker(_FakeOccupancyAdapter()),
+          service: makeService(deviceStore, _FakeHeyoungAdapter()),
+          autoCheckEnabled: true,
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('my-seat-assignment-card')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SeatAssignmentModalBody), findsOneWidget);
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MySeatAssignmentCard)),
+      );
+      container.read(openMySeatRequestProvider.notifier).request();
+      await tester.pumpAndSettle();
+      expect(find.byType(SeatAssignmentModalBody), findsOneWidget);
+
+      await tester.tap(find.byTooltip('닫기'));
+      await tester.pumpAndSettle();
+      container.read(openMySeatRequestProvider.notifier).request();
+      await tester.pumpAndSettle();
+      expect(find.byType(SeatAssignmentModalBody), findsOneWidget);
+    });
+
+    testWidgets('퇴실 시각이 지난 좌석은 다시 열 때 새로 확인한다', (tester) async {
+      final deviceStore = _InMemoryDeviceStore()..acceptedUsers.add('B123456');
+      final adapter = _FakeHeyoungAdapter();
+      var clock = activeNow;
+      await tester.pumpWidget(
+        wrap(
+          controller: _FakeHomeController(
+            const HomeState(isLoggedIn: true, userId: 'B123456'),
+          ),
+          deviceStore: deviceStore,
+          seatStore: _InMemorySeatAssignmentStore()
+            ..acceptedUsers.add('B123456'),
+          scheduler: _FakeReminderScheduler(),
+          occupancyChecker: makeChecker(_FakeOccupancyAdapter()),
+          service: SeatAssignmentService(
+            heyoungClient: HeyoungStudentCardClient(
+              deviceStore: deviceStore,
+              origin: 'https://heyoung.example:18091',
+              dio: Dio()..httpClientAdapter = adapter,
+              cookieJar: CookieJar(),
+            ),
+            now: () => clock,
+          ),
+          clock: () => clock,
+        ),
+      );
+      final button = find.byKey(const ValueKey('my-seat-assignment-card'));
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.text('147번'), findsOneWidget);
+      await tester.tap(find.byTooltip('닫기'));
+      await tester.pumpAndSettle();
+      final calls = adapter.calls.length;
+
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(adapter.calls.length, calls);
+      await tester.tap(find.byTooltip('닫기'));
+      await tester.pumpAndSettle();
+
+      clock = expiredNow;
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.text('147번'), findsNothing);
+      expect(find.text('현재 배정된 열람실 좌석이 없어요'), findsOneWidget);
+      expect(find.text('내 좌석 · 147번'), findsNothing);
+    });
+
     testWidgets('배정 정보가 없어도 제목과 닫기 버튼을 보여준다', (tester) async {
       for (final state in const [
         SeatAssignmentState(isLoading: true),

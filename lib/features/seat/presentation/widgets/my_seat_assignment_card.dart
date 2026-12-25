@@ -9,12 +9,14 @@ import 'package:hongik_ingan/core/presentation/widgets/app_animated_switcher.dar
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
+import 'package:hongik_ingan/core/time/campus_clock.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
 import 'package:hongik_ingan/features/student_card/data/heyoung_student_card_client.dart';
 
 import '../../../student_card/application/student_card_provider.dart';
 import '../../../student_card/presentation/student_card_sheet.dart';
 import '../../application/seat_assignment_provider.dart';
+import '../../domain/seat_assignment.dart';
 import 'seat_assignment_debug_panel.dart';
 import 'seat_assignment_modal_body.dart';
 
@@ -31,6 +33,7 @@ class MySeatAssignmentCard extends ConsumerStatefulWidget {
 class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
     with WidgetsBindingObserver {
   int _lastHandledOpenRequest = 0;
+  bool _isOpen = false;
 
   @override
   void initState() {
@@ -115,7 +118,29 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
     return context.mounted;
   }
 
+  /// 퇴실 시각이 지나지 않은 배정. 알림을 끄면 자동으로 다시 확인하지 않는다.
+  SeatAssignmentRecord? _activeRecord(SeatAssignmentState state) {
+    final record = state.assignment?.current;
+    final now = ref.read(campusClockProvider)();
+    return record != null && record.checkOutAt.isAfter(now) ? record : null;
+  }
+
+  // 창이 열려 있을 때 만료 알림을 눌러도 겹쳐 열지 않는다.
   Future<void> _handleOpen(
+    BuildContext context,
+    WidgetRef ref,
+    String userId,
+  ) async {
+    if (_isOpen) return;
+    _isOpen = true;
+    try {
+      await _openAssignment(context, ref, userId);
+    } finally {
+      _isOpen = false;
+    }
+  }
+
+  Future<void> _openAssignment(
     BuildContext context,
     WidgetRef ref,
     String userId,
@@ -135,7 +160,10 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
 
     final notifier = ref.read(seatAssignmentProvider.notifier);
     final state = ref.read(seatAssignmentProvider);
-    if ((!alreadyAccepted || state.assignment == null) && !state.isLoading) {
+    final expired =
+        state.assignment?.current != null && _activeRecord(state) == null;
+    if ((!alreadyAccepted || state.assignment == null || expired) &&
+        !state.isLoading) {
       unawaited(notifier.fetchAssignment());
     }
     await _showAssignmentModal(context, userId);
@@ -329,7 +357,7 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
     final state = ref.watch(seatAssignmentProvider);
     final theme = Theme.of(context);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final assignedRecord = state.assignment?.current;
+    final assignedRecord = _activeRecord(state);
     final label = assignedRecord != null
         ? '내 좌석 · ${assignedRecord.seatNumber}번'
         : '내 좌석';
