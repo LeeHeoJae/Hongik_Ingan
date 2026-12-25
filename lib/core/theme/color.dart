@@ -39,9 +39,8 @@ final class AppColor {
   static const hkCardOutline = Color(0xFFE6E8EB);
   static const hkSeatSurface = Color(0xFFE0F1EC);
   static const hkMenuSurface = Color(0xFFFFEED8);
-  static const hkAccentSurface = Color(0xFFEAF2FF);
-  static const hkTonalSurface = Color(0xFFDCE9FE);
-  static const hkOnTonal = Color(0xFF124AA6);
+  static const hkAccentSurface = Color(0xFFE8EBF0);
+  static const hkTonalSurface = Color(0xFFE1E5EA);
   static const hkCanvas = Color(0xFFF2F4F6);
 
   // Dark theme neutrals
@@ -74,6 +73,7 @@ final class AppColor {
 final class HongikPalette extends ThemeExtension<HongikPalette> {
   const HongikPalette({
     required this.brandNavy,
+    this.brandName = AppColor.hkMidnightBlue,
     required this.brandBlue,
     required this.brandRed,
     required this.success,
@@ -88,7 +88,7 @@ final class HongikPalette extends ThemeExtension<HongikPalette> {
     required this.seatModerate,
     required this.seatCrowded,
     this.tonalSurface = AppColor.hkTonalSurface,
-    this.onTonal = AppColor.hkOnTonal,
+    this.onTonal = AppColor.hkStoneGray,
     this.onDisabledTonal = const Color(0xFF6B6E76),
     this.mutedCardOutline = Colors.transparent,
     this.selectorThumb = AppColor.hkWhite,
@@ -98,6 +98,7 @@ final class HongikPalette extends ThemeExtension<HongikPalette> {
   });
 
   final Color brandNavy;
+  final Color brandName;
   final Color brandBlue;
   final Color brandRed;
   final Color success;
@@ -122,6 +123,7 @@ final class HongikPalette extends ThemeExtension<HongikPalette> {
 
   static const light = HongikPalette(
     brandNavy: AppColor.hkMidnightBlue,
+    brandName: AppColor.hkMidnightBlue,
     brandBlue: AppColor.hkActionBlue,
     brandRed: Color(0xFFB3261E),
     success: Color(0xFF08783E),
@@ -133,10 +135,10 @@ final class HongikPalette extends ThemeExtension<HongikPalette> {
     cardShadow: Color(0x16000000),
     textSecondary: AppColor.hkDarkGray,
     seatAvailable: Color(0xFF08783E),
-    seatModerate: AppColor.hkMediumBlue,
+    seatModerate: AppColor.hkActionBlue,
     seatCrowded: Color(0xFFB3261E),
     tonalSurface: AppColor.hkTonalSurface,
-    onTonal: AppColor.hkOnTonal,
+    onTonal: AppColor.hkStoneGray,
     onDisabledTonal: Color(0xFF6B6E76),
     mutedCardOutline: Colors.transparent,
     selectorThumb: AppColor.hkWhite,
@@ -147,6 +149,7 @@ final class HongikPalette extends ThemeExtension<HongikPalette> {
 
   static const dark = HongikPalette(
     brandNavy: AppColor.darkAccentBlue,
+    brandName: AppColor.darkTextPrimary,
     brandBlue: AppColor.darkAccentBlue,
     brandRed: AppColor.darkError,
     success: AppColor.darkSuccess,
@@ -173,6 +176,7 @@ final class HongikPalette extends ThemeExtension<HongikPalette> {
   @override
   HongikPalette copyWith({
     Color? brandNavy,
+    Color? brandName,
     Color? brandBlue,
     Color? brandRed,
     Color? success,
@@ -197,6 +201,7 @@ final class HongikPalette extends ThemeExtension<HongikPalette> {
   }) {
     return HongikPalette(
       brandNavy: brandNavy ?? this.brandNavy,
+      brandName: brandName ?? this.brandName,
       brandBlue: brandBlue ?? this.brandBlue,
       brandRed: brandRed ?? this.brandRed,
       success: success ?? this.success,
@@ -228,6 +233,7 @@ final class HongikPalette extends ThemeExtension<HongikPalette> {
     }
     return HongikPalette(
       brandNavy: Color.lerp(brandNavy, other.brandNavy, t)!,
+      brandName: Color.lerp(brandName, other.brandName, t)!,
       brandBlue: Color.lerp(brandBlue, other.brandBlue, t)!,
       brandRed: Color.lerp(brandRed, other.brandRed, t)!,
       success: Color.lerp(success, other.success, t)!,

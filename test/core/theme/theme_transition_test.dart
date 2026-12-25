@@ -8,6 +8,16 @@ import 'package:hongik_ingan/features/seat/presentation/widgets/seat_status_card
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  test('남색 주요 버튼은 누르면 밝아져 눌림이 보인다', () {
+    final background = themeData.filledButtonTheme.style!.backgroundColor!;
+    final normal = background.resolve({})!;
+    final hovered = background.resolve({WidgetState.hovered})!;
+    final pressed = background.resolve({WidgetState.pressed})!;
+    expect(normal, AppColor.hkMidnightBlue);
+    expect(hovered.computeLuminance(), greaterThan(normal.computeLuminance()));
+    expect(pressed.computeLuminance(), greaterThan(hovered.computeLuminance()));
+  });
+
   testWidgets(
     'tonalButtonStyle and AppSegmentedSelector interpolate smoothly across brightness midpoint',
     (tester) async {
@@ -23,6 +33,7 @@ void main() {
               Color mutedOutline,
               Color cardShadow,
               Color brandNavy,
+              Color brandName,
               Color seatIcon,
               Color menuIcon,
             })
@@ -80,6 +91,7 @@ void main() {
           mutedOutline: palette.mutedCardOutline,
           cardShadow: palette.cardShadow,
           brandNavy: palette.brandNavy,
+          brandName: palette.brandName,
           seatIcon: palette.seatIcon,
           menuIcon: palette.menuIcon,
         );
@@ -119,6 +131,7 @@ void main() {
       );
       expectNoMidpointJump(before.cardShadow, after.cardShadow, 'card shadow');
       expectNoMidpointJump(before.brandNavy, after.brandNavy, 'brand navy');
+      expectNoMidpointJump(before.brandName, after.brandName, 'brand name');
       expectNoMidpointJump(before.seatIcon, after.seatIcon, 'seat icon');
       expectNoMidpointJump(before.menuIcon, after.menuIcon, 'menu icon');
     },

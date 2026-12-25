@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/theme/color.dart';
 import '../home_splash_messages.dart';
 import 'home_splash_space.dart';
 
@@ -89,13 +90,14 @@ class _HomeSplashBrandState extends ConsumerState<HomeSplashBrand> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
     // The app name is the only text in this typeface: it belongs to the logo.
     final titleStyle = TextStyle(
       fontFamily: 'DoHyeon',
       fontSize: widget.titleSize,
       height: 1.1,
       letterSpacing: 0,
-      color: theme.colorScheme.onSurface,
+      color: palette.brandName,
     );
     // Brand text yields to the content when text is enlarged, so the phrase
     // stays clear of the info button and the card title.

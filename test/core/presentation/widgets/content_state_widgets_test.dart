@@ -145,10 +145,7 @@ void main() {
           .color;
     }
 
-    expect(
-      await background(ContentStateTone.error),
-      themeData.colorScheme.primary,
-    );
+    expect(await background(ContentStateTone.error), AppColor.hkMidnightBlue);
     expect(await background(ContentStateTone.neutral), AppColor.hkTonalSurface);
   });
 

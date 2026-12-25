@@ -259,10 +259,12 @@ ButtonStyle tonalButtonStyle(BuildContext context) {
 }
 
 const _lightButtons = _ButtonStyles(
-  primaryColor: AppColor.hkActionBlue,
+  primaryColor: AppColor.hkMidnightBlue,
+  // Darkening navy would not show, so hover and press lighten it.
+  primaryShade: AppColor.hkWhite,
   onPrimary: AppColor.hkWhite,
   tonalSurface: AppColor.hkTonalSurface,
-  onTonal: AppColor.hkOnTonal,
+  onTonal: AppColor.hkStoneGray,
   onSurface: AppColor.hkStoneGray,
   outline: AppColor.hkDarkGray,
   focusRing: AppColor.hkMidnightBlue,
@@ -292,6 +294,7 @@ const _darkButtons = _ButtonStyles(
 final class _ButtonStyles {
   const _ButtonStyles({
     required this.primaryColor,
+    this.primaryShade = AppColor.hkBlack,
     required this.onPrimary,
     required this.tonalSurface,
     required this.onTonal,
@@ -306,6 +309,7 @@ final class _ButtonStyles {
   });
 
   final Color primaryColor;
+  final Color primaryShade;
   final Color onPrimary;
   final Color tonalSurface;
   final Color onTonal;
@@ -323,6 +327,8 @@ final class _ButtonStyles {
     foreground: onPrimary,
     disabledBackground: disabledSurface,
     disabledForeground: onDisabledSurface,
+    hovered: Color.lerp(primaryColor, primaryShade, 0.12),
+    pressed: Color.lerp(primaryColor, primaryShade, 0.24),
   );
 
   ButtonStyle get tonal => _style(

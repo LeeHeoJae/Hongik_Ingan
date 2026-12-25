@@ -113,7 +113,8 @@ void main() {
       );
       controller.show(AttendanceState(currentLecture: lecture));
       await tester.pump();
-      expect(background(), theme.colorScheme.primary);
+      final ready = theme.filledButtonTheme.style!.backgroundColor!.resolve({});
+      expect(background(), ready);
       expect(background(), isNot(normal));
       expect(find.byIcon(Icons.edit_note_rounded), findsOneWidget);
       for (final unavailable in [
@@ -140,7 +141,7 @@ void main() {
         // A lecture still on screen keeps the retry filled, but only a ready
         // one shows the code icon. With nothing to submit it is an outline.
         if (unavailable.isBusy) {
-          expect(background(), isNot(theme.colorScheme.primary));
+          expect(background(), isNot(ready));
         }
         if (unavailable.hasCheckedLecture) expect(background(), normal);
         _expectInactiveActionIcon(tester);
