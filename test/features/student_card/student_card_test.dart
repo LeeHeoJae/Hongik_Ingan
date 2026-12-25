@@ -498,6 +498,7 @@ void main() {
       await tester.pump();
       expect(brightnessEvents, [true, false]);
       expect(find.bySemanticsLabel('학생증 QR 코드'), findsNothing);
+      expect(find.byIcon(Icons.error_outline_rounded), findsNothing);
 
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump();

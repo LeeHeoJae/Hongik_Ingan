@@ -491,7 +491,7 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
               child: AppContentFade(
                 changeKey: qr != null
                     ? 'qr'
-                    : _loading
+                    : failure == null
                     ? 'loading'
                     : 'error',
                 duration: AppMotion.contentDuration,
@@ -500,7 +500,8 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
                     : Center(
                         child: Padding(
                           padding: const EdgeInsets.all(20),
-                          child: _loading
+                          // 앱이 가려져 QR을 지운 동안에는 실패로 보이지 않게 한다.
+                          child: failure == null
                               ? Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -527,7 +528,7 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
                                     ),
                                     const SizedBox(height: 10),
                                     KeepWordsText(
-                                      failure?.message ?? '학생증 QR을 불러오지 못했어요.',
+                                      failure.message,
                                       textAlign: TextAlign.center,
                                       style: theme.textTheme.bodyMedium
                                           ?.copyWith(height: 1.45),
