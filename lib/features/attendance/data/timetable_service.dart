@@ -107,7 +107,7 @@ class TimetableService {
     }
   }
 
-  static String _key(String userId) => 'timetable_v1.$userId';
+  static String _key(String userId) => 'timetable_v1.${userId.toUpperCase()}';
 
   /// 저장한 시간표와 저장한 날짜. 없으면 null이다.
   static Future<({String date, List<ClassPeriod> periods})?> load(

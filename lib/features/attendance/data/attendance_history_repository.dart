@@ -9,7 +9,11 @@ class AttendanceHistoryRepository {
   Future<void> _writes = Future.value();
 
   String _key(String userId) =>
-      'attendance_history_v1:${Uri.encodeComponent(userId)}';
+      'attendance_history_v1:${Uri.encodeComponent(userId.toUpperCase())}';
+
+  /// 예전 버전이 소문자로 입력한 학번을 그대로 쓴 키.
+  String _legacyKey(String userId) =>
+      'attendance_history_v1:${Uri.encodeComponent(userId.toLowerCase())}';
 
   Future<List<AttendanceRequestRecord>> load(String userId) async {
     await _writes;
@@ -17,7 +21,14 @@ class AttendanceHistoryRepository {
   }
 
   List<AttendanceRequestRecord> _read(SharedPreferences prefs, String userId) {
-    final encoded = prefs.getString(_key(userId));
+    final records = [
+      for (final key in {_key(userId), _legacyKey(userId)})
+        ..._decode(prefs.getString(key)),
+    ]..sort((a, b) => b.requestedAt.compareTo(a.requestedAt));
+    return records.take(maxRecords).toList();
+  }
+
+  List<AttendanceRequestRecord> _decode(String? encoded) {
     if (encoded == null) return [];
     final Object? decoded;
     try {
@@ -37,8 +48,7 @@ class AttendanceHistoryRepository {
         continue;
       }
     }
-    records.sort((a, b) => b.requestedAt.compareTo(a.requestedAt));
-    return records.take(maxRecords).toList();
+    return records;
   }
 
   Future<void> save(String userId, AttendanceRequestRecord record) {
@@ -56,6 +66,9 @@ class AttendanceHistoryRepository {
         ),
       );
       if (!saved) throw StateError('Attendance history could not be saved.');
+      if (_legacyKey(userId) != _key(userId)) {
+        await prefs.remove(_legacyKey(userId));
+      }
     });
     // A failed write must not prevent the next request from being saved.
     _writes = write.catchError((Object _) {});

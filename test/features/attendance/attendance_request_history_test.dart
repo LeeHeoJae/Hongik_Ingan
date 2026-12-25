@@ -71,7 +71,7 @@ void main() {
     expect((await restored.load('second')).single.id, '99');
     expect(await restored.load('third'), isEmpty);
     final prefs = await SharedPreferences.getInstance();
-    final encoded = prefs.getString('attendance_history_v1:first')!;
+    final encoded = prefs.getString('attendance_history_v1:FIRST')!;
     expect(encoded, isNot(contains('latitude')));
     expect(encoded, isNot(contains('attendanceParams')));
   });
@@ -108,6 +108,25 @@ void main() {
     await repository.save('broken', _record(1));
     expect((await repository.load('broken')).single.id, '1');
     expect((await repository.load('partial')).single.id, '2');
+  });
+
+  test('keeps one history regardless of student ID letter case', () async {
+    // 예전 버전은 소문자로 입력한 학번을 그대로 이름에 썼다.
+    SharedPreferences.setMockInitialValues({
+      'attendance_history_v1:c000000': jsonEncode([_record(1).toJson()]),
+      'attendance_history_v1:C000000': jsonEncode([_record(2).toJson()]),
+    });
+    final repository = AttendanceHistoryRepository();
+    Future<List<String>> ids(String userId) async => [
+      for (final record in await repository.load(userId)) record.id,
+    ];
+    expect(await ids('C000000'), ['2', '1']);
+
+    await repository.save('c000000', _record(3));
+    expect(await ids('C000000'), ['3', '2', '1']);
+    expect(await ids('c000000'), ['3', '2', '1']);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getKeys(), {'attendance_history_v1:C000000'});
   });
 
   test(

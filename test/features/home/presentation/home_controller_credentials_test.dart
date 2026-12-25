@@ -489,6 +489,18 @@ void main() {
     },
   );
 
+  test('spaces around the student ID are ignored', () async {
+    final dao = _ControlledUserDao();
+    final container = _container(_MemoryConfig(rememberMe: true), dao);
+    final login = await container
+        .read(homeControllerProvider.notifier)
+        .login(' student ', 'password');
+
+    expect(login.isSuccess, isTrue);
+    expect(container.read(homeControllerProvider).userId, 'student');
+    expect(await dao.load(), ('STUDENT', 'password'));
+  });
+
   test('rapid setting changes persist the last selection in order', () async {
     final config = _MemoryConfig()..settingsGate = Completer<void>();
     final dao = _ControlledUserDao();

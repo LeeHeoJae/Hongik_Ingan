@@ -115,6 +115,7 @@ void main() {
       restored?.periods.map((p) => p.toJson()),
       periods.map((p) => p.toJson()),
     );
+    expect(await TimetableService.load('c000000'), isNotNull);
     expect(await TimetableService.load('C111111'), isNull);
   });
 }

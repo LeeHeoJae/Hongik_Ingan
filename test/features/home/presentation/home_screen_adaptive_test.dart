@@ -2835,7 +2835,7 @@ void main() {
       );
       expectCardGroup(panel);
       final preferences = await SharedPreferences.getInstance();
-      await preferences.remove('attendance_history_v1:student');
+      await preferences.remove('attendance_history_v1:STUDENT');
       container.invalidate(attendanceHistoryProvider('student'));
       container.read(attendanceProvider.notifier).state = const AttendanceState(
         hasCheckedLecture: true,

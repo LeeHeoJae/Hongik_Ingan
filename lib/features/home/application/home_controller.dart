@@ -623,7 +623,7 @@ class HomeController extends _$HomeController {
     bool automatic = false,
     String? securityCode,
   }) async {
-    var effectiveId = id;
+    var effectiveId = id.trim();
     var effectivePw = pw;
     if (securityCode != null && (effectiveId.isEmpty || effectivePw.isEmpty)) {
       final pending = _pendingSecurityCodeCredentials;
