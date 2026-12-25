@@ -158,6 +158,10 @@ class AttendanceOverviewController extends Notifier<AttendanceOverviewState> {
       state = state.copyWith(
         refreshingCourses: false,
         courseRefreshFailed: true,
+        staleDetails: {
+          for (final entry in state.details.entries)
+            if (entry.value.hasValue) entry.key,
+        },
       );
       return;
     }

@@ -373,6 +373,7 @@ void main() {
     final afterFailure = container.read(attendanceOverviewProvider);
     expect(afterFailure.courseRefreshFailed, isTrue);
     expect(afterFailure.details[testCourse.key.id]?.hasValue, isTrue);
+    expect(afterFailure.staleDetails, {testCourse.key.id});
   });
 
   test(
