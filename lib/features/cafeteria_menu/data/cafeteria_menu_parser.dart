@@ -254,17 +254,19 @@ final class CafeteriaMenuParser {
 
   /// 메뉴 항목이 아닌지 확인.
   ///
-  /// 비어있거나 공휴일인 경우가 있다.
+  /// 비어있거나 공휴일, 휴무 인사말인 경우가 있다.
   static bool _isNoMenuItem(String item) {
-    return item == _emptyMenuItem ||
-        item == '운영X' ||
-        item == '-' ||
-        _isHolidayItem(item);
+    return _noMenuPattern.hasMatch(_lettersOf(item)) || _isHolidayItem(item);
   }
 
   /// 공휴일을 나타내는 문구인지 확인.
   static bool _isHolidayItem(String item) {
-    return _holidayItems.contains(item);
+    return _holidayPattern.hasMatch(_lettersOf(item));
+  }
+
+  /// `*대체 공휴일*`처럼 꾸민 문구도 알아보도록 글자만 남긴다.
+  static String _lettersOf(String item) {
+    return item.replaceAll(RegExp('[^가-힣0-9A-Za-z]'), '');
   }
 
   static bool _isTableRow(dom.Element element) {
@@ -312,25 +314,12 @@ final class CafeteriaMenuParser {
         .trim();
   }
 
-  static const String _emptyMenuItem = '등록된 식단이 없습니다.';
-
-  static const Set<String> _holidayItems = {
-    '신정',
-    '설날',
-    '삼일절',
-    '3.1절',
-    '어린이날',
-    '부처님오신날',
-    '현충일',
-    '제헌절',
-    '광복절',
-    '개천절',
-    '한글날',
-    '추석',
-    '성탄절',
-    '크리스마스',
-    '대체공휴일',
-    '임시공휴일',
-    '휴무',
-  };
+  // 서버의 meal_vote_feed.js와 같은 규칙을 쓴다.
+  static final _holidayPattern = RegExp(
+    r'^(신정|설날?|추석|삼일절|31절|노동절|근로자의날|어린이날|부처님오신날|현충일|제헌절|광복절|개천절|한글날|'
+    r'성탄절|크리스마스|(대체|임시)?공휴일|휴무|(지방|대통령|국회의원)선거)(연휴|일)?$',
+  );
+  static final _noMenuPattern = RegExp(
+    r'^$|^등록된식단이없습니다$|운영X|^새해복많이받으세요$|보내시길(기원합니다|바랍니다)$',
+  );
 }

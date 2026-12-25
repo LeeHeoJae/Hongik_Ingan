@@ -104,6 +104,37 @@ void main() {
     );
   });
 
+  test('꾸미거나 띄어 쓴 휴무 문구도 음식으로 표시하지 않는다', () {
+    // 2026년 학교 식단에 실제로 올라온 문구.
+    for (final (notice, holiday) in [
+      ('*노동절*', true),
+      ('대체 공휴일', true),
+      ('설날 연휴', true),
+      ('지방선거일', true),
+      ('대체공휴일\r\n중식운영X', true),
+      ('* 식 당 운 영 X *', false),
+      ('운영X\r\n행복하고 건강한 추석 보내시길 기원합니다.', false),
+      ('❤︎새해 복 많이 받으세요❤︎', false),
+    ]) {
+      final menu = CafeteriaMenuParser.parseWeek(
+        json: response([
+          row('20261006', '3', '1', notice),
+          row('20261006', '3', '2', notice),
+        ]),
+      ).single;
+      expect(menu.status, MenuDayStatus.noMenu, reason: notice);
+      expect(menu.message != null, holiday, reason: notice);
+    }
+    final dishes = CafeteriaMenuParser.parseWeek(
+      json: response([row('20261006', '3', '1', '설렁탕\r\n추석 송편\r\n*특식*')]),
+    ).single;
+    expect(dishes.cafeterias.single.meals.single.items, [
+      '설렁탕',
+      '추석 송편',
+      '*특식*',
+    ]);
+  });
+
   test('단독 하이픈은 제외하고 메뉴 이름의 하이픈은 유지한다', () {
     final weekly = CafeteriaMenuParser.parseWeek(
       json: response([

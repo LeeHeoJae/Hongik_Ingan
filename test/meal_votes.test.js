@@ -50,6 +50,12 @@ test('shared lunch parser keeps only student lunch menus', () => {
   assert.equal(meals.length, 2);
   assert.deepEqual(meals[0], ['밥', '국&소스']);
   assert.deepEqual(parse({ result: 'Y', RESTDATA: [row('3', '1', '한글날<br>운영X')] }), []);
+  // Notices the school actually published in 2026.
+  for (const notice of ['*노동절*', '대체 공휴일', '설날 연휴', '지방선거일', '* 식 당 운 영 X *',
+    '운영X\r\n행복하고 건강한 추석 보내시길 기원합니다.', '❤︎새해 복 많이 받으세요❤︎']) {
+    assert.deepEqual(parse({ result: 'Y', RESTDATA: [row('3', '1', notice), row('3', '2', notice)] }), [], notice);
+  }
+  assert.deepEqual(parse({ result: 'Y', RESTDATA: [row('3', '1', '설렁탕<br>추석 송편')] }), [['설렁탕', '추석 송편']]);
   assert.throws(() => parse({ result: 'N' }), /INVALID_FEED/);
 });
 

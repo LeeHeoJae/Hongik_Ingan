@@ -1,11 +1,15 @@
 const { load } = require('cheerio');
 const { normalizeItems } = require('./meal_vote_identity');
 
-const noMenu = new Set([
-  '등록된 식단이 없습니다.', '운영X', '신정', '설날', '삼일절', '3.1절',
-  '어린이날', '부처님오신날', '현충일', '제헌절', '광복절', '추석',
-  '개천절', '한글날', '성탄절', '크리스마스', '대체공휴일', '임시공휴일', '휴무', '공휴일'
-]);
+// 앱의 cafeteria_menu_parser.dart와 같은 규칙을 쓴다.
+const holiday = /^(신정|설날?|추석|삼일절|31절|노동절|근로자의날|어린이날|부처님오신날|현충일|제헌절|광복절|개천절|한글날|성탄절|크리스마스|(대체|임시)?공휴일|휴무|(지방|대통령|국회의원)선거)(연휴|일)?$/;
+const noMenu = /^$|^등록된식단이없습니다$|운영X|^새해복많이받으세요$|보내시길(기원합니다|바랍니다)$/;
+
+function isMenuItem(item) {
+  // `*대체 공휴일*`처럼 꾸민 문구도 알아보도록 글자만 남긴다.
+  const letters = item.replace(/[^가-힣0-9A-Za-z]/g, '');
+  return !noMenu.test(letters) && !holiday.test(letters);
+}
 
 function safeDecodeURIComponent(value) {
   try {
@@ -34,7 +38,7 @@ function parseStudentLunchRow(row, date) {
   if (typeof row.MENU !== 'string') throw new Error('INVALID_FEED');
   const html = safeDecodeURIComponent(row.MENU).replace(/<br\s*\/?>/gi, '\n');
   const $ = load(html, {}, false);
-  const items = normalizeItems($.root().text().split(/\r?\n/)).filter((item) => !noMenu.has(item));
+  const items = normalizeItems($.root().text().split(/\r?\n/)).filter(isMenuItem);
   return items.length ? items : null;
 }
 
