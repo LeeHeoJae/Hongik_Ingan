@@ -46,8 +46,9 @@ const defaultSeatOccupancyServers = [
 
 final _leadingFloorPattern = RegExp(r'^(?:지하\s*\d+|[A-Za-z가-힣]*\d+)\s*층\s*');
 final _whitespacePattern = RegExp(r'\s+');
+// 학교 페이지는 열람실 줄을 </tr>로 닫지 않으므로 다음 줄의 시작에서도 끊는다.
 final _selectRowPattern = RegExp(
-  r'''SelectRow\(\s*['"]?(\d+)['"]?\s*\)[^>]*>([\s\S]*?)</tr>''',
+  r'''SelectRow\(\s*['"]?(\d+)['"]?\s*\)[^>]*>([\s\S]*?)(?=<tr\b|</tr>)''',
   caseSensitive: false,
 );
 final _firstTdPattern = RegExp(
@@ -59,6 +60,9 @@ final _selectedRoomInputPattern = RegExp(
   caseSensitive: false,
 );
 final _digitsOnlyPattern = RegExp(r'^\d+$');
+
+/// 학생회관과 다른 건물이 함께 쓰는 이름. 배정 알림에는 건물이 없어 구분할 수 없다.
+const _sharedRoomNames = {'제1열람실', '제2열람실', '노트북열람실'};
 
 const _occupiedClasses = {'Style10', 'Style_10'};
 const _emptyClasses = {'Style1', 'Style_1', 'Style9', 'Style_9'};
@@ -206,7 +210,9 @@ class SeatOccupancyChecker {
     required String seatNumber,
   }) async {
     final targetSeat = seatNumber.trim();
-    if (roomName.trim().isEmpty || targetSeat.isEmpty) {
+    if (roomName.trim().isEmpty ||
+        targetSeat.isEmpty ||
+        _sharedRoomNames.contains(normalizeSeatRoomName(roomName))) {
       return const SeatOccupancyResult(status: SeatOccupancy.unknown);
     }
 

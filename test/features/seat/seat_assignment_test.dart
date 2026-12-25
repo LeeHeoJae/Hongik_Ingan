@@ -77,6 +77,7 @@ const _laterExtendedAssignmentMessage = HeyoungPushMessage(
   sentAtRaw: '20261208130505',
 );
 
+// 실제 페이지처럼 열람실 줄을 </tr>로 닫지 않는다.
 const _tBuildingListHtml = '''
 <html><body>
 <form method="post" action="RoomStatus.aspx" id="form1">
@@ -85,9 +86,10 @@ const _tBuildingListHtml = '''
   <input type="hidden" id="__EVENTVALIDATION" value="ev1" />
   <input type="hidden" id="Roon_no" value="1" />
   <table>
-    <tr onclick="SelectRow('1')"><td>3층 제1열람실</td><td>168</td></tr>
-    <tr onclick="SelectRow('3')"><td>3층 노트북열람실1</td><td>180</td></tr>
-    <tr onclick="SelectRow('4')"><td>4층 노트북열람실2</td><td>180</td></tr>
+    <tr onclick="SelectRow('1')"><td>3층 제1열람실</td><td>168</td>
+    <tr onclick="SelectRow('3')"><td>3층 노트북열람실1</td><td>180</td>
+    <tr onclick="SelectRow('4')"><td>4층 노트북열람실2</td><td>180</td>
+    <tr><td>계</td><td>528</td></tr>
   </table>
   <table><tr><td class="Style10">10</td><td class="Style1">147</td></tr></table>
 </form>
@@ -540,20 +542,9 @@ void main() {
         expect(adapter.postCount, 1);
         expect(adapter.lastPostData?['Roon_no'], '4');
 
-        final directR = await checker.checkSeat(
-          roomName: '노트북열람실',
-          seatNumber: '42',
-        );
-        expect(directR.status, SeatOccupancy.occupied);
-        expect(
-          directR.roomMatch?.serverUrl,
-          'http://223.194.83.66/RoomStatus.aspx',
-        );
-        expect(adapter.postCount, 1);
-
         final style9Empty = await checker.checkSeat(
-          roomName: '노트북열람실',
-          seatNumber: '43',
+          roomName: '노트북열람실2',
+          seatNumber: '148',
         );
         expect(style9Empty.status, SeatOccupancy.empty);
 
@@ -570,6 +561,27 @@ void main() {
           seatNumber: '147',
         );
         expect(unknown.status, SeatOccupancy.unknown);
+      },
+    );
+
+    test(
+      'does not guess the building of a room name used in several',
+      () async {
+        final checker = SeatOccupancyChecker(
+          dio: Dio()..httpClientAdapter = _FakeOccupancyAdapter(),
+        );
+        for (final (roomName, seatNumber) in [
+          ('제1열람실', '147'),
+          ('5층 제2열람실', '147'),
+          ('노트북열람실', '43'),
+        ]) {
+          final result = await checker.checkSeat(
+            roomName: roomName,
+            seatNumber: seatNumber,
+          );
+          expect(result.status, SeatOccupancy.unknown, reason: roomName);
+          expect(result.roomMatch, isNull, reason: roomName);
+        }
       },
     );
 
