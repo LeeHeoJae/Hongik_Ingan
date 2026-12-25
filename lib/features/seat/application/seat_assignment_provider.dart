@@ -92,7 +92,10 @@ class SeatAssignmentNotifier extends Notifier<SeatAssignmentState> {
         _generation++;
         _lastAutoCheckAt = null;
         // Session expiry keeps the reminder; HomeController.logout cancels it.
-        if (previousId != nextId) {
+        // Loading the saved ID on startup is not a user switch.
+        final switchedUser =
+            previousId != nextId && (previousId != null || next.isLoggedIn);
+        if (switchedUser) {
           unawaited(ref.read(seatReminderSchedulerProvider).cancel());
         }
         state = const SeatAssignmentState();

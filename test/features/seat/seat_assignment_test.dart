@@ -384,6 +384,10 @@ class _FakeHomeController extends HomeController {
   void expireSession() {
     state = state.copyWith(isLoggedIn: false);
   }
+
+  void setUser(String? userId, {required bool isLoggedIn}) {
+    state = HomeState(isLoggedIn: isLoggedIn, userId: userId);
+  }
 }
 
 void main() {
@@ -774,6 +778,29 @@ void main() {
         ],
       );
     }
+
+    test('앱을 켜며 저장된 학번을 불러와도 예약한 알림은 유지한다', () async {
+      final scheduler = _FakeReminderScheduler();
+      final controller = _FakeHomeController(const HomeState());
+      final container = ProviderContainer(
+        overrides: [
+          homeControllerProvider.overrideWith(() => controller),
+          seatReminderSchedulerProvider.overrideWithValue(scheduler),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.listen(seatAssignmentProvider, (_, _) {});
+
+      controller.setUser('B123456', isLoggedIn: false);
+      await container.pump();
+      controller.setUser('B123456', isLoggedIn: true);
+      await container.pump();
+      expect(scheduler.cancelCalls, 0);
+
+      controller.setUser('C654321', isLoggedIn: true);
+      await container.pump();
+      expect(scheduler.cancelCalls, 1);
+    });
 
     testWidgets('is hidden when logged out', (tester) async {
       final deviceStore = _InMemoryDeviceStore();
