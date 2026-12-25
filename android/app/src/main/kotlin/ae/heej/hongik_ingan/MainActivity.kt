@@ -6,7 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.view.WindowManager
 import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
+import androidx.core.app.NotificationManagerCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -42,7 +42,7 @@ class MainActivity : FlutterActivity() {
                             return@setMethodCallHandler
                         }
                         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                            result.success(true)
+                            result.success(false)
                             return@setMethodCallHandler
                         }
                         pendingNotificationPermissionResult?.success(false)
@@ -84,7 +84,8 @@ class MainActivity : FlutterActivity() {
                             roomNo = roomNo,
                             assignmentKey = assignmentKey,
                         )
-                        result.success(scheduled)
+                        // 알림이 꺼져 있으면 알람이 울려도 표시되지 않는다.
+                        result.success(scheduled && hasNotificationPermission())
                     }
 
                     "cancelReminder" -> {
@@ -145,15 +146,8 @@ class MainActivity : FlutterActivity() {
         super.onPause()
     }
 
-    private fun hasNotificationPermission(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            return true
-        }
-        return ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.POST_NOTIFICATIONS,
-        ) == PackageManager.PERMISSION_GRANTED
-    }
+    private fun hasNotificationPermission(): Boolean =
+        NotificationManagerCompat.from(this).areNotificationsEnabled()
 
     private fun applyHighBrightness(enabled: Boolean) {
         highBrightness = enabled
