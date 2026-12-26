@@ -8,6 +8,9 @@ abstract final class AppMotion {
   /// Short enough for quick day/building browsing while staying readable.
   static const resizeDuration = Duration(milliseconds: 300);
 
+  /// Fast initial response with a gentle landing for direct user actions.
+  static const snappyEaseOut = Cubic(0.22, 1, 0.36, 1);
+
   static const layoutIncomingCurve = Interval(
     0.2,
     0.7,

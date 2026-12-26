@@ -39,10 +39,30 @@ var themeData = ThemeData(
     selectionColor: AppColor.hkActionBlue.withValues(alpha: 0.2),
     selectionHandleColor: AppColor.hkActionBlue,
   ),
-  tooltipTheme: const TooltipThemeData(
-    waitDuration: Duration(milliseconds: 500),
+  tooltipTheme: TooltipThemeData(
+    waitDuration: const Duration(milliseconds: 500),
     exitDuration: Duration.zero,
     preferBelow: false,
+    verticalOffset: 10,
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    textStyle: const TextStyle(
+      fontFamily: 'Pretendard',
+      fontSize: 13,
+      fontWeight: FontWeight.w500,
+      height: 1.35,
+      color: AppColor.hkWhite,
+    ),
+    decoration: BoxDecoration(
+      color: AppColor.hkStoneGray,
+      borderRadius: BorderRadius.circular(10),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x2605014A),
+          blurRadius: 12,
+          offset: Offset(0, 4),
+        ),
+      ],
+    ),
   ),
   appBarTheme: const AppBarTheme(
     backgroundColor: AppColor.hkMidnightBlue,
@@ -158,10 +178,31 @@ var darkThemeData = ThemeData(
     selectionColor: AppColor.darkAccentBlue.withValues(alpha: 0.28),
     selectionHandleColor: AppColor.darkAccentBlue,
   ),
-  tooltipTheme: const TooltipThemeData(
-    waitDuration: Duration(milliseconds: 500),
+  tooltipTheme: TooltipThemeData(
+    waitDuration: const Duration(milliseconds: 500),
     exitDuration: Duration.zero,
     preferBelow: false,
+    verticalOffset: 10,
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    textStyle: const TextStyle(
+      fontFamily: 'Pretendard',
+      fontSize: 13,
+      fontWeight: FontWeight.w500,
+      height: 1.35,
+      color: AppColor.darkTextPrimary,
+    ),
+    decoration: BoxDecoration(
+      color: AppColor.darkSurfaceRaised,
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: AppColor.darkCardOutline),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x4D000000),
+          blurRadius: 14,
+          offset: Offset(0, 4),
+        ),
+      ],
+    ),
   ),
   appBarTheme: const AppBarTheme(
     backgroundColor: AppColor.darkSurface,

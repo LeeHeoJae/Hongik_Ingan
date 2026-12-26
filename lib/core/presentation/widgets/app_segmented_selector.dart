@@ -44,7 +44,7 @@ class AppSegmentedSelector<T> extends StatelessWidget {
         duration: MediaQuery.disableAnimationsOf(context)
             ? Duration.zero
             : AppMotion.contentDuration,
-        curve: Curves.easeOutCubic,
+        curve: AppMotion.snappyEaseOut,
         builder: (context, position, child) {
           Widget label(T item, Color color, String layer) {
             final style = TextStyle(
