@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hongik_ingan/core/app_info.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_history_provider.dart';
@@ -50,6 +51,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   bool _versionDialogOpen = false;
   bool _securityCodeDialogOpen = false;
   bool _initializingSession = true;
+  bool _assetsPrecached = false;
   String? _loginError;
   HomeService _primaryService = HomeService.attendance;
   final _attendanceHold = HomeAttendancePresentationHold();
@@ -70,6 +72,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       if (!mounted) return;
       unawaited(_initializeApp());
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_assetsPrecached) return;
+    _assetsPrecached = true;
+    unawaited(
+      precacheImage(
+        const AssetImage('assets/images/icon_foreground.png'),
+        context,
+        onError: (Object _, StackTrace? _) {},
+      ),
+    );
   }
 
   Future<void> _initializeApp() async {
@@ -379,32 +395,36 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final studentCard = isStudentCardSupported && home.isLoggedIn
         ? _buildStudentCardButton(context, home.isLoading)
         : null;
-    return HomeInstallHost(
-      onShowVersionInfo: _showVersionInfo,
-      builder: (context, showAppInfo, installOverlay) => HomePageLayout(
-        presentation: presentation,
-        holdBackdrop: holdBackdrop,
-        attendanceLayoutKey: attendanceLayoutKey,
-        primaryService: _primaryService,
-        onPrimaryChanged: _onPrimaryChanged,
-        onShowAppInfo: showAppInfo,
-        studentCard: studentCard,
-        installOverlay: installOverlay,
-        detailBuilder:
-            (
-              context,
-              service,
-              isPrimary,
-              animateLayout,
-              onContentSizeChanged,
-            ) => _buildServiceDetail(
-              service,
-              isPrimary,
-              presentation,
-              animateLayout,
-              onContentSizeChanged,
-              studentCard,
-            ),
+    return Title(
+      title: '${_primaryService.title} · 홍익인간',
+      color: Theme.of(context).colorScheme.primary,
+      child: HomeInstallHost(
+        onShowVersionInfo: _showVersionInfo,
+        builder: (context, showAppInfo, installOverlay) => HomePageLayout(
+          presentation: presentation,
+          holdBackdrop: holdBackdrop,
+          attendanceLayoutKey: attendanceLayoutKey,
+          primaryService: _primaryService,
+          onPrimaryChanged: _onPrimaryChanged,
+          onShowAppInfo: showAppInfo,
+          studentCard: studentCard,
+          installOverlay: installOverlay,
+          detailBuilder:
+              (
+                context,
+                service,
+                isPrimary,
+                animateLayout,
+                onContentSizeChanged,
+              ) => _buildServiceDetail(
+                service,
+                isPrimary,
+                presentation,
+                animateLayout,
+                onContentSizeChanged,
+                studentCard,
+              ),
+        ),
       ),
     );
   }
@@ -503,13 +523,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         );
         return StudentDashboard(
           userId: userId ?? _idController.text,
-          onLogout: () {
-            _pwController.clear();
-            unawaited(ref.read(homeControllerProvider.notifier).logout());
-          },
+          onLogout: () => unawaited(_confirmLogout()),
         );
       },
     );
+  }
+
+  Future<void> _confirmLogout() async {
+    final confirmed = await showAppDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AppDialog(
+        key: const ValueKey('logout-confirmation-dialog'),
+        title: const Text('로그아웃할까요?'),
+        content: const KeepWordsText('로그아웃하면 자동 로그인과 저장된 비밀번호도 함께 해제돼요.'),
+        secondaryAction: OutlinedButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('취소'),
+        ),
+        action: FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: const Text('로그아웃'),
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    _pwController.clear();
+    unawaited(ref.read(homeControllerProvider.notifier).logout());
   }
 
   Future<LoginResult?> _login({String? securityCode}) async {

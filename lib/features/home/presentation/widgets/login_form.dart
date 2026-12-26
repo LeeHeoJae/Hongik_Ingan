@@ -163,7 +163,7 @@ class _LoginFormState extends State<LoginForm> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _submitScheduled = false;
     });
-    FocusScope.of(context).unfocus();
+    FocusManager.instance.primaryFocus?.unfocus();
     widget.onLogin();
   }
 
@@ -347,8 +347,8 @@ class _LoginFormState extends State<LoginForm> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
+                    spacing: 12,
+                    runSpacing: 8,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       _buildCheckboxTile(

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hongik_ingan/core/presentation/app_motion.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/features/home/presentation/layouts/home_service_workspace.dart';
 import 'package:hongik_ingan/features/home/presentation/widgets/home_attendance_action_layout.dart';
@@ -218,13 +219,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(HomeService.seat.title));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 80));
+      await tester.pump(AppMotion.layoutDuration * 0.2);
       expect(opacity(tester, HomeService.seat), 0);
-      await tester.pump(const Duration(milliseconds: 60));
+      await tester.pump(AppMotion.layoutDuration * 0.15);
       expect(opacity(tester, HomeService.attendance), 0);
       // Early in the card's expansion, miniature text must stay subdued.
       expect(opacity(tester, HomeService.seat), inExclusiveRange(0, 0.25));
-      await tester.pump(const Duration(milliseconds: 140));
+      await tester.pump(AppMotion.layoutDuration * 0.35);
       expect(opacity(tester, HomeService.seat), 1);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

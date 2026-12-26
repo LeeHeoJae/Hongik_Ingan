@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hongik_ingan/core/presentation/app_motion.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/features/home/presentation/layouts/home_service_workspace.dart';
 import 'package:hongik_ingan/features/home/presentation/widgets/home_attendance_density.dart';
@@ -1050,7 +1051,7 @@ void main() {
         content.value = height;
         await tester.pump();
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(AppMotion.resizeDuration ~/ 2);
         expect(rect('home-service-seat').height, isNot(closeTo(height, 1)));
         for (var frame = 0; frame < 20; frame++) {
           expect(
@@ -1430,7 +1431,7 @@ void main() {
               .ignoring,
           isTrue,
         );
-        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(AppMotion.layoutDuration * 0.25);
         expect(
           opacity(tester, HomeService.attendance, 'detail'),
           inExclusiveRange(0, 1),

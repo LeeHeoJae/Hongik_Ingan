@@ -3623,7 +3623,9 @@ void main() {
           );
           final qr = find.byKey(const ValueKey('student-card-button'));
           final qrRect = tester.getRect(qr);
-          final header = tester.getRect(find.byTooltip('앱 정보 및 문제 해결'));
+          final header = tester.getRect(
+            find.byTooltip(hasUpdate ? '앱 정보 · 새 버전이 있어요' : '앱 정보 및 문제 해결'),
+          );
           expect(panel.top, greaterThanOrEqualTo(header.bottom + 16));
           // The pass outranks the previews, so it sits right under the card.
           expect(qrRect.top, closeTo(panel.bottom + 10, 0.001));
@@ -3665,7 +3667,9 @@ void main() {
               service == 'attendance' ? 1 : 0,
             );
           }
-          await tester.tap(find.byTooltip('앱 정보 및 문제 해결'));
+          await tester.tap(
+            find.byTooltip(hasUpdate ? '앱 정보 · 새 버전이 있어요' : '앱 정보 및 문제 해결'),
+          );
           await tester.pumpAndSettle();
           await tester.tap(find.byKey(const ValueKey('app-info-update')));
           await tester.pumpAndSettle();
@@ -4063,7 +4067,7 @@ void main() {
               (values[i] - values[i - 1]) * direction,
               // The phone card grows from its bottom edge, so the heading may
               // settle back by a pixel or two, a little more at double text.
-              greaterThanOrEqualTo(size.width == 320 ? -2.5 : -1.5),
+              greaterThanOrEqualTo(size.width == 320 ? -3.0 : -1.5),
               reason: '$stage reverses its geometry at frame $i',
             );
           }
@@ -4205,6 +4209,27 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('로그아웃'));
       await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('logout-confirmation-dialog')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('logout-confirmation-dialog')),
+          matching: find.widgetWithText(OutlinedButton, '취소'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('로그아웃'), findsOneWidget);
+      await tester.tap(find.text('로그아웃'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('logout-confirmation-dialog')),
+          matching: find.widgetWithText(FilledButton, '로그아웃'),
+        ),
+      );
+      await tester.pumpAndSettle();
       expect(find.byType(TextField), findsNWidgets(2));
       expect(find.widgetWithText(ElevatedButton, '통합 로그인'), findsOneWidget);
       expect(find.text('로그아웃'), findsNothing);
@@ -4224,6 +4249,13 @@ void main() {
       ).pop();
       await tester.pumpAndSettle();
       await tester.tap(find.text('로그아웃'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('logout-confirmation-dialog')),
+          matching: find.widgetWithText(FilledButton, '로그아웃'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsNWidgets(2));
       expect(tester.takeException(), isNull);

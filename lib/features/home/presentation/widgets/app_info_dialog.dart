@@ -9,6 +9,7 @@ class AppInfoDialog extends StatelessWidget {
   const AppInfoDialog({
     super.key,
     required this.version,
+    this.buildNumber = '',
     required this.onOpenSource,
     this.themeMode,
     this.onThemeModeChanged,
@@ -22,6 +23,7 @@ class AppInfoDialog extends StatelessWidget {
   });
 
   final String version;
+  final String buildNumber;
   final VoidCallback onOpenSource;
   final ThemeMode? themeMode;
   final ValueChanged<ThemeMode>? onThemeModeChanged;
@@ -61,7 +63,10 @@ class AppInfoDialog extends StatelessWidget {
           if (version.isNotEmpty) ...[
             const SizedBox(height: 2),
             Text(
-              'v$version',
+              switch (buildNumber.trim()) {
+                '' => 'v$version',
+                final build => 'v$version ($build)',
+              },
               style: theme.textTheme.bodySmall?.copyWith(
                 color: palette.textSecondary,
               ),

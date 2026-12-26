@@ -102,6 +102,7 @@ class _SecurityCodeDialogState extends ConsumerState<SecurityCodeDialog> {
         content: SizedBox(
           width: 360,
           child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             child: AutofillGroup(
               onDisposeAction: AutofillContextAction.cancel,
               child: CodeEntryField(

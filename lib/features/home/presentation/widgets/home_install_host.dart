@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart';
+import 'package:hongik_ingan/core/app_config.dart';
 import 'package:hongik_ingan/core/app_info.dart';
 import 'package:hongik_ingan/core/logging/logger.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_animated_switcher.dart';
@@ -14,7 +15,9 @@ import 'package:hongik_ingan/features/app_install/domain/app_install_state.dart'
 import 'package:hongik_ingan/features/app_install/presentation/app_install_copy.dart';
 import 'package:hongik_ingan/features/app_install/presentation/app_install_prompt.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/update/domain/release_changelog.dart';
 import 'package:hongik_ingan/features/update/domain/update_check_result.dart';
+import 'package:hongik_ingan/features/update/presentation/whats_new_dialog.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'app_info_dialog.dart';
@@ -51,11 +54,38 @@ class _HomeInstallHostState extends ConsumerState<HomeInstallHost> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      unawaited(_checkWhatsNew());
       _installPromptDelayTimer = Timer(const Duration(milliseconds: 1200), () {
         if (!mounted) return;
         setState(() => _installPromptDelayElapsed = true);
       });
     });
+  }
+
+  Future<void> _checkWhatsNew() async {
+    late final ReleaseChangelogEntry? entry;
+    try {
+      if (AppInfo.initialization != null) await AppInfo.initialization;
+      final currentVersion = AppInfo.version.trim();
+      if (currentVersion.isEmpty || !mounted) return;
+      await AppConfig().init();
+      if (!mounted) return;
+      final lastSeen = AppConfig().lastSeenVersion;
+      if (lastSeen == currentVersion) return;
+      entry = changelogForUpdate(
+        currentVersion: currentVersion,
+        lastSeenVersion: lastSeen,
+      );
+      await AppConfig().setLastSeenVersion(currentVersion);
+    } catch (_) {
+      return;
+    }
+    final changelog = entry;
+    if (changelog == null || !mounted) return;
+    await showAppDialog<void>(
+      context: context,
+      builder: (_) => WhatsNewDialog(entry: changelog),
+    );
   }
 
   @override
@@ -96,6 +126,7 @@ class _HomeInstallHostState extends ConsumerState<HomeInstallHost> {
               );
               return AppInfoDialog(
                 version: AppInfo.version,
+                buildNumber: AppInfo.buildNumber,
                 themeMode: themeMode,
                 onThemeModeChanged: (mode) {
                   unawaited(

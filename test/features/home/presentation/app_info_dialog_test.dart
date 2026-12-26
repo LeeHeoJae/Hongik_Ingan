@@ -159,6 +159,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AppInfoDialog), findsNothing);
   });
+
+  testWidgets('shows build number next to version when available', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _subject(
+        dialog: AppInfoDialog(
+          version: '1.7.0',
+          buildNumber: '5001',
+          onOpenSource: () {},
+        ),
+      ),
+    );
+    await tester.tap(find.text('열기'));
+    await tester.pumpAndSettle();
+    expect(find.text('v1.7.0 (5001)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 Widget _subject({

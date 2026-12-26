@@ -3,7 +3,6 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:hongik_ingan/core/logging/logger.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
 import 'package:hongik_ingan/features/update/domain/update_check_result.dart';
@@ -181,7 +180,7 @@ class _HomeHeaderState extends ConsumerState<HomeHeader> {
     return HomeSplashObstacle(
       child: Semantics(
         label: '홍익인간 앱 로고',
-        hint: '누르면 스플래시 문구를 바꾸고, 길게 누르면 진단 로그를 공유해요',
+        hint: '누르면 스플래시 문구를 바꿔요',
         image: true,
         button: true,
         child: Material(
@@ -189,7 +188,6 @@ class _HomeHeaderState extends ConsumerState<HomeHeader> {
           borderRadius: radius,
           child: InkWell(
             onTap: () => setState(() => _messageRevision++),
-            onLongPress: shareLogFile,
             borderRadius: radius,
             child: SizedBox.square(
               dimension: size,
@@ -225,42 +223,43 @@ class _InfoButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: palette.cardOutline),
         ),
-        child: IconButton(
-          tooltip: '앱 정보 및 문제 해결',
-          onPressed: onPressed,
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          padding: EdgeInsets.zero,
-          style: ButtonStyle(
-            shape: WidgetStatePropertyAll(
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            ),
-          ),
-          // 새 버전이 있으면 앱 정보에서 확인하도록 점을 붙인다.
-          icon: Consumer(
-            builder: (context, ref, child) {
-              final hasUpdate =
-                  !kIsWeb &&
-                  ref.watch(
-                    homeControllerProvider.select(
-                      (state) =>
-                          state.updateCheck.status ==
-                          UpdateCheckStatus.available,
-                    ),
-                  );
-              return Badge(
+        child: Consumer(
+          builder: (context, ref, child) {
+            final hasUpdate =
+                !kIsWeb &&
+                ref.watch(
+                  homeControllerProvider.select(
+                    (state) =>
+                        state.updateCheck.status == UpdateCheckStatus.available,
+                  ),
+                );
+            return IconButton(
+              tooltip: hasUpdate ? '앱 정보 · 새 버전이 있어요' : '앱 정보 및 문제 해결',
+              onPressed: onPressed,
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              padding: EdgeInsets.zero,
+              style: ButtonStyle(
+                shape: WidgetStatePropertyAll(
+                  RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+              // 새 버전이 있으면 앱 정보에서 확인하도록 점을 붙인다.
+              icon: Badge(
                 key: const ValueKey('app-info-update-badge'),
                 isLabelVisible: hasUpdate,
                 smallSize: 8,
-                backgroundColor: palette.success,
+                backgroundColor: theme.colorScheme.primary,
                 child: Icon(
                   Icons.info_outline_rounded,
                   size: 26,
                   color: theme.colorScheme.onSurface,
                   semanticLabel: hasUpdate ? '업데이트 가능' : null,
                 ),
-              );
-            },
-          ),
+              ),
+            );
+          },
         ),
       ),
     );

@@ -221,7 +221,10 @@ class _SummaryContent extends StatelessWidget {
                   const TextSpan(text: 'T동 노트북 '),
                 TextSpan(
                   text: '$seats',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
                 ),
                 const TextSpan(text: '석 남음'),
               ],
@@ -579,7 +582,11 @@ class _SummaryContent extends StatelessWidget {
         children: [
           TextSpan(
             text: '${data.availableSeats}',
-            style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w700),
+            style: TextStyle(
+              fontSize: fontSize,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
           const TextSpan(text: '석 남음'),
         ],
@@ -608,7 +615,13 @@ class _SummaryContent extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 4),
-        Text(fact.value, style: style?.copyWith(fontWeight: FontWeight.w700)),
+        Text(
+          fact.value,
+          style: style?.copyWith(
+            fontWeight: FontWeight.w700,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
       ],
     );
   }
