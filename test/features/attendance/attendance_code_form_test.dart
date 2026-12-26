@@ -338,7 +338,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 96));
     expect(tester.getRect(find.byType(Dialog)), before);
     expect(
-      find.widgetWithIcon(IconButton, Icons.close).hitTestable(),
+      find.widgetWithIcon(IconButton, Icons.close_rounded).hitTestable(),
       findsNothing,
     );
     expect(

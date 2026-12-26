@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:hongik_ingan/core/presentation/app_motion.dart';
 import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
@@ -31,11 +32,13 @@ class AppInstallPrompt extends StatelessWidget {
 
     return Semantics(
       container: true,
-      label: '홍익인간 앱 설치 안내. $description',
+      label: showGuide
+          ? '앱 설치 안내. ${target.installGuide.subtitle}'
+          : '홍익인간 앱 설치 안내. $description',
       child: Material(
         color: palette.cardSurface,
         elevation: 4,
-        shadowColor: Colors.black.withValues(alpha: 0.24),
+        shadowColor: palette.cardShadow,
         borderRadius: BorderRadius.circular(20),
         clipBehavior: Clip.antiAlias,
         child: DecoratedBox(
@@ -50,7 +53,7 @@ class AppInstallPrompt extends StatelessWidget {
             child: AnimatedSize(
               duration: MediaQuery.disableAnimationsOf(context)
                   ? Duration.zero
-                  : const Duration(milliseconds: 180),
+                  : AppMotion.contentDuration,
               curve: Curves.easeOutCubic,
               alignment: Alignment.bottomCenter,
               child: showGuide
@@ -67,7 +70,11 @@ class AppInstallPrompt extends StatelessWidget {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const AppDialogIcon(Icons.install_mobile_rounded),
+                            const ExcludeSemantics(
+                              child: AppDialogIcon(
+                                Icons.install_mobile_rounded,
+                              ),
+                            ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(

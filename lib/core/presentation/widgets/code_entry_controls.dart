@@ -39,6 +39,7 @@ class CodeEntryField extends StatelessWidget {
       height: 1.2,
       letterSpacing: 8,
       fontWeight: FontWeight.w700,
+      fontFeatures: const [FontFeature.tabularFigures()],
     );
   }
 
@@ -103,10 +104,9 @@ class CodeEntryHeading extends StatelessWidget {
         ),
       ),
       IconButton(
-        tooltip: '닫기',
         onPressed: onClose,
         constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-        icon: const Icon(Icons.close, semanticLabel: '닫기'),
+        icon: const Icon(Icons.close_rounded, semanticLabel: '닫기'),
       ),
     ],
   );

@@ -31,7 +31,7 @@ class ContentStateMessage extends StatelessWidget {
         Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
     final accentColor = switch (tone) {
       ContentStateTone.neutral => palette.brandBlue,
-      ContentStateTone.error => palette.brandRed,
+      ContentStateTone.error => Theme.of(context).colorScheme.error,
     };
 
     return Center(
@@ -132,12 +132,14 @@ class CompactContentStateMessage extends StatelessWidget {
     final content = Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Icon(
-          icon,
-          size: 22,
-          color: tone == ContentStateTone.error
-              ? palette.brandRed
-              : palette.brandBlue,
+        ExcludeSemantics(
+          child: Icon(
+            icon,
+            size: 22,
+            color: tone == ContentStateTone.error
+                ? Theme.of(context).colorScheme.error
+                : palette.brandBlue,
+          ),
         ),
         const SizedBox(width: 12),
         Expanded(

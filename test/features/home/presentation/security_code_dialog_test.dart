@@ -75,7 +75,9 @@ void main() {
     expect(tester.widget<TextField>(code).readOnly, isTrue);
     expect(
       tester
-          .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.close))
+          .widget<IconButton>(
+            find.widgetWithIcon(IconButton, Icons.close_rounded),
+          )
           .onPressed,
       isNull,
     );

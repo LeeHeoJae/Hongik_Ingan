@@ -31,7 +31,7 @@ class AppInstallGuideContent extends StatelessWidget {
       children: [
         Row(
           children: [
-            AppDialogIcon(guide.icon),
+            ExcludeSemantics(child: AppDialogIcon(guide.icon)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -67,15 +67,17 @@ class AppInstallGuideContent extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (guide.introduction case final introduction?)
+                  if (guide.introduction case final introduction?) ...[
                     KeepWordsText(
                       introduction,
                       boldNames: guide.menuNames,
                       style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        color: palette.textSecondary,
                         height: 1.5,
                       ),
                     ),
+                    if (guide.steps.isNotEmpty) const SizedBox(height: 10),
+                  ],
                   for (var index = 0; index < guide.steps.length; index++) ...[
                     _InstallStep(
                       number: index + 1,
@@ -130,6 +132,7 @@ class _InstallStep extends StatelessWidget {
             style: TextStyle(
               color: colorScheme.primary,
               fontWeight: FontWeight.w800,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ),
@@ -157,31 +160,31 @@ class _InstallNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette =
+        Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
 
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest,
+        color: palette.cardSurfaceMuted,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.info_outline_rounded,
-            size: 20,
-            color: colorScheme.onSurfaceVariant,
+          ExcludeSemantics(
+            child: Icon(
+              Icons.info_outline_rounded,
+              size: 20,
+              color: palette.textSecondary,
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: KeepWordsText(
               text,
               boldNames: menuNames,
-              style: TextStyle(
-                color: colorScheme.onSurfaceVariant,
-                height: 1.45,
-              ),
+              style: TextStyle(color: palette.textSecondary, height: 1.45),
             ),
           ),
         ],
