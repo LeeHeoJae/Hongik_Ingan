@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/presentation/app_motion.dart';
+import 'package:hongik_ingan/core/presentation/widgets/jump_ripple_attention.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 
 import '../widgets/home_attendance_action_layout.dart';
@@ -160,7 +161,7 @@ class HomeServiceContentLayerState extends State<HomeServiceContentLayer>
   );
 }
 
-class HomeServiceAttentionSurface extends StatefulWidget {
+class HomeServiceAttentionSurface extends StatelessWidget {
   const HomeServiceAttentionSurface({
     super.key,
     required this.serviceName,
@@ -176,104 +177,30 @@ class HomeServiceAttentionSurface extends StatefulWidget {
   final bool isPrimary;
   final Widget child;
 
-  @override
-  State<HomeServiceAttentionSurface> createState() =>
-      HomeServiceAttentionSurfaceState();
-}
-
-class HomeServiceAttentionSurfaceState
-    extends State<HomeServiceAttentionSurface>
-    with SingleTickerProviderStateMixin {
-  final Set<String> _seen = {};
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 1),
-  );
-  late final Animation<double> _pulse = TweenSequence<double>([
-    TweenSequenceItem(
-      tween: Tween(
-        begin: 0.0,
-        end: 1.0,
-      ).chain(CurveTween(curve: Curves.easeOutCubic)),
-      weight: 20,
-    ),
-    TweenSequenceItem(
-      tween: Tween(
-        begin: 1.0,
-        end: 0.0,
-      ).chain(CurveTween(curve: Curves.easeOutCubic)),
-      weight: 80,
-    ),
-  ]).animate(_controller);
-
-  bool get _emphasized => widget.attentionKey != null;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.attentionKey case final key?) _seen.add(key);
-  }
-
-  @override
-  void didUpdateWidget(covariant HomeServiceAttentionSurface oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.attentionScope != widget.attentionScope) _seen.clear();
-    final key = widget.attentionKey;
-    final discovered = key != null && _seen.add(key);
-    final lifecycle = WidgetsBinding.instance.lifecycleState;
-    if (_emphasized &&
-        !widget.isPrimary &&
-        discovered &&
-        !_controller.isAnimating &&
-        !MediaQuery.disableAnimationsOf(context) &&
-        (lifecycle == null || lifecycle == AppLifecycleState.resumed)) {
-      _controller.forward(from: 0);
-    } else if (!_emphasized || widget.isPrimary) {
-      _controller.reset();
-    }
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) _controller.reset();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  bool get _emphasized => attentionKey != null;
 
   @override
   Widget build(BuildContext context) {
     final palette =
         Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
-    final theme = Theme.of(context);
-    final surface = palette.cardSurface;
-    return AnimatedBuilder(
-      animation: _pulse,
-      child: widget.child,
-      builder: (context, child) => Material(
-        key: ValueKey('home-service-${widget.serviceName}'),
+    return JumpRippleAttention(
+      active: _emphasized && !isPrimary,
+      borderRadius: 20,
+      peakScale: 1.022,
+      ringOutset: 12,
+      child: Material(
+        key: ValueKey('home-service-$serviceName'),
         // AnimatedTheme already interpolates surface, outline, and shadow;
         // Material's own tween would restart each frame and make outlines lag.
         animationDuration: Duration.zero,
-        color: _emphasized && !widget.isPrimary
-            ? Color.alphaBlend(
-                theme.colorScheme.primary.withValues(
-                  alpha: 0.04 + _pulse.value * 0.26,
-                ),
-                surface,
-              )
-            : surface,
+        color: palette.cardSurface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
           side: BorderSide(color: palette.cardOutline),
         ),
         clipBehavior: Clip.antiAlias,
         shadowColor: palette.cardShadow,
-        elevation: widget.isPrimary ? 1 : 0,
+        elevation: isPrimary ? 1 : 0,
         child: child,
       ),
     );

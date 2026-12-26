@@ -68,6 +68,9 @@ class AttendanceHistorySummary extends ConsumerWidget {
             loading: () => Text('요청 기록 확인 중', style: secondary),
             error: (_, _) => Text('요청 기록을 불러오지 못했어요.', style: secondary),
             data: (records) {
+              if (records.isEmpty) {
+                return Text('아직 보낸 출결 요청이 없어요.', style: secondary);
+              }
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,

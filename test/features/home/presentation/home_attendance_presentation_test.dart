@@ -34,23 +34,22 @@ void main() {
     history: AsyncData(history),
   );
 
-  test(
-    'new request records do not change the current lecture space budget',
-    () {
-      final attendance = AttendanceState(currentLecture: lecture);
-      final before = presentation(attendance: attendance);
-      final after = presentation(attendance: attendance, history: records);
-      expect(after.showHistory, isFalse);
-      for (final density in HomeAttendanceDensity.values) {
-        expect(after.heightReduction(density), before.heightReduction(density));
-      }
-    },
-  );
+  test('recent request summary stays visible for a current lecture and adds a gap when multiple records exist', () {
+    final attendance = AttendanceState(currentLecture: lecture);
+    final before = presentation(attendance: attendance);
+    final after = presentation(attendance: attendance, history: records);
+    expect(before.showHistory, isTrue);
+    expect(after.showHistory, isTrue);
+    expect(
+      after.heightReduction(HomeAttendanceDensity.tight),
+      greaterThan(before.heightReduction(HomeAttendanceDensity.tight)),
+    );
+  });
 
   test('a populated history summary has more gaps to give up', () {
     final empty = presentation();
     final populated = presentation(history: records);
-    expect(empty.showHistory, isFalse);
+    expect(empty.showHistory, isTrue);
     expect(populated.showHistory, isTrue);
     expect(
       populated.heightReduction(HomeAttendanceDensity.tight),

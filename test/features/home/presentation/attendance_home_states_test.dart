@@ -526,7 +526,7 @@ void main() {
           error: '서버 연결을 확인해 주세요.',
         ),
       );
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.text('서버 연결을 확인해 주세요.'), findsOneWidget);
       expect(find.text('번호 입력 가능'), findsNothing);
       expect(tester.takeException(), isNull);

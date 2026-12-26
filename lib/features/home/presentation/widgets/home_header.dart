@@ -86,11 +86,13 @@ class HomeAnimatedHeader extends StatelessWidget {
     super.key,
     required this.metrics,
     required this.duration,
+    this.curve = Curves.easeInOutCubic,
     required this.builder,
   });
 
   final HomeHeaderMetrics metrics;
   final Duration duration;
+  final Curve curve;
   final HomeHeaderBuilder builder;
 
   @override
@@ -98,7 +100,7 @@ class HomeAnimatedHeader extends StatelessWidget {
       TweenAnimationBuilder<HomeHeaderMetrics>(
         tween: _HeaderMetricsTween(end: metrics),
         duration: duration,
-        curve: Curves.easeInOutCubic,
+        curve: curve,
         builder: (context, metrics, _) => builder(metrics),
       );
 }

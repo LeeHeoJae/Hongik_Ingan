@@ -40,6 +40,7 @@ void main() {
         'app_install_promo_dismissed_until': DateTime.now()
             .add(const Duration(days: 1))
             .millisecondsSinceEpoch,
+        'seen_feature_hints': ['my_seat_intro'],
       });
 
       final container = ProviderContainer(
@@ -96,6 +97,7 @@ void main() {
         'debug-reset-timetable-cache',
         'debug-reset-seat-dismissed',
         'debug-reset-install-promo',
+        'debug-reset-feature-hints',
       ]) {
         final target = find.byKey(ValueKey(key));
         await tester.ensureVisible(target);
@@ -110,6 +112,12 @@ void main() {
       expect(prefs.getBool('student_card_notice_accepted:C211136'), isNull);
       expect(prefs.getString('timetable_v1.C211136'), isNull);
       expect(prefs.getInt('app_install_promo_dismissed_until'), isNull);
+      expect(prefs.getStringList('seen_feature_hints'), isNull);
+
+      expect(
+        find.byKey(const ValueKey('debug-preview-feature-hints')),
+        findsOneWidget,
+      );
 
       final preview = find.byKey(const ValueKey('debug-preview-update-dialog'));
       await tester.ensureVisible(preview);

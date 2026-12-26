@@ -22,6 +22,7 @@ import 'package:hongik_ingan/core/network/school_request_options.dart';
 import 'package:hongik_ingan/core/network/school_transport.dart';
 import 'package:hongik_ingan/core/network/school_transport_provider.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_segmented_selector.dart';
+import 'package:hongik_ingan/core/presentation/widgets/jump_ripple_attention.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
@@ -503,7 +504,13 @@ void main() {
               find.byKey(const ValueKey('home-page-header')),
               find.byKey(const ValueKey('home-attendance-body')),
               if (loggedIn) find.text('Resize lecture'),
-              if (loggedIn) find.text('출결 번호 입력'),
+              if (loggedIn)
+                find
+                    .ancestor(
+                      of: find.text('출결 번호 입력'),
+                      matching: find.byType(JumpRippleAttention),
+                    )
+                    .first,
             ];
             final positions = probes.map(tester.getRect).toList();
             for (final elapsed in [16, 80, 400, 400]) {
@@ -2178,7 +2185,7 @@ void main() {
             expect(tester.element(slot), same(originalElement));
             final title = find.text('수업을 불러오지 못했어요');
             double titleTop() =>
-                tester.getTopLeft(title).dy - tester.getTopLeft(slot).dy;
+                tester.getTopLeft(title.last).dy - tester.getTopLeft(slot).dy;
 
             // The title keeps its place while the description opens below it.
             await tester.pump(const Duration(milliseconds: 110));
@@ -3092,7 +3099,7 @@ void main() {
       expect(find.text('10월 6일 10:02'), findsOneWidget);
       expect(find.text('결과 미확인'), findsOneWidget);
       final summary = find.byKey(const ValueKey('attendance-history-summary'));
-      final dashboard = find.text('student');
+      final dashboard = find.text('STUDENT');
       final status = find.byKey(const ValueKey('attendance-status-message'));
       expect(
         tester.getRect(summary).top,
@@ -3458,9 +3465,14 @@ void main() {
       find.bySemanticsLabel('전자출결, 출결 가능, Course, 10:00, 주 영역으로 이동'),
     );
     expect(label.getSemanticsData().flagsCollection.isLiveRegion, isTrue);
+    final attentionFinder = find.ancestor(
+      of: panel,
+      matching: find.byType(JumpRippleAttention),
+    );
     final baseColor = tester.widget<Material>(panel).color;
+    expect(tester.widget<JumpRippleAttention>(attentionFinder).active, isTrue);
     await tester.pump(const Duration(milliseconds: 200));
-    expect(tester.widget<Material>(panel).color, isNot(baseColor));
+    expect(tester.widget<Material>(panel).color, baseColor);
     await tester.pumpAndSettle();
     expect(tester.widget<Material>(panel).color, baseColor);
     expect(tester.getRect(panel), originalRect);
@@ -3469,6 +3481,7 @@ void main() {
     await tester.tap(find.text('전자출결'));
     await tester.pumpAndSettle();
     expect(find.text('출결 번호 입력'), findsOneWidget);
+    expect(tester.widget<JumpRippleAttention>(attentionFinder).active, isFalse);
     // The primary card relies on its status text and button instead.
     expect(
       (tester.widget<Material>(panel).shape as RoundedRectangleBorder)

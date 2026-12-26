@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/presentation/app_motion.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_animated_switcher.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
+import 'package:hongik_ingan/core/presentation/widgets/feature_hint_tooltip.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
@@ -32,8 +33,12 @@ class MySeatAssignmentCard extends ConsumerStatefulWidget {
 
 class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
     with WidgetsBindingObserver {
+  static const _hintId = 'my_seat_intro';
+
   int _lastHandledOpenRequest = 0;
   bool _isOpen = false;
+  bool _needsIntroHint = false;
+  String? _hintCheckedUserId;
 
   @override
   void initState() {
@@ -42,6 +47,7 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
     if (widget.autoCheckEnabled) {
       _scheduleAutoCheck();
       _maybeOpenFromNotification();
+      _checkIntroHintEligibility();
     }
   }
 
@@ -51,7 +57,33 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
     if (!oldWidget.autoCheckEnabled && widget.autoCheckEnabled) {
       _scheduleAutoCheck();
       _maybeOpenFromNotification();
+      _checkIntroHintEligibility();
     }
+  }
+
+  void _checkIntroHintEligibility() {
+    final auth = ref.read(homeControllerProvider);
+    final userId = auth.userId;
+    if (!auth.isLoggedIn || userId == null || userId.isEmpty) return;
+    final normalized = userId.toUpperCase();
+    if (_hintCheckedUserId == normalized) return;
+    _hintCheckedUserId = normalized;
+    unawaited(_loadIntroHintEligibility(userId));
+  }
+
+  Future<void> _loadIntroHintEligibility(String userId) async {
+    final store = ref.read(seatAssignmentStoreProvider);
+    final heyoungStore = ref.read(studentCardDeviceStoreProvider);
+    final accepted =
+        await store.hasAcceptedNotice(userId) &&
+        await heyoungStore.hasAcceptedNotice(userId);
+    if (!mounted) return;
+    if (accepted) {
+      unawaited(FeatureHintTooltip.markSeen(_hintId));
+      if (_needsIntroHint) setState(() => _needsIntroHint = false);
+      return;
+    }
+    if (!_needsIntroHint) setState(() => _needsIntroHint = true);
   }
 
   void _maybeOpenFromNotification() {
@@ -145,6 +177,10 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
     WidgetRef ref,
     String userId,
   ) async {
+    unawaited(FeatureHintTooltip.markSeen(_hintId));
+    if (_needsIntroHint && mounted) {
+      setState(() => _needsIntroHint = false);
+    }
     final store = ref.read(seatAssignmentStoreProvider);
     final heyoungStore = ref.read(studentCardDeviceStoreProvider);
     final alreadyAccepted =
@@ -359,7 +395,10 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
       final becameSignedIn = previous?.isLoggedIn != true && next.isLoggedIn;
       final switchedUser = next.isLoggedIn && previousId != nextId;
       if (becameSignedIn || switchedUser) {
+        _hintCheckedUserId = null;
+        _needsIntroHint = false;
         _scheduleAutoCheck();
+        _checkIntroHintEligibility();
       }
     });
 
@@ -384,40 +423,58 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
     final label = assignedRecord != null
         ? '내 좌석 · ${assignedRecord.seatNumber}번'
         : '내 좌석';
+    final now = ref.read(campusClockProvider)();
+    final passiveTooltip = auth.isBusy
+        ? '로그인 확인이 끝나면 확인할 수 있어요'
+        : assignedRecord != null
+        ? '${assignedRecord.roomName} · '
+              '${formatSeatRecordTime(assignedRecord.checkOutAt, reference: now)}까지 '
+              '(${formatSeatRemaining(assignedRecord.checkOutAt, now: now)})'
+        : null;
 
-    return AnimatedSize(
-      duration: reduceMotion ? Duration.zero : AppMotion.contentDuration,
-      curve: Curves.easeOutCubic,
-      alignment: Alignment.centerRight,
-      child: FilledButton.icon(
-        key: const ValueKey('my-seat-assignment-card'),
-        onPressed: auth.isBusy
-            ? null
-            : () => unawaited(_handleOpen(context, ref, userId)),
-        style: tonalButtonStyle(context).copyWith(
-          minimumSize: const WidgetStatePropertyAll(Size(0, 44)),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: 14),
-          ),
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-          textStyle: WidgetStatePropertyAll(
-            theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              fontFeatures: const [FontFeature.tabularFigures()],
+    return FeatureHintTooltip(
+      hintId: _hintId,
+      message: '좌석 만료 30분 전 알림을 받을 수 있어요',
+      enabled:
+          widget.autoCheckEnabled &&
+          _needsIntroHint &&
+          !auth.isBusy &&
+          assignedRecord == null,
+      passiveMessage: passiveTooltip,
+      child: AnimatedSize(
+        duration: reduceMotion ? Duration.zero : AppMotion.contentDuration,
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.centerRight,
+        child: FilledButton.icon(
+          key: const ValueKey('my-seat-assignment-card'),
+          onPressed: auth.isBusy
+              ? null
+              : () => unawaited(_handleOpen(context, ref, userId)),
+          style: tonalButtonStyle(context).copyWith(
+            minimumSize: const WidgetStatePropertyAll(Size(0, 44)),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            padding: const WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: 14),
+            ),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            textStyle: WidgetStatePropertyAll(
+              theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
+          icon: state.isLoading && assignedRecord == null
+              ? const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : null,
+          label: AppAnimatedSwitcher(child: Text(label, key: ValueKey(label))),
         ),
-        icon: state.isLoading && assignedRecord == null
-            ? const SizedBox(
-                width: 14,
-                height: 14,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : null,
-        label: AppAnimatedSwitcher(child: Text(label, key: ValueKey(label))),
       ),
     );
   }

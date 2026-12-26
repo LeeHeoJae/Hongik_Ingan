@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/presentation/widgets/debug_build_badge.dart';
+import 'package:hongik_ingan/core/presentation/widgets/feature_hint_tooltip.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
 import 'package:hongik_ingan/features/app_install/application/app_install_controller.dart';
@@ -60,6 +61,15 @@ Future<void> _showDebugToolsSheet(BuildContext hostContext) {
           ),
         );
       },
+      onPreviewFeatureHints: () {
+        Navigator.of(sheetContext).pop();
+        // 바텀시트 닫힘 전환이 끝난 뒤 현재 화면의 힌트 툴팁을 띄운다.
+        Timer(const Duration(milliseconds: 250), () {
+          if (hostContext.mounted) {
+            FeatureHintTooltip.replayVisible();
+          }
+        });
+      },
     ),
   );
 }
@@ -101,9 +111,13 @@ enum _DebugClockPreset {
 }
 
 class _DebugToolsSheet extends ConsumerStatefulWidget {
-  const _DebugToolsSheet({required this.onPreviewUpdateDialog});
+  const _DebugToolsSheet({
+    required this.onPreviewUpdateDialog,
+    required this.onPreviewFeatureHints,
+  });
 
   final VoidCallback onPreviewUpdateDialog;
+  final VoidCallback onPreviewFeatureHints;
 
   @override
   ConsumerState<_DebugToolsSheet> createState() => _DebugToolsSheetState();
@@ -342,19 +356,39 @@ class _DebugToolsSheetState extends ConsumerState<_DebugToolsSheet> {
                   },
                   child: const Text('설치 제안 숨김'),
                 ),
+                OutlinedButton(
+                  key: const ValueKey('debug-reset-feature-hints'),
+                  onPressed: () {
+                    unawaited(
+                      FeatureHintTooltip.clearSeen().then(
+                        (_) => _setNotice('힌트 툴팁 기록을 초기화했어요.'),
+                      ),
+                    );
+                  },
+                  child: const Text('힌트 툴팁'),
+                ),
               ],
             ),
             const SizedBox(height: 20),
             _SectionTitle('미리보기', palette: palette),
             const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                key: const ValueKey('debug-preview-update-dialog'),
-                onPressed: widget.onPreviewUpdateDialog,
-                icon: const Icon(Icons.system_update_rounded, size: 18),
-                label: const Text('업데이트 다이얼로그'),
-              ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  key: const ValueKey('debug-preview-update-dialog'),
+                  onPressed: widget.onPreviewUpdateDialog,
+                  icon: const Icon(Icons.system_update_rounded, size: 18),
+                  label: const Text('업데이트 다이얼로그'),
+                ),
+                OutlinedButton.icon(
+                  key: const ValueKey('debug-preview-feature-hints'),
+                  onPressed: widget.onPreviewFeatureHints,
+                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                  label: const Text('힌트 툴팁 보기'),
+                ),
+              ],
             ),
           ],
         ),

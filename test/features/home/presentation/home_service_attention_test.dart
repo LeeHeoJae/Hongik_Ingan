@@ -2,144 +2,80 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hongik_ingan/core/theme/color.dart';
+import 'package:hongik_ingan/core/presentation/widgets/jump_ripple_attention.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/features/home/presentation/layouts/home_service_workspace.dart';
 
 void main() {
   final panel = find.byKey(const ValueKey('home-service-attendance'));
   Color color(WidgetTester tester) => tester.widget<Material>(panel).color!;
+  JumpRippleAttention attention(WidgetTester tester) =>
+      tester.widget<JumpRippleAttention>(
+        find.ancestor(of: panel, matching: find.byType(JumpRippleAttention)),
+      );
 
   for (final dark in [false, true]) {
-    testWidgets('ready tint marks only the secondary card and clears: $dark', (
-      tester,
-    ) async {
-      final h = _Harness();
-      await h.mount(tester, dark: dark);
-      BorderSide outline() =>
-          (tester.widget<Material>(panel).shape as RoundedRectangleBorder).side;
-      final normalOutline = outline();
-      final normalColor = color(tester);
-      h.show('course-1');
-      await tester.pumpAndSettle();
-      expect(outline(), normalOutline);
-      expect(color(tester), normalColor);
-      await tester.tap(find.text('열람실'));
-      await tester.pumpAndSettle();
-      expect(outline(), normalOutline);
-      expect(color(tester), isNot(normalColor));
-      await tester.tap(find.text('전자출결'));
-      await tester.pumpAndSettle();
-      expect(outline(), normalOutline);
-      expect(color(tester), normalColor);
-      h.show(null);
-      await tester.pumpAndSettle();
-      expect(outline(), normalOutline);
-      expect(tester.takeException(), isNull);
-    });
+    testWidgets(
+      'secondary attendance card keeps card surface and activates jump ripple: $dark',
+      (tester) async {
+        final h = _Harness();
+        await h.mount(tester, dark: dark);
+        BorderSide outline() =>
+            (tester.widget<Material>(panel).shape as RoundedRectangleBorder)
+                .side;
+        final normalOutline = outline();
+        final normalColor = color(tester);
+
+        // 주 카드일 때는 보조 카드 파동이 비활성이다.
+        h.show('course-1');
+        await tester.pumpAndSettle();
+        expect(outline(), normalOutline);
+        expect(color(tester), normalColor);
+        expect(attention(tester).active, isFalse);
+
+        // 다른 서비스를 주 영역으로 올리면 보조 카드 파동이 활성화되고 배경색은 유지된다.
+        await tester.tap(find.text('열람실'));
+        await tester.pumpAndSettle();
+        expect(outline(), normalOutline);
+        expect(color(tester), normalColor);
+        expect(attention(tester).active, isTrue);
+
+        // 다시 전자출결을 주 영역으로 올리면 보조 카드 파동은 꺼진다.
+        await tester.tap(find.text('전자출결'));
+        await tester.pumpAndSettle();
+        expect(outline(), normalOutline);
+        expect(color(tester), normalColor);
+        expect(attention(tester).active, isFalse);
+
+        h.show(null);
+        await tester.pumpAndSettle();
+        expect(outline(), normalOutline);
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   testWidgets(
-    'a new lecture during a pulse keeps the current color and timing',
+    'jump ripple replays on period while active and stops when cleared',
     (tester) async {
       final h = _Harness();
       await h.mount(tester);
       await tester.tap(find.text('열람실'));
       await tester.pumpAndSettle();
+
       h.show('course-1');
       await tester.pump();
-      final baseline = color(tester);
-      await tester.pump(const Duration(milliseconds: 200));
-      final peak = color(tester);
-      final theme = Theme.of(tester.element(panel));
-      expect(
-        peak,
-        Color.alphaBlend(
-          theme.colorScheme.primary.withValues(alpha: 0.3),
-          theme.extension<HongikPalette>()!.cardSurface,
-        ),
-      );
-      h.show('course-2');
-      await tester.pump();
-      expect(color(tester), peak);
-      await tester.pump(const Duration(milliseconds: 800));
-      expect(color(tester), baseline);
-      await tester.pump(const Duration(milliseconds: 16));
-      final pulse =
-          tester
-                  .widget<AnimatedBuilder>(
-                    find
-                        .ancestor(
-                          of: panel,
-                          matching: find.byType(AnimatedBuilder),
-                        )
-                        .first,
-                  )
-                  .animation
-              as Animation<double>;
-      expect(pulse.status, AnimationStatus.completed);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(attention(tester).active, isTrue);
+
+      // 한 주기가 지난 뒤에도 예외 없이 다시 실행되고, 수업을 지우면 중단된다.
+      await tester.pump(JumpRippleAttention.defaultPeriod);
+      h.show(null);
+      await tester.pumpAndSettle();
+      expect(attention(tester).active, isFalse);
       expect(tester.takeException(), isNull);
     },
   );
-
-  testWidgets('pulses once per lecture and resets for a new session', (
-    tester,
-  ) async {
-    final h = _Harness();
-    await h.mount(tester);
-    await tester.tap(find.text('열람실'));
-    await tester.pumpAndSettle();
-    h.show('course-1');
-    await tester.pump();
-    final settledColor = color(tester);
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(color(tester), isNot(settledColor));
-    await tester.pumpAndSettle();
-    expect(color(tester), settledColor);
-    h.show(null);
-    await tester.pump();
-    h.show('course-1');
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(color(tester), settledColor);
-    await tester.tap(find.text('전자출결'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('열람실'));
-    await tester.pumpAndSettle();
-    expect(color(tester), settledColor);
-    h.show('course-2');
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(color(tester), isNot(settledColor));
-    await tester.pumpAndSettle();
-    h.show(null, scope: null);
-    await tester.pump();
-    h.show('course-1', scope: 'student');
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(color(tester), isNot(settledColor));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('an existing lecture and primary discoveries stay still', (
-    tester,
-  ) async {
-    final h = _Harness(initial: 'course-1');
-    await h.mount(tester);
-    h.show('course-2');
-    await tester.pump();
-    await tester.tap(find.text('열람실'));
-    await tester.pumpAndSettle();
-    final settledColor = color(tester);
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(color(tester), settledColor);
-    h.show('course-1');
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(color(tester), settledColor);
-    expect(tester.takeException(), isNull);
-  });
 
   for (final width in [320.0, 390.0, 1200.0]) {
     for (final dark in [false, true]) {
@@ -157,10 +93,8 @@ void main() {
           final normalColor = color(tester);
           h.show('course-1');
           await tester.pump();
-          final settledColor = color(tester);
-          await tester.pump(const Duration(milliseconds: 200));
-          expect(color(tester), settledColor);
-          expect(settledColor, isNot(normalColor));
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(color(tester), normalColor);
           expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
           final caption = find.text('출결 가능');
           expect(

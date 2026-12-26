@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
+import 'package:hongik_ingan/core/presentation/app_motion.dart';
 
 /// Shared geometry for the surface, its contents and keyboard repositioning.
 class AttendanceDialogGeometry {
@@ -152,7 +153,7 @@ class _RenderDialogFrame extends RenderBox
 
   _FrameGeometry get current => _from!.lerp(
     _target!,
-    _pending ? 0 : Curves.easeInOutCubic.transform(geometry.controller.value),
+    _pending ? 0 : AppMotion.snappyEaseOut.transform(geometry.controller.value),
   );
 
   @override

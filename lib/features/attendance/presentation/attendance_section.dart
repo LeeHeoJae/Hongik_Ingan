@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_animated_switcher.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
+import 'package:hongik_ingan/core/presentation/widgets/jump_ripple_attention.dart';
 import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_location_service.dart';
@@ -281,42 +282,20 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final mobile = MediaQuery.sizeOf(context).width < 600;
-        Widget timetableButton() => TextButton.icon(
-          key: const ValueKey('attendance-timetable-button'),
-          onPressed: () =>
-              unawaited(showTimetableSheet(context, periods, campusNow)),
-          style: TextButton.styleFrom(
-            foregroundColor: palette.textSecondary,
-            minimumSize: const Size(32, 32),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            visualDensity: VisualDensity.standard,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            textStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
-              fontSize: 13,
-              height: 1.3,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          icon: const Icon(Icons.calendar_today_rounded, size: 14),
-          label: const Text('시간표'),
-        );
+        final showsSchedule = schedule != null && description == schedule.label;
         final statusMessage = AttendanceStatusMessage(
           key: const ValueKey('attendance-status-message'),
           title: _interactionError != null
               ? '출결을 진행하지 못했어요'
               : recoveryMessage ?? _statusTitle(attendance),
           description: description,
-          schedule: description == schedule?.label ? schedule : null,
-          onScheduleTap: description == schedule?.label && periods.isNotEmpty
+          schedule: showsSchedule ? schedule : null,
+          onScheduleTap: showsSchedule && periods.isNotEmpty
               ? () => unawaited(showTimetableSheet(context, periods, campusNow))
               : null,
           isProminent: !hasDisplayLecture,
           trailing: mobile && hasDisplayLecture
               ? const LocationStatusLine()
-              : !hasDisplayLecture &&
-                    periods.isNotEmpty &&
-                    description != schedule?.label
-              ? timetableButton()
               : null,
           isError:
               displayError != null ||
@@ -407,7 +386,6 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
                             label: const Text('수업 정보 새로고침'),
                           ),
                         if (!mobile) const LocationStatusLine(),
-                        if (periods.isNotEmpty) timetableButton(),
                       ],
                     ),
                   ),
@@ -464,46 +442,57 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
                 padding: const EdgeInsets.only(right: 8),
                 child: Icon(icon, size: 22),
               );
-        final action = ElevatedButton(
-          onPressed: attendance.isBusy || widget.sessionLoading
-              ? null
-              : !hasConfirmedLecture
-              ? _refreshLecture
-              : () => _handleAttendance(context),
-          style:
-              (isFallback ? Theme.of(context).outlinedButtonTheme.style : null)
-                  ?.copyWith(enableFeedback: false) ??
-              ElevatedButton.styleFrom(enableFeedback: false),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (reduceMotion)
-                actionIcon
-              else
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 120),
-                  child: actionIcon,
-                ),
-              Flexible(
-                child: AppAnimatedSwitcher(
-                  duration: const Duration(milliseconds: 120),
-                  layoutBuilder: (current, previous) => Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      for (final outgoing in previous)
-                        Positioned.fill(child: outgoing),
-                      current ?? const SizedBox.shrink(),
-                    ],
+        final baseStyle = isFallback
+            ? Theme.of(context).outlinedButtonTheme.style
+            : Theme.of(context).elevatedButtonTheme.style;
+        final action = JumpRippleAttention(
+          active: canEnterCode,
+          borderRadius: 14,
+          peakScale: 1.04,
+          ringOutset: 10,
+          child: ElevatedButton(
+            onPressed: attendance.isBusy || widget.sessionLoading
+                ? null
+                : !hasConfirmedLecture
+                ? _refreshLecture
+                : () => _handleAttendance(context),
+            style: (baseStyle ?? ElevatedButton.styleFrom()).copyWith(
+              enableFeedback: false,
+              animationDuration: reduceMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 240),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (reduceMotion)
+                  actionIcon
+                else
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 120),
+                    child: actionIcon,
                   ),
-                  child: Text(
-                    actionTitle,
-                    key: ValueKey(actionTitle),
-                    textAlign: TextAlign.center,
+                Flexible(
+                  child: AppAnimatedSwitcher(
+                    duration: const Duration(milliseconds: 120),
+                    layoutBuilder: (current, previous) => Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        for (final outgoing in previous)
+                          Positioned.fill(child: outgoing),
+                        current ?? const SizedBox.shrink(),
+                      ],
+                    ),
+                    child: Text(
+                      actionTitle,
+                      key: ValueKey(actionTitle),
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
         if (widget.presentationBuilder case final builder?) {

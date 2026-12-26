@@ -242,19 +242,21 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
       _geometry = _resolveGeometry(ref, width, scaler);
     }
     final geometry = _geometry!;
+    // Another day, cafeteria or building only changes the card's height.
+    final isResize = _promotion == null && _slots[1] != HomeService.attendance;
     final duration =
         !widget.animateLayout || MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
-        // Another day, cafeteria or building only changes the card's height.
-        : _promotion == null && _slots[1] != HomeService.attendance
+        : isResize
         ? AppMotion.resizeDuration
         : AppMotion.layoutDuration;
+    final curve = isResize ? AppMotion.snappyEaseOut : Curves.easeInOutCubic;
     final studentCard = widget.studentCard;
     final studentCardRect = geometry.studentCard;
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(end: geometry.height),
       duration: duration,
-      curve: Curves.easeInOutCubic,
+      curve: curve,
       builder: (context, animatedHeight, child) =>
           SizedBox(height: animatedHeight, child: child),
       child: FocusTraversalGroup(
@@ -267,7 +269,7 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
               AnimatedPositioned.fromRect(
                 key: const ValueKey('home-student-card'),
                 duration: duration,
-                curve: Curves.easeInOutCubic,
+                curve: curve,
                 rect: studentCardRect,
                 child: _ordered(0.5, studentCard),
               ),
@@ -277,12 +279,13 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
                 service: service,
                 geometry: geometry,
                 duration: duration,
+                curve: curve,
               ),
             // Paint splash overflow above card surfaces.
             AnimatedPositioned(
               key: const ValueKey('home-header-position'),
               duration: duration,
-              curve: Curves.easeInOutCubic,
+              curve: curve,
               left: 0,
               right: 0,
               top: geometry.headerTop,
@@ -291,6 +294,7 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
                 HomeAnimatedHeader(
                   metrics: geometry.header,
                   duration: duration,
+                  curve: curve,
                   builder: widget.headerBuilder,
                 ),
               ),
@@ -311,6 +315,7 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
     required HomeService service,
     required HomeWorkspaceGeometry geometry,
     required Duration duration,
+    required Curve curve,
   }) {
     final slot = _slots.indexOf(service);
     final isPrimary = slot == 1;
@@ -336,7 +341,7 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
     return AnimatedPositioned.fromRect(
       key: ValueKey(service),
       duration: duration,
-      curve: Curves.easeInOutCubic,
+      curve: curve,
       rect: isPrimary
           ? geometry.main
           : slot == 0

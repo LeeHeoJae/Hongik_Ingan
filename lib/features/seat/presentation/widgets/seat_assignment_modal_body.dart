@@ -230,11 +230,11 @@ class SeatAssignmentModalBody extends ConsumerWidget {
     SeatAssignmentState state,
   ) {
     final record = assignment.current!;
-    final expiryText = _formatRecordTime(
+    final expiryText = formatSeatRecordTime(
       record.checkOutAt,
       reference: assignment.fetchedAt,
     );
-    final remainingText = _formatRemaining(
+    final remainingText = formatSeatRemaining(
       record.checkOutAt,
       now: assignment.fetchedAt,
     );
@@ -249,7 +249,7 @@ class SeatAssignmentModalBody extends ConsumerWidget {
     final isExpiringSoon =
         record.checkOutAt.difference(nowKst) < const Duration(minutes: 30);
     final helperText = state.reminderScheduledAt != null
-        ? '${_formatRecordTime(state.reminderScheduledAt!, reference: assignment.fetchedAt)}에 좌석 확인 후 알림'
+        ? '${formatSeatRecordTime(state.reminderScheduledAt!, reference: assignment.fetchedAt)}에 좌석 확인 후 알림'
         : state.reminderNotice;
 
     return Column(
@@ -295,7 +295,7 @@ class SeatAssignmentModalBody extends ConsumerWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '입실 ${_formatRecordTime(record.checkInAt, reference: assignment.fetchedAt)}',
+                '입실 ${formatSeatRecordTime(record.checkInAt, reference: assignment.fetchedAt)}',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: palette.textSecondary,
                   fontFeatures: const [FontFeature.tabularFigures()],
@@ -471,36 +471,6 @@ class SeatAssignmentModalBody extends ConsumerWidget {
     return '$hour:$minute 기준';
   }
 
-  String _formatRemaining(DateTime checkOutAt, {required DateTime now}) {
-    final nowKst = DateTime.utc(
-      now.year,
-      now.month,
-      now.day,
-      now.hour,
-      now.minute,
-      now.second,
-    );
-    final diff = checkOutAt.difference(nowKst);
-    final totalMinutes = diff.inMinutes;
-    if (totalMinutes < 1) return '1분 미만 남음';
-    final hours = totalMinutes ~/ 60;
-    final minutes = totalMinutes % 60;
-    if (hours > 0 && minutes > 0) return '$hours시간 $minutes분 남음';
-    if (hours > 0) return '$hours시간 남음';
-    return '$minutes분 남음';
-  }
-
-  String _formatRecordTime(DateTime time, {required DateTime reference}) {
-    final hh = time.hour.toString().padLeft(2, '0');
-    final mm = time.minute.toString().padLeft(2, '0');
-    final isSameDate =
-        time.year == reference.year &&
-        time.month == reference.month &&
-        time.day == reference.day;
-    if (isSameDate) return '$hh:$mm';
-    return '${time.month}월 ${time.day}일 $hh:$mm';
-  }
-
   String _formatRecordRange(SeatAssignmentRecord record) {
     String two(int value) => value.toString().padLeft(2, '0');
     final start = record.checkInAt;
@@ -516,4 +486,34 @@ class SeatAssignmentModalBody extends ConsumerWidget {
         : '${end.month}월 ${end.day}일 ${two(end.hour)}:${two(end.minute)}';
     return '$startText~$endText';
   }
+}
+
+String formatSeatRemaining(DateTime checkOutAt, {required DateTime now}) {
+  final nowKst = DateTime.utc(
+    now.year,
+    now.month,
+    now.day,
+    now.hour,
+    now.minute,
+    now.second,
+  );
+  final diff = checkOutAt.difference(nowKst);
+  final totalMinutes = diff.inMinutes;
+  if (totalMinutes < 1) return '1분 미만 남음';
+  final hours = totalMinutes ~/ 60;
+  final minutes = totalMinutes % 60;
+  if (hours > 0 && minutes > 0) return '$hours시간 $minutes분 남음';
+  if (hours > 0) return '$hours시간 남음';
+  return '$minutes분 남음';
+}
+
+String formatSeatRecordTime(DateTime time, {required DateTime reference}) {
+  final hh = time.hour.toString().padLeft(2, '0');
+  final mm = time.minute.toString().padLeft(2, '0');
+  final isSameDate =
+      time.year == reference.year &&
+      time.month == reference.month &&
+      time.day == reference.day;
+  if (isSameDate) return '$hh:$mm';
+  return '${time.month}월 ${time.day}일 $hh:$mm';
 }

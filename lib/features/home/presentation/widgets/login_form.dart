@@ -282,6 +282,7 @@ class _LoginFormState extends State<LoginForm> {
               focusNode: _idFocusNode,
               readOnly: widget.isLoading,
               keyboardType: TextInputType.text,
+              textCapitalization: TextCapitalization.characters,
               autocorrect: false,
               enableSuggestions: false,
               autofillHints: const [AutofillHints.username],

@@ -118,6 +118,7 @@ class _HomeAttendancePanelState extends State<HomeAttendancePanel> {
                       AttendanceMotionPart(
                         key: const ValueKey('attendance-motion-status'),
                         fade: false,
+                        clip: false,
                         child: presentation.status,
                       ),
                       AttendanceMotionPart(
@@ -152,6 +153,7 @@ class _HomeAttendancePanelState extends State<HomeAttendancePanel> {
                   ),
                   action: AttendanceMotionPart(
                     fade: false,
+                    clip: false,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,

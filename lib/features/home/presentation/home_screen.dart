@@ -9,9 +9,12 @@ import 'package:hongik_ingan/core/app_info.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
+import 'package:hongik_ingan/core/time/campus_clock.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_history_provider.dart';
+import 'package:hongik_ingan/features/attendance/application/timetable_provider.dart';
 import 'package:hongik_ingan/features/attendance/presentation/location_status.dart';
+import 'package:hongik_ingan/features/attendance/presentation/timetable_sheet.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
 import 'package:hongik_ingan/features/home/domain/login_result.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/application/cafeteria_menu_controller.dart';
@@ -521,8 +524,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         final userId = ref.watch(
           homeControllerProvider.select((state) => state.userId),
         );
+        final periods = ref.watch(timetableProvider);
         return StudentDashboard(
           userId: userId ?? _idController.text,
+          onTimetable: periods.isEmpty
+              ? null
+              : () => unawaited(
+                  showTimetableSheet(
+                    context,
+                    periods,
+                    ref.read(campusClockProvider)(),
+                  ),
+                ),
           onLogout: () => unawaited(_confirmLogout()),
         );
       },

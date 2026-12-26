@@ -57,16 +57,19 @@ class AttendanceMotionPart extends StatelessWidget {
     this.child,
     this.contentKey,
     this.fade = true,
+    this.clip = true,
   });
 
   final Widget? child;
   final Object? contentKey;
   final bool fade;
+  final bool clip;
 
   @override
   Widget build(BuildContext context) {
     final enabled = _MotionScope.maybeOf(context)?.enabled ?? false;
     return _MotionPart(
+      clip: clip,
       child: !fade || !enabled
           ? child ?? const SizedBox.shrink()
           : LayoutBuilder(
@@ -257,14 +260,30 @@ class _RenderMotionRoot extends RenderProxyBox {
 }
 
 class _MotionPart extends SingleChildRenderObjectWidget {
-  const _MotionPart({required super.child});
+  const _MotionPart({required super.child, this.clip = true});
+
+  final bool clip;
 
   @override
   _RenderMotionPart createRenderObject(BuildContext context) =>
-      _RenderMotionPart();
+      _RenderMotionPart(clip: clip);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderMotionPart renderObject,
+  ) {
+    if (renderObject.clip != clip) {
+      renderObject.clip = clip;
+      renderObject.markNeedsPaint();
+    }
+  }
 }
 
 class _RenderMotionPart extends RenderProxyBox {
+  _RenderMotionPart({this.clip = true});
+
+  bool clip;
   _RenderMotionRoot? root;
   Offset? begin;
   Offset? target;
@@ -314,6 +333,13 @@ class _RenderMotionPart extends RenderProxyBox {
   void paint(PaintingContext context, Offset offset) {
     if (child == null) return;
     final paintedOffset = offset + translation;
+    final motion = root;
+    final animating =
+        motion != null && (motion._pending || motion.controller.isAnimating);
+    if (!clip || !animating) {
+      context.paintChild(child!, paintedOffset);
+      return;
+    }
     // Reveal the new block only in the space its moving neighbour has freed.
     // This clips paint, without feeding intermediate heights into measurement.
     context.pushClipRect(

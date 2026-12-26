@@ -27,12 +27,8 @@ class HomeAttendancePresentation {
   final SessionRecoveryPhase recoveryPhase;
   final bool sessionLoading;
 
-  // 기록이 없거나 아직 읽는 중이면 제목만 남지 않게 요약 전체를 뺀다.
-  bool get showHistory =>
-      userId != null &&
-      (history?.asData?.value.isNotEmpty ?? history?.hasError ?? false) &&
-      attendance.submissionResult == null &&
-      (attendance.currentLecture == null || attendance.error != null);
+  // 제출 결과 화면이 아니면 수업 유무·기록 건수와 관계없이 최근 출결 요청 요약을 유지한다.
+  bool get showHistory => userId != null && attendance.submissionResult == null;
 
   // Count only gaps rendered by HomeAttendancePanel in this presentation.
   double heightReduction(HomeAttendanceDensity density) {

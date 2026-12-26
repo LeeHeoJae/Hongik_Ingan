@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/presentation/app_motion.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_animated_switcher.dart';
+import 'package:hongik_ingan/core/presentation/widgets/feature_hint_tooltip.dart';
 import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/attendance/domain/class_period.dart';
@@ -68,7 +72,8 @@ class AttendanceStatusMessage extends StatelessWidget {
     final iconSize = isProminent && large ? 26.0 : 20.0;
     final icon = this.icon;
     final detail = description?.trim().isNotEmpty ?? false ? description : null;
-    final heading = Row(
+    final headingRow = Row(
+      key: ValueKey((title, isReady, isError, isProminent, icon)),
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -82,6 +87,20 @@ class AttendanceStatusMessage extends StatelessWidget {
         ],
         Flexible(child: KeepWordsText(title, style: titleStyle)),
       ],
+    );
+    final heading = LayoutBuilder(
+      builder: (context, constraints) => AppAnimatedSwitcher(
+        duration: const Duration(milliseconds: 260),
+        switchInCurve: const Interval(0.4, 1.0, curve: Curves.easeOutCubic),
+        switchOutCurve: const Interval(0.65, 1.0, curve: Curves.easeInCubic),
+        layoutBuilder: constraints.maxWidth.isFinite
+            ? AppAnimatedSwitcher.layoutForCurrentChild(constraints.maxWidth)
+            : (current, previous) => Stack(
+                alignment: Alignment.centerLeft,
+                children: [...previous, ?current],
+              ),
+        child: headingRow,
+      ),
     );
     final trailing = this.trailing;
     final schedule = this.schedule;
@@ -164,28 +183,37 @@ class AttendanceStatusMessage extends StatelessWidget {
     if (onTap == null) {
       return ExcludeSemantics(child: content);
     }
+    const scheduleHintId = 'attendance_schedule_timetable';
     return Semantics(
       button: true,
       label: '$detail, 시간표 보기',
       child: ExcludeSemantics(
         child: Align(
           alignment: Alignment.centerLeft,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(10),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(child: content),
-                  const SizedBox(width: 6),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    size: 18,
-                    color: palette.textSecondary,
-                  ),
-                ],
+          child: FeatureHintTooltip(
+            hintId: scheduleHintId,
+            message: '누르면 주간 시간표를 볼 수 있어요',
+            passiveMessage: '주간 시간표 보기',
+            child: InkWell(
+              onTap: () {
+                unawaited(FeatureHintTooltip.markSeen(scheduleHintId));
+                onTap();
+              },
+              borderRadius: BorderRadius.circular(10),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(child: content),
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: palette.textSecondary,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
