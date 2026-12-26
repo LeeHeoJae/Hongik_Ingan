@@ -44,3 +44,4 @@ for weight in ('Regular', 'Bold'):
     glyphs.subset(font)
     subset.save_font(font, str(destination / f'Pretendard-Bootstrap-{weight}.otf'), subset.Options())
 copyfile(root / 'assets/fonts/Pretendard-LICENSE.txt', destination / 'Pretendard-LICENSE.txt')
+copyfile(root / 'assets/fonts/DoHyeon-Wordmark.ttf', destination / 'DoHyeon-Wordmark.ttf')

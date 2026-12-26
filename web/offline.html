@@ -20,6 +20,13 @@
       font-display: optional;
     }
 
+    @font-face {
+      font-family: "DoHyeon";
+      src: url("/fonts/DoHyeon-Wordmark.ttf") format("truetype");
+      font-weight: 400;
+      font-display: swap;
+    }
+
     :root {
       --boot-background: #F2F4F6;
       --boot-text: #313339;
@@ -87,9 +94,10 @@
       margin: 0;
       color: var(--boot-name);
       min-width: 0;
-      font-size: 1.375rem;
-      line-height: 1.4;
-      font-weight: 700;
+      font-family: "DoHyeon", "Pretendard Bootstrap", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 1.625rem;
+      line-height: 1.25;
+      font-weight: 400;
       letter-spacing: 0;
       overflow-wrap: anywhere;
     }
