@@ -1002,6 +1002,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('반납 처리했어요'), findsOneWidget);
+        expect(find.text('반납 처리 취소'), findsOneWidget);
         expect(scheduler.cancelCalls, greaterThan(0));
 
         await tester.tap(find.byKey(const ValueKey('refresh-my-seat-button')));
@@ -1021,6 +1022,54 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('refresh-my-seat-button')));
         await tester.pumpAndSettle();
         expect(find.text('17:05까지 (4시간 5분 남음)'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'undoes manual return, restores seat and reschedules reminder, and closes modal on logout',
+      (tester) async {
+        final deviceStore = _InMemoryDeviceStore()
+          ..acceptedUsers.add('B123456');
+        final seatStore = _InMemorySeatAssignmentStore()
+          ..acceptedUsers.add('B123456')
+          ..reminders['B123456'] = true;
+        final scheduler = _FakeReminderScheduler();
+        final adapter = _FakeHeyoungAdapter();
+        final controller = _FakeHomeController(
+          const HomeState(isLoggedIn: true, userId: 'B123456'),
+        );
+
+        await tester.pumpWidget(
+          wrap(
+            controller: controller,
+            deviceStore: deviceStore,
+            seatStore: seatStore,
+            scheduler: scheduler,
+            occupancyChecker: makeChecker(_FakeOccupancyAdapter()),
+            service: makeService(deviceStore, adapter),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('my-seat-assignment-card')));
+        await tester.pumpAndSettle();
+        expect(scheduler.scheduled.length, 1);
+
+        await tester.tap(
+          find.byKey(const ValueKey('mark-seat-returned-button')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('반납 처리했어요'), findsOneWidget);
+
+        await tester.tap(
+          find.byKey(const ValueKey('undo-mark-seat-returned-button')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('147번'), findsOneWidget);
+        expect(scheduler.scheduled.length, 2);
+
+        controller.expireSession();
+        await tester.pumpAndSettle();
+        expect(find.byType(SeatAssignmentModalBody), findsNothing);
       },
     );
 
@@ -1095,7 +1144,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SeatAssignmentModalBody), findsOneWidget);
 
-      await tester.tap(find.byTooltip('닫기'));
+      await tester.tap(find.bySemanticsLabel('닫기'));
       await tester.pumpAndSettle();
       container.read(openMySeatRequestProvider.notifier).request();
       await tester.pumpAndSettle();
@@ -1132,14 +1181,14 @@ void main() {
       await tester.tap(button);
       await tester.pumpAndSettle();
       expect(find.text('147번'), findsOneWidget);
-      await tester.tap(find.byTooltip('닫기'));
+      await tester.tap(find.bySemanticsLabel('닫기'));
       await tester.pumpAndSettle();
       final calls = adapter.calls.length;
 
       await tester.tap(button);
       await tester.pumpAndSettle();
       expect(adapter.calls.length, calls);
-      await tester.tap(find.byTooltip('닫기'));
+      await tester.tap(find.bySemanticsLabel('닫기'));
       await tester.pumpAndSettle();
 
       clock = expiredNow;
@@ -1171,7 +1220,8 @@ void main() {
           ),
         );
         expect(find.text('내 좌석'), findsOneWidget);
-        expect(find.byTooltip('닫기'), findsOneWidget);
+        expect(find.bySemanticsLabel('닫기'), findsOneWidget);
+        expect(find.byTooltip('닫기'), findsNothing);
         expect(
           find.byKey(const ValueKey('refresh-my-seat-button')),
           findsNothing,

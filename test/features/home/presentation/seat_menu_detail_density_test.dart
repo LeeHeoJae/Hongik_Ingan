@@ -152,6 +152,31 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('보이는 화면에서 좌석 갱신 경고 아이콘이 툴팁으로 안내한다', (tester) async {
+    final initial = SeatState(
+      statuses: {SeatLocation.tBuilding: _seatStatus()},
+      errors: {SeatLocation.tBuilding: 'Offline'},
+    );
+    await tester.pumpWidget(
+      _subject(const SeatStatusContent(), seatState: initial),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.textContaining('새 좌석 정보'), findsOneWidget);
+
+    await tester.pumpWidget(
+      TickerMode(
+        enabled: false,
+        child: _subject(const SeatStatusContent(), seatState: initial),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.textContaining('새 좌석 정보'), findsNothing);
+  });
+
   for (final width in [390.0, 900.0]) {
     for (final naturalHeight in [false, true]) {
       for (final target in [SeatLocation.rBuilding, SeatLocation.studentHall]) {

@@ -51,9 +51,17 @@ class _SeatStatusContentState extends ConsumerState<SeatStatusContent> {
               final warningMessage = seatError != null && historyRetry != null
                   ? '새 좌석 정보와 추이를 불러오지 못했어요. 눌러서 다시 시도해요.'
                   : seatError != null
-                  ? '새 좌석 정보를 불러오지 못해 이전 정보를 보여드려요. $seatError'
+                  ? '새 좌석 정보를 불러오지 못해 이전 정보를 보여드려요. $seatError 눌러서 다시 시도해요.'
                   : historyRetry != null
                   ? '좌석 추이를 불러오지 못했어요. 눌러서 다시 시도해요.'
+                  : null;
+              final warningSemanticLabel =
+                  seatError != null && historyRetry != null
+                  ? '새 좌석 정보와 추이를 불러오지 못했어요. 다시 시도'
+                  : seatError != null
+                  ? '새 좌석 정보를 불러오지 못했어요. 다시 시도'
+                  : historyRetry != null
+                  ? '좌석 추이를 불러오지 못했어요. 다시 시도'
                   : null;
               final VoidCallback? onRetry =
                   seatError != null || historyRetry != null
@@ -75,6 +83,7 @@ class _SeatStatusContentState extends ConsumerState<SeatStatusContent> {
                             (Theme.of(context).extension<HongikPalette>() ??
                                     HongikPalette.light)
                                 .textSecondary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ),
@@ -82,6 +91,7 @@ class _SeatStatusContentState extends ConsumerState<SeatStatusContent> {
                     const SizedBox(width: 2),
                     CompactWarningIcon(
                       message: warningMessage,
+                      semanticLabel: warningSemanticLabel,
                       onRetry: onRetry,
                     ),
                   ],

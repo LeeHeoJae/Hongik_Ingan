@@ -390,6 +390,22 @@ class SeatAssignmentNotifier extends Notifier<SeatAssignmentState> {
     );
   }
 
+  Future<void> undoMarkReturned() async {
+    final homeState = ref.read(homeControllerProvider);
+    final userId = homeState.userId;
+    if (!homeState.isLoggedIn || userId == null || userId.isEmpty) {
+      return;
+    }
+
+    final generation = _generation;
+    await ref
+        .read(seatAssignmentStoreProvider)
+        .clearDismissedAssignmentKey(userId);
+    if (!ref.mounted || generation != _generation) return;
+
+    await fetchAssignment();
+  }
+
   Future<({DateTime? scheduledAt, String? notice})> _syncReminder({
     required bool enabled,
     required SeatAssignmentRecord record,

@@ -254,13 +254,37 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
       child: Consumer(
         builder: (modalContext, modalRef, _) {
           final auth = modalRef.watch(
-            homeControllerProvider.select((state) => state.isLoading),
+            homeControllerProvider.select(
+              (state) => (
+                isLoggedIn: state.isLoggedIn,
+                userId: state.userId,
+                isLoading: state.isLoading,
+              ),
+            ),
           );
+          if (!auth.isLoggedIn ||
+              auth.userId?.toUpperCase() != userId.toUpperCase()) {
+            final route = ModalRoute.of(modalContext);
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (route == null || !route.isActive) return;
+              if (route.isCurrent) {
+                route.navigator?.pop();
+              } else {
+                route.navigator?.removeRoute(route);
+              }
+            });
+            return const SizedBox.shrink();
+          }
           final state = modalRef.watch(seatAssignmentProvider);
           final reduceMotion = MediaQuery.disableAnimationsOf(modalContext);
           final bodyKey = seatAssignmentModalBodyKey(state);
           return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              isSheet ? 8 : 20,
+              16,
+              isSheet ? 28 : 20,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -279,7 +303,7 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
                       child: KeyedSubtree(
                         key: ValueKey(bodyKey),
                         child: SeatAssignmentModalBody(
-                          authBusy: auth,
+                          authBusy: auth.isLoading,
                           state: state,
                           onCheck: () => unawaited(
                             _handleCheck(modalContext, modalRef, userId),
@@ -309,12 +333,11 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
 
     await showAppDialog<void>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (_) => Dialog(
         constraints: const BoxConstraints(maxWidth: 400),
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        contentPadding: const EdgeInsets.only(top: 16),
         clipBehavior: Clip.antiAlias,
-        content: SizedBox(width: 400, child: body),
+        child: SizedBox(width: 400, child: body),
       ),
     );
   }

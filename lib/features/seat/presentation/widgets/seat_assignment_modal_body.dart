@@ -64,7 +64,8 @@ class SeatAssignmentModalBody extends ConsumerWidget {
                   Flexible(
                     child: Text(
                       '내 좌석',
-                      style: theme.textTheme.titleMedium?.copyWith(
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontSize: 18,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -107,7 +108,6 @@ class SeatAssignmentModalBody extends ConsumerWidget {
                       )
                     : IconButton(
                         key: const ValueKey('refresh-my-seat-button'),
-                        tooltip: '내 좌석 새로고침',
                         onPressed: checkCallback,
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(
@@ -115,16 +115,23 @@ class SeatAssignmentModalBody extends ConsumerWidget {
                           minHeight: 44,
                         ),
                         color: palette.textSecondary,
-                        icon: const Icon(Icons.refresh_rounded, size: 22),
+                        icon: const Icon(
+                          Icons.refresh_rounded,
+                          size: 22,
+                          semanticLabel: '내 좌석 새로고침',
+                        ),
                       ),
               ),
             IconButton(
-              tooltip: '닫기',
               onPressed: () => Navigator.of(context).pop(),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
               color: palette.textSecondary,
-              icon: const Icon(Icons.close_rounded, size: 22),
+              icon: const Icon(
+                Icons.close_rounded,
+                size: 22,
+                semanticLabel: '닫기',
+              ),
             ),
           ],
         ),
@@ -164,7 +171,7 @@ class SeatAssignmentModalBody extends ConsumerWidget {
               Icon(
                 Icons.error_outline_rounded,
                 size: 18,
-                color: palette.brandRed,
+                color: theme.colorScheme.error,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -375,6 +382,21 @@ class SeatAssignmentModalBody extends ConsumerWidget {
           state,
           helperText: helperText,
         ),
+        if (assignment.unassignedReason ==
+            SeatUnassignedReason.dismissedByUser) ...[
+          const SizedBox(height: 16),
+          OutlinedButton(
+            key: const ValueKey('undo-mark-seat-returned-button'),
+            onPressed: state.isLoading
+                ? null
+                : () => unawaited(
+                    ref
+                        .read(seatAssignmentProvider.notifier)
+                        .undoMarkReturned(),
+                  ),
+            child: const Text('반납 처리 취소'),
+          ),
+        ],
       ],
     );
   }

@@ -1,11 +1,11 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_content_fade.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
-import 'package:hongik_ingan/core/presentation/widgets/app_snack_bar.dart';
 import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
 import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
@@ -137,9 +137,6 @@ class _SeatHistoryResultsState extends State<SeatHistoryResults> {
       if (!mounted || request != _request) return;
       setState(() => _failed = true);
       _syncRetryNotifier();
-      if (manual) {
-        showAppSnackBar(context, '좌석 추이를 불러오지 못했어요.');
-      }
     }
   }
 
@@ -337,7 +334,11 @@ void _showHistory(
   );
   if (isSheet) {
     unawaited(
-      showAppBottomSheet<void>(context: context, builder: (context) => content),
+      showAppBottomSheet<void>(
+        context: context,
+        showDragHandle: media.size.height >= 600,
+        builder: (context) => content,
+      ),
     );
   } else {
     unawaited(
@@ -403,6 +404,8 @@ class _SeatHistoryDetail extends StatelessWidget {
     }
     final today = _points(data['today']);
     final average = _points(data['average']);
+    final showCloseButton =
+        !sheetPresentation || MediaQuery.sizeOf(context).height < 600;
 
     return SingleChildScrollView(
       child: Column(
@@ -412,8 +415,8 @@ class _SeatHistoryDetail extends StatelessWidget {
           Padding(
             padding: EdgeInsets.fromLTRB(
               16,
-              sheetPresentation ? 0 : 16,
-              sheetPresentation ? 16 : 8,
+              sheetPresentation ? (showCloseButton ? 8 : 0) : 16,
+              showCloseButton ? 8 : 16,
               0,
             ),
             child: Column(
@@ -427,7 +430,7 @@ class _SeatHistoryDetail extends StatelessWidget {
                         style: meta,
                       ),
                     ),
-                    if (!sheetPresentation)
+                    if (showCloseButton)
                       IconButton(
                         onPressed: () => Navigator.of(context).pop(),
                         icon: const Icon(
@@ -438,7 +441,7 @@ class _SeatHistoryDetail extends StatelessWidget {
                   ],
                 ),
                 Padding(
-                  padding: EdgeInsets.only(right: sheetPresentation ? 0 : 8),
+                  padding: EdgeInsets.only(right: showCloseButton ? 8 : 0),
                   child: Semantics(
                     namesRoute: true,
                     container: true,
@@ -516,6 +519,7 @@ class _SeatHistoryDetail extends StatelessWidget {
                 text: '${value.$2}',
                 style: theme.textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.w700,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
               TextSpan(text: '석', style: theme.textTheme.bodyMedium),
@@ -666,70 +670,82 @@ class _SeatHistoryChartState extends State<_SeatHistoryChart> {
     ];
     if (entries.isEmpty) return const SizedBox.shrink();
 
-    final x = _inset + (chartWidth - _inset * 2) * (slot - _chartStart) / (_chartEnd - _chartStart);
-    final onRight = x < chartWidth / 2;
-    return Positioned(
-      top: 4,
-      left: onRight ? x + 10 : null,
-      right: onRight ? null : (chartWidth - x) + 10,
+    final x =
+        _inset +
+        (chartWidth - _inset * 2) *
+            (slot - _chartStart) /
+            (_chartEnd - _chartStart);
+    return Positioned.fill(
       child: IgnorePointer(
-        child: AppContentFade(
-          changeKey: true,
-          animateInitially: true,
-          duration: const Duration(milliseconds: 140),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: palette.cardSurface,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: palette.cardOutline),
-              boxShadow: [
-                BoxShadow(
-                  color: palette.cardShadow,
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
+        child: CustomSingleChildLayout(
+          delegate: _ChartTooltipLayoutDelegate(anchorX: x),
+          child: Semantics(
+            liveRegion: true,
+            container: true,
+            child: AppContentFade(
+              changeKey: true,
+              animateInitially: true,
+              duration: const Duration(milliseconds: 140),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: palette.cardSurface,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: palette.cardOutline),
+                  boxShadow: [
+                    BoxShadow(
+                      color: palette.cardShadow,
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _slotClock(slot),
-                    style: widget.meta.copyWith(
-                      color: theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
                   ),
-                  const SizedBox(height: 2),
-                  for (final (label, value, color, dashed) in entries)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          width: 10,
-                          height: 2.5,
-                          child: CustomPaint(
-                            painter: _LinePainter(color, dashed),
-                          ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _slotClock(slot),
+                        style: widget.meta.copyWith(
+                          color: theme.colorScheme.onSurface,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
-                        const SizedBox(width: 4),
-                        Text(label, style: widget.meta),
-                        const SizedBox(width: 6),
-                        Text(
-                          '$value%',
-                          style: widget.meta.copyWith(
-                            color: theme.colorScheme.onSurface,
-                            fontWeight: FontWeight.w600,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
+                      ),
+                      const SizedBox(height: 2),
+                      for (final (label, value, color, dashed) in entries)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 10,
+                              height: 2.5,
+                              child: CustomPaint(
+                                painter: _LinePainter(color, dashed),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(label, style: widget.meta),
+                            const SizedBox(width: 6),
+                            Text(
+                              '$value%',
+                              style: widget.meta.copyWith(
+                                color: theme.colorScheme.onSurface,
+                                fontWeight: FontWeight.w600,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                ],
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -907,7 +923,11 @@ class _ChartPainter extends CustomPainter {
     const top = 4.0;
     final bottom = size.height - text('0').height - 6;
     // 가로축은 09시(18번 슬롯)부터 24시(48번 슬롯)까지다.
-    double x(int slot) => inset + (size.width - inset * 2) * (slot - _chartStart) / (_chartEnd - _chartStart);
+    double x(int slot) =>
+        inset +
+        (size.width - inset * 2) *
+            (slot - _chartStart) /
+            (_chartEnd - _chartStart);
     Offset offset((int, int) point) =>
         Offset(x(point.$1), bottom - (bottom - top) * point.$2 / 100);
     final fullY = bottom - (bottom - top) * 0.8;
@@ -958,7 +978,8 @@ class _ChartPainter extends CustomPainter {
       for (var i = 1; i < points.length; i++) {
         // 수집이 누락된 구간은 잇지 않는다.
         if (points[i].$1 - points[i - 1].$1 > 1) continue;
-        if (points[i - 1].$1 < _chartStart || points[i].$1 > _chartEnd) continue;
+        if (points[i - 1].$1 < _chartStart || points[i].$1 > _chartEnd)
+          continue;
         final from = offset(points[i - 1]);
         final to = offset(points[i]);
         if (filled) {
@@ -1053,5 +1074,41 @@ class _ChartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _ChartPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _ChartPainter oldDelegate) =>
+      selectedSlot != oldDelegate.selectedSlot ||
+      color != oldDelegate.color ||
+      usualColor != oldDelegate.usualColor ||
+      gridColor != oldDelegate.gridColor ||
+      fullColor != oldDelegate.fullColor ||
+      surfaceColor != oldDelegate.surfaceColor ||
+      crowded != oldDelegate.crowded ||
+      endsCrowded != oldDelegate.endsCrowded ||
+      labelStyle != oldDelegate.labelStyle ||
+      textScaler != oldDelegate.textScaler ||
+      !listEquals(today, oldDelegate.today) ||
+      !listEquals(predicted, oldDelegate.predicted) ||
+      !listEquals(average, oldDelegate.average);
+}
+
+class _ChartTooltipLayoutDelegate extends SingleChildLayoutDelegate {
+  const _ChartTooltipLayoutDelegate({required this.anchorX});
+
+  final double anchorX;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      constraints.loosen();
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final preferredX = anchorX < size.width / 2
+        ? anchorX + 10
+        : anchorX - 10 - childSize.width;
+    final maxX = math.max(0.0, size.width - childSize.width);
+    return Offset(preferredX.clamp(0.0, maxX), 4);
+  }
+
+  @override
+  bool shouldRelayout(covariant _ChartTooltipLayoutDelegate oldDelegate) =>
+      oldDelegate.anchorX != anchorX;
 }

@@ -45,6 +45,7 @@ class SeatCard extends StatelessWidget {
               color: theme.colorScheme.onSurface,
               fontWeight: FontWeight.w800,
               height: 1.1,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
           TextSpan(
@@ -52,6 +53,7 @@ class SeatCard extends StatelessWidget {
             style: theme.textTheme.bodyMedium?.copyWith(
               fontSize: 13,
               color: palette.textSecondary,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],
@@ -74,125 +76,139 @@ class SeatCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: palette.cardOutline),
       ),
-      child: InkWell(
-        onTap: onDetail,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(12, 8, 12, hasFooter ? 4 : 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          seat.name,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            height: 1.2,
+      child: Semantics(
+        button: onDetail != null,
+        hint: onDetail != null ? '시간대별 추이 보기' : null,
+        child: InkWell(
+          onTap: onDetail,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(12, 8, 12, hasFooter ? 4 : 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            seat.name,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              height: 1.2,
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 8),
+                        SeatPill(label: seatStatusLabel(seat), color: color),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    number,
+                    const SizedBox(height: 5),
+                    ExcludeSemantics(
+                      child: _AnimatedSeatProgress(
+                        value: (seat.usageRate / 100)
+                            .clamp(0.0, 1.0)
+                            .toDouble(),
+                        minHeight: 4,
+                        color: color,
+                        backgroundColor: palette.cardSurfaceMuted,
                       ),
-                      const SizedBox(width: 8),
-                      SeatPill(label: seatStatusLabel(seat), color: color),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  number,
-                  const SizedBox(height: 5),
-                  _AnimatedSeatProgress(
-                    value: (seat.usageRate / 100).clamp(0.0, 1.0).toDouble(),
-                    minHeight: 4,
-                    color: color,
-                    backgroundColor: palette.cardSurfaceMuted,
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-            AppNoticeTransition(
-              child: hasFooter
-                  ? Container(
-                      margin: const EdgeInsets.fromLTRB(6, 0, 6, 4),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: alert ? noteColor.withValues(alpha: 0.1) : null,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        children: [
-                          if (alert) ...[
-                            Icon(
-                              Icons.schedule_rounded,
-                              size: 14,
-                              color: noteColor,
-                            ),
-                            const SizedBox(width: 4),
-                          ],
-                          Expanded(
-                            child: LayoutBuilder(
-                              builder: (context, constraints) =>
-                                  AppAnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 180),
-                                    layoutBuilder:
-                                        AppAnimatedSwitcher.layoutForCurrentChild(
-                                          constraints.maxWidth,
-                                        ),
-                                    child: showWave
-                                        ? Align(
-                                            key: const ValueKey(
-                                              'seat-note-loading',
-                                            ),
-                                            alignment: Alignment.centerLeft,
-                                            child: Semantics(
-                                              label: '추이 확인 중',
-                                              excludeSemantics: true,
-                                              child: RepaintBoundary(
-                                                key: const ValueKey(
-                                                  'seat-note-wave',
-                                                ),
-                                                child: LoadingWave(
-                                                  color: palette.textSecondary,
-                                                  width: waveHeight * 5.0,
-                                                  height: waveHeight,
-                                                  periods: 5.0,
+              AppNoticeTransition(
+                child: hasFooter
+                    ? Container(
+                        margin: const EdgeInsets.fromLTRB(6, 0, 6, 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: alert
+                              ? noteColor.withValues(alpha: 0.1)
+                              : null,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          children: [
+                            if (alert) ...[
+                              Icon(
+                                Icons.schedule_rounded,
+                                size: 14,
+                                color: noteColor,
+                              ),
+                              const SizedBox(width: 4),
+                            ],
+                            Expanded(
+                              child: LayoutBuilder(
+                                builder: (context, constraints) =>
+                                    AppAnimatedSwitcher(
+                                      duration: const Duration(
+                                        milliseconds: 180,
+                                      ),
+                                      layoutBuilder:
+                                          AppAnimatedSwitcher.layoutForCurrentChild(
+                                            constraints.maxWidth,
+                                          ),
+                                      child: showWave
+                                          ? Align(
+                                              key: const ValueKey(
+                                                'seat-note-loading',
+                                              ),
+                                              alignment: Alignment.centerLeft,
+                                              child: Semantics(
+                                                label: '추이 확인 중',
+                                                excludeSemantics: true,
+                                                child: RepaintBoundary(
+                                                  key: const ValueKey(
+                                                    'seat-note-wave',
+                                                  ),
+                                                  child: LoadingWave(
+                                                    color:
+                                                        palette.textSecondary,
+                                                    width: waveHeight * 5.0,
+                                                    height: waveHeight,
+                                                    periods: 5.0,
+                                                  ),
                                                 ),
                                               ),
+                                            )
+                                          : Align(
+                                              key: ValueKey(
+                                                'seat-note-${note ?? ''}',
+                                              ),
+                                              alignment: Alignment.centerLeft,
+                                              child: Text(
+                                                note ?? '',
+                                                style: noteStyle,
+                                              ),
                                             ),
-                                          )
-                                        : Align(
-                                            key: ValueKey(
-                                              'seat-note-${note ?? ''}',
-                                            ),
-                                            alignment: Alignment.centerLeft,
-                                            child: Text(
-                                              note ?? '',
-                                              style: noteStyle,
-                                            ),
-                                          ),
-                                  ),
+                                    ),
+                              ),
                             ),
-                          ),
-                          if (onDetail != null)
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              size: 16,
-                              color: noteColor,
-                              semanticLabel: '자세히',
-                            )
-                          else if (showWave)
-                            const SizedBox(height: 16),
-                        ],
-                      ),
-                    )
-                  : null,
-            ),
-          ],
+                            if (onDetail != null)
+                              ExcludeSemantics(
+                                child: Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 16,
+                                  color: noteColor,
+                                ),
+                              )
+                            else if (showWave)
+                              const SizedBox(height: 16),
+                          ],
+                        ),
+                      )
+                    : null,
+              ),
+            ],
+          ),
         ),
       ),
     );

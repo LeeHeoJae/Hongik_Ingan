@@ -101,6 +101,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byTooltip('좌석 추이를 불러오지 못했어요. 눌러서 다시 시도해요.'), findsOneWidget);
+      expect(find.text('좌석 추이를 불러오지 못했어요. 눌러서 다시 시도해요.'), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
       expect(find.text('노트북'), findsOneWidget);
       await tester.tap(find.byType(CompactWarningIcon));
       await tester.pumpAndSettle();
@@ -387,4 +389,82 @@ void main() {
     expect(find.text('평소보다 여유'), findsOneWidget);
     expect(tester.getSize(find.byType(SeatCard)), loadingSize);
   });
+
+  testWidgets(
+    'short large-text sheet shows close button and clamps chart tooltip',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 480);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final now = DateTime.now().toUtc();
+      final history = <String, dynamic>{
+        '노트북': {
+          'observedAt': now
+              .subtract(const Duration(minutes: 5))
+              .toIso8601String(),
+          'usual': 'busy',
+          'forecast': {
+            'seats30': 26,
+            'seats60': 21,
+            'full': false,
+            'fullAt': null,
+            'relieveAt': null,
+            'points': [
+              [33, 60],
+            ],
+          },
+          'today': [
+            [33, 60],
+          ],
+          'average': [
+            [33, 49],
+          ],
+        },
+      };
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2.0)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: SeatHistoryResults(
+              location: SeatLocation.tBuilding,
+              rooms: const [
+                Seat(
+                  name: '노트북',
+                  totalSeats: 80,
+                  usedSeats: 48,
+                  availableSeats: 32,
+                  usageRate: 60,
+                ),
+              ],
+              updatedAt: now,
+              roomWidth: 288,
+              fetchHistory: (_) async => history,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('당분간 자리가 있어요'));
+      await tester.pumpAndSettle();
+
+      expect(find.bySemanticsLabel('닫기'), findsOneWidget);
+      final chartFinder = find.bySemanticsLabel(RegExp('09시부터 24시까지의 사용률 그래프'));
+      await tester.ensureVisible(chartFinder);
+      await tester.pumpAndSettle();
+      final chartRect = tester.getRect(chartFinder);
+      await tester.tapAt(chartRect.center);
+      await tester.pump();
+      expect(find.text('16:30'), findsOneWidget);
+      final tooltipRect = tester.getRect(find.text('16:30'));
+      expect(tooltipRect.left, greaterThanOrEqualTo(chartRect.left));
+      expect(tooltipRect.right, lessThanOrEqualTo(chartRect.right));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
