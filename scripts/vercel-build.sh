@@ -24,7 +24,17 @@ if ! command -v flutter >/dev/null 2>&1; then
     FLUTTER_HOME="${FLUTTER_HOME:-$HOME/flutter}"
   fi
 
-  if [ ! -x "$FLUTTER_HOME/bin/flutter" ]; then
+  flutter_git_ok() {
+    [ -d "$FLUTTER_HOME/.git" ] && git -C "$FLUTTER_HOME" rev-parse HEAD >/dev/null 2>&1
+  }
+
+  # Vercel's build cache can strip or leave an empty .git directory, while Flutter requires a working git repo.
+  if [ -x "$FLUTTER_HOME/bin/flutter" ] && ! flutter_git_ok && [ -f "$FLUTTER_HOME/.flutter-git.tar" ]; then
+    rm -rf "$FLUTTER_HOME/.git"
+    tar -xf "$FLUTTER_HOME/.flutter-git.tar" -C "$FLUTTER_HOME"
+  fi
+
+  if [ ! -x "$FLUTTER_HOME/bin/flutter" ] || ! flutter_git_ok; then
     if [ -n "${VERCEL:-}" ] && [ "$FLUTTER_HOME" = "$VERCEL_CACHE_DIR/flutter-$FLUTTER_VERSION" ]; then
       mkdir -p "$VERCEL_CACHE_DIR"
       rm -rf "$VERCEL_CACHE_DIR"/flutter-*
@@ -32,6 +42,9 @@ if ! command -v flutter >/dev/null 2>&1; then
       rm -rf "$FLUTTER_HOME"
     fi
     git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$FLUTTER_HOME"
+    if [ -n "${VERCEL:-}" ] && [ -d "$FLUTTER_HOME/.git" ]; then
+      tar -cf "$FLUTTER_HOME/.flutter-git.tar" -C "$FLUTTER_HOME" .git
+    fi
   fi
 
   export PATH="$FLUTTER_HOME/bin:$PATH"

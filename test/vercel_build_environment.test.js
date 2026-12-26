@@ -52,9 +52,14 @@ test('Vercel build caches Flutter SDK and pub cache inside node_modules/.cache',
   const result = spawnSync(bash, ['-c', `
     cp() { :; }
     git() {
+      if [ "$1" = "-C" ] && [ "$3" = "rev-parse" ]; then
+        test -f "$2/.git/HEAD"
+        return $?
+      fi
       echo "git $*"
       local dest="\${@: -1}"
-      mkdir -p "$dest/bin"
+      mkdir -p "$dest/bin" "$dest/.git"
+      echo "ref: refs/heads/main" > "$dest/.git/HEAD"
       printf '#!/usr/bin/env bash\\necho "cached-flutter $*"\\n' > "$dest/bin/flutter"
       chmod +x "$dest/bin/flutter"
     }
@@ -73,6 +78,14 @@ test('Vercel build caches Flutter SDK and pub cache inside node_modules/.cache',
     echo "PUB_CACHE=$PUB_CACHE"
     echo "FLUTTER_HOME=$FLUTTER_HOME"
     test ! -d "$tmp/node_modules/.cache/flutter-0.0.0"
+    test -f "$FLUTTER_HOME/.flutter-git.tar"
+
+    # Simulate Vercel leaving an empty .git directory in the build cache on the next deploy.
+    rm -rf "$FLUTTER_HOME/.git"
+    mkdir -p "$FLUTTER_HOME/.git"
+    unset FLUTTER_HOME
+    VERCEL=1 VERCEL_ENV=production source "$script_path"
+    test -f "$FLUTTER_HOME/.git/HEAD"
   `], {
     encoding: 'utf8',
     env: {
@@ -87,4 +100,5 @@ test('Vercel build caches Flutter SDK and pub cache inside node_modules/.cache',
   assert.match(result.stdout, /FLUTTER_HOME=.*node_modules\/\.cache\/flutter-3\.50\.4/);
   assert.match(result.stdout, /cached-flutter pub get --enforce-lockfile/);
   assert.match(result.stdout, /cached-flutter build web --release --no-pub/);
+  assert.equal((result.stdout.match(/^git clone /gm) || []).length, 1);
 });
