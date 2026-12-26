@@ -247,6 +247,7 @@ class _MealChoiceControlsState extends ConsumerState<MealChoiceControls> {
           style: theme.textTheme.bodyMedium?.copyWith(
             color: resultColor,
             fontWeight: leading ? FontWeight.w700 : FontWeight.w600,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
     ];

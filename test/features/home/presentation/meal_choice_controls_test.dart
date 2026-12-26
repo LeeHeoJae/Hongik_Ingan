@@ -827,7 +827,8 @@ void main() {
     for (final account in <String?>[null, 'A123456']) {
       await mount(tester, account: account);
       final info = find.byTooltip('학식 투표 안내');
-      expect(tester.getSize(info), const Size(24, 24));
+      expect(tester.getSize(info).width, greaterThanOrEqualTo(36));
+      expect(tester.getSize(info).height, lessThanOrEqualTo(26));
       await tester.tap(info);
       await tester.pumpAndSettle();
       expect(find.text('학식 투표 안내'), findsOneWidget);

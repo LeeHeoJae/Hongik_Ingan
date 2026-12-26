@@ -23,14 +23,18 @@ class CafeteriaSelector extends StatelessWidget {
       orElse: () => ordered.first,
     );
 
-    return AppSegmentedSelector<CafeteriaMenu>(
-      items: ordered,
-      selectedItem: selected,
-      labelOf: (cafeteria) =>
-          CafeteriaMenuDisplayFormatter.shortCafeteriaName(cafeteria.name),
-      onSelected: (cafeteria) => onSelected(cafeteria.name),
-      height: 38,
-      fontSize: 13,
+    return Semantics(
+      container: true,
+      label: '식당 선택',
+      child: AppSegmentedSelector<CafeteriaMenu>(
+        items: ordered,
+        selectedItem: selected,
+        labelOf: (cafeteria) =>
+            CafeteriaMenuDisplayFormatter.shortCafeteriaName(cafeteria.name),
+        onSelected: (cafeteria) => onSelected(cafeteria.name),
+        height: 38,
+        fontSize: 13,
+      ),
     );
   }
 }

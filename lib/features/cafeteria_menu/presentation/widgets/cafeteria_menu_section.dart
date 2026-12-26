@@ -42,8 +42,10 @@ class CafeteriaMenuSection extends StatelessWidget {
               cafeteria.priceInfo.trim(),
             '식단을 길게 누르면 복사돼요.',
           ].join(' · '),
-          style: Theme.of(context).textTheme.bodySmall
-              ?.copyWith(color: palette.textSecondary),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: palette.textSecondary,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
         ),
         const SizedBox(height: 6),
         for (final meals in groups) ...[
@@ -132,19 +134,33 @@ class _MealSection extends StatelessWidget {
     };
 
     Widget mealContent(MealMenu meal) {
+      final optionLabel = hasChoices && !hasVote
+          ? _optionLabelFor(meals.indexOf(meal))
+          : null;
       return Semantics(
         container: hasChoices,
         label: hasChoices && !hasVote && meal.option == null
-            ? '식단 ${meals.indexOf(meal) + 1}'
+            ? optionLabel
             : null,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (optionLabel != null) ...[
+              Text(
+                optionLabel,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: palette.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 2),
+            ],
             if (!sameTime) ...[
               Text(
                 meal.time.trim().isEmpty ? '운영 시간 미제공' : meal.time.trim(),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: palette.textSecondary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
               const SizedBox(height: 6),
@@ -204,6 +220,7 @@ class _MealSection extends StatelessWidget {
         sharedTime.isEmpty ? '운영 시간 미제공' : sharedTime,
         style: theme.textTheme.bodySmall?.copyWith(
           color: palette.textSecondary,
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
       );
       if (!hasVote) {
@@ -227,10 +244,13 @@ class _MealSection extends StatelessWidget {
               child: IconButton(
                 onPressed: () => _showVoteInfo(context),
                 tooltip: '학식 투표 안내',
-                constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                constraints: BoxConstraints(
+                  minWidth: 36,
+                  minHeight: headerHeight,
+                ),
                 padding: EdgeInsets.zero,
                 style: IconButton.styleFrom(
-                  minimumSize: const Size(24, 24),
+                  minimumSize: Size(36, headerHeight),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   visualDensity: VisualDensity.standard,
                 ),

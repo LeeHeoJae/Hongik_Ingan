@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/haptics/app_haptics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:hongik_ingan/core/presentation/widgets/app_snack_bar.dart';
 import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
 import 'package:hongik_ingan/core/presentation/widgets/content_state_message.dart';
+import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
+import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/application/cafeteria_menu_controller.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/domain/cafeteria_menu.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/presentation/widgets/cafeteria_selector.dart';
@@ -23,6 +24,8 @@ class CafeteriaMenuContent extends ConsumerWidget {
     final cafeteria = state.selectedCafeteria;
     final hasMenu =
         menu?.status == MenuDayStatus.loaded && cafeteria?.hasMenu == true;
+    final palette =
+        Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
     return LayoutBuilder(
       builder: (context, constraints) {
         final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
@@ -39,12 +42,15 @@ class CafeteriaMenuContent extends ConsumerWidget {
                 '${state.isShowingCurrentWeek ? '이번 주' : '다음 주'} · '
                 '${MenuDateRange.monthDayLabel(state.dates.first)} ~ '
                 '${MenuDateRange.monthDayLabel(state.dates.last)}',
-                style: Theme.of(context).textTheme.bodyMedium,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
               if (state.isShowingCurrentWeek)
-                Text(
+                KeepWordsText(
                   '다음 주 식단이 아직 공개되지 않아 이번 주 식단을 보여드려요.',
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: palette.textSecondary),
                 ),
               const SizedBox(height: 8),
             ],
@@ -77,20 +83,7 @@ class CafeteriaMenuContent extends ConsumerWidget {
                     onRetry: () {
                       final selectedDate = state.selectedDate;
                       AppHaptics.instance.runAction(
-                        () async {
-                          await controller.refresh();
-                          if (!context.mounted) return;
-                          final updated = ref
-                              .read(cafeteriaMenuControllerProvider)
-                              .selectedMenu;
-                          if (updated?.refreshError != null &&
-                              MenuDateRange.isSameDate(
-                                updated!.date,
-                                selectedDate,
-                              )) {
-                            showAppSnackBar(context, '새 메뉴를 불러오지 못했어요.');
-                          }
-                        },
+                        controller.refresh,
                         isCurrent: () =>
                             context.mounted &&
                             MenuDateRange.isSameDate(

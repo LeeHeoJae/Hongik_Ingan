@@ -21,13 +21,17 @@ class CafeteriaMenuDateSelector extends StatelessWidget {
       orElse: () => dates.first,
     );
 
-    return AppSegmentedSelector<DateTime>(
-      items: dates,
-      selectedItem: selected,
-      labelOf: MenuDateRange.weekdayLabel,
-      onSelected: onSelected,
-      height: 36,
-      fontSize: 14,
+    return Semantics(
+      container: true,
+      label: '요일 선택',
+      child: AppSegmentedSelector<DateTime>(
+        items: dates,
+        selectedItem: selected,
+        labelOf: MenuDateRange.weekdayLabel,
+        onSelected: onSelected,
+        height: 36,
+        fontSize: 14,
+      ),
     );
   }
 }
