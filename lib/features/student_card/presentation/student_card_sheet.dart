@@ -114,16 +114,19 @@ Future<void> showStudentCardModal(BuildContext context, String userId) async {
   );
 
   if (isSheet) {
-    await showAppBottomSheet<void>(context: context, builder: (_) => content);
+    await showAppBottomSheet<void>(
+      context: context,
+      showDragHandle: media.size.height >= 600,
+      builder: (_) => content,
+    );
   } else {
     await showAppDialog<void>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (_) => Dialog(
         constraints: const BoxConstraints(maxWidth: 380),
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        contentPadding: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
-        content: SizedBox(width: 380, child: content),
+        child: SizedBox(width: 380, child: content),
       ),
     );
   }
@@ -354,11 +357,13 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
     });
 
     final theme = Theme.of(context);
+    final shortSheet =
+        widget.sheetPresentation && MediaQuery.sizeOf(context).height < 600;
     return SingleChildScrollView(
       // The sheet's buttons stay clear of the edge, within a thumb's reach.
       padding: EdgeInsets.fromLTRB(
         16,
-        widget.sheetPresentation ? 0 : 16,
+        widget.sheetPresentation ? (shortSheet ? 8 : 0) : 16,
         16,
         widget.sheetPresentation ? 40 : 16,
       ),
@@ -405,7 +410,7 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
   Widget _buildHeader(ThemeData theme) {
     return Row(
       children: [
-        const AppDialogIcon(Icons.qr_code_2_rounded),
+        const ExcludeSemantics(child: AppDialogIcon(Icons.qr_code_2_rounded)),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
@@ -419,8 +424,7 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
         if (!widget.sheetPresentation)
           IconButton(
             onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(Icons.close_rounded),
-            tooltip: '닫기',
+            icon: const Icon(Icons.close_rounded, semanticLabel: '닫기'),
           ),
       ],
     );
@@ -459,7 +463,14 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
         final maxSide = constraints.maxWidth.isFinite
             ? constraints.maxWidth
             : 320.0;
-        final qrSize = math.min(320.0, math.max(160.0, maxSide));
+        final viewportHeight = MediaQuery.sizeOf(context).height;
+        final heightLimit = viewportHeight < 600
+            ? math.max(160.0, viewportHeight * 0.45)
+            : 320.0;
+        final qrSize = math.min(
+          320.0,
+          math.min(heightLimit, math.max(160.0, maxSide)),
+        );
 
         final content = Column(
           mainAxisSize: MainAxisSize.min,
@@ -524,7 +535,7 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
                                     Icon(
                                       Icons.error_outline_rounded,
                                       size: 32,
-                                      color: palette.brandRed,
+                                      color: colorScheme.error,
                                     ),
                                     const SizedBox(height: 10),
                                     KeepWordsText(
@@ -582,7 +593,7 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
                   ),
                 ],
               ),
-              Text(
+              KeepWordsText(
                 '시간이 끝나면 새 QR로 바뀌어요.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(

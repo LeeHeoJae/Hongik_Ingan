@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:hongik_ingan/core/presentation/app_motion.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_animated_switcher.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_snack_bar.dart';
 import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
+import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -22,7 +26,8 @@ class UpdateDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette =
+        Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
     final info = result.info;
     final releaseNotes = info?.notice.trim() ?? '';
     final checking =
@@ -69,16 +74,15 @@ class UpdateDialog extends StatelessWidget {
               );
         final reduceMotion = MediaQuery.disableAnimationsOf(context);
         return AppDialog(
-          leading: AppAnimatedSwitcher(
-            child: AppDialogIcon(icon, key: ValueKey(icon)),
+          leading: ExcludeSemantics(
+            child: AppAnimatedSwitcher(
+              child: AppDialogIcon(icon, key: ValueKey(icon)),
+            ),
           ),
           title: AppAnimatedSwitcher(
             layoutBuilder: (current, previous) => Stack(
               alignment: Alignment.centerLeft,
-              children: [
-                for (final outgoing in previous) outgoing,
-                ?current,
-              ],
+              children: [for (final outgoing in previous) outgoing, ?current],
             ),
             child: KeepWordsText(title, key: ValueKey(title)),
           ),
@@ -102,7 +106,7 @@ class UpdateDialog extends StatelessWidget {
                       KeepWordsText(
                         description,
                         style: TextStyle(
-                          color: colorScheme.onSurfaceVariant,
+                          color: palette.textSecondary,
                           height: 1.5,
                         ),
                       ),
@@ -117,7 +121,10 @@ class UpdateDialog extends StatelessWidget {
                     if (latest == null)
                       Text(
                         '현재 버전 v$currentVersion',
-                        style: TextStyle(color: colorScheme.onSurfaceVariant),
+                        style: TextStyle(
+                          color: palette.textSecondary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       )
                     else
                       Container(
@@ -127,7 +134,7 @@ class UpdateDialog extends StatelessWidget {
                           vertical: 14,
                         ),
                         decoration: BoxDecoration(
-                          color: colorScheme.surfaceContainerHighest,
+                          color: palette.cardSurfaceMuted,
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: stackedVersions
@@ -142,14 +149,16 @@ class UpdateDialog extends StatelessWidget {
                             : Row(
                                 children: [
                                   Expanded(child: current),
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                    ),
-                                    child: Icon(
-                                      Icons.arrow_forward_rounded,
-                                      color: colorScheme.onSurfaceVariant,
-                                      size: 18,
+                                  ExcludeSemantics(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                      ),
+                                      child: Icon(
+                                        Icons.arrow_forward_rounded,
+                                        color: palette.textSecondary,
+                                        size: 18,
+                                      ),
                                     ),
                                   ),
                                   Expanded(child: latest),
@@ -169,7 +178,7 @@ class UpdateDialog extends StatelessWidget {
                             ? '업데이트 내역이 제공되지 않았어요.'
                             : releaseNotes,
                         style: TextStyle(
-                          color: colorScheme.onSurfaceVariant,
+                          color: palette.textSecondary,
                           height: 1.5,
                         ),
                       ),
@@ -188,7 +197,8 @@ class UpdateDialog extends StatelessWidget {
                 ),
           action: info != null
               ? FilledButton(
-                  onPressed: () => launchUpdateUrl(info.updateUrl),
+                  onPressed: () =>
+                      unawaited(_openUpdate(context, info.updateUrl)),
                   child: const Text('업데이트하기'),
                 )
               : result.status == UpdateCheckStatus.failed
@@ -217,10 +227,11 @@ class _VersionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final palette = theme.extension<HongikPalette>() ?? HongikPalette.light;
     final color = highlighted
-        ? colorScheme.primary
-        : colorScheme.onSurfaceVariant;
+        ? theme.colorScheme.primary
+        : palette.textSecondary;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -230,14 +241,30 @@ class _VersionLabel extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           'v$version',
-          style: TextStyle(color: color, fontWeight: FontWeight.w700),
+          style: TextStyle(
+            color: color,
+            fontWeight: FontWeight.w700,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
         ),
       ],
     );
   }
 }
 
-Future<void> launchUpdateUrl(String url) async {
-  final updateUri = Uri.parse(url);
-  await launchUrl(updateUri, mode: LaunchMode.externalApplication);
+Future<void> _openUpdate(BuildContext context, String url) async {
+  final launched = await launchUpdateUrl(url);
+  if (!launched && context.mounted) {
+    showAppSnackBar(context, '업데이트 페이지를 열지 못했어요.');
+  }
+}
+
+Future<bool> launchUpdateUrl(String url) async {
+  final updateUri = Uri.tryParse(url);
+  if (updateUri == null || !updateUri.hasScheme) return false;
+  try {
+    return await launchUrl(updateUri, mode: LaunchMode.externalApplication);
+  } on Object {
+    return false;
+  }
 }
