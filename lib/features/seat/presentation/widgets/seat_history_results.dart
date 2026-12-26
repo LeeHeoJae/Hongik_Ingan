@@ -978,8 +978,9 @@ class _ChartPainter extends CustomPainter {
       for (var i = 1; i < points.length; i++) {
         // 수집이 누락된 구간은 잇지 않는다.
         if (points[i].$1 - points[i - 1].$1 > 1) continue;
-        if (points[i - 1].$1 < _chartStart || points[i].$1 > _chartEnd)
+        if (points[i - 1].$1 < _chartStart || points[i].$1 > _chartEnd) {
           continue;
+        }
         final from = offset(points[i - 1]);
         final to = offset(points[i]);
         if (filled) {
