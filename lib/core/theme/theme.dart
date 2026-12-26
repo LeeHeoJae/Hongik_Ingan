@@ -34,6 +34,11 @@ var themeData = ThemeData(
         surfaceTint: Colors.transparent,
       ),
   extensions: const [HongikPalette.light],
+  textSelectionTheme: TextSelectionThemeData(
+    cursorColor: AppColor.hkActionBlue,
+    selectionColor: AppColor.hkActionBlue.withValues(alpha: 0.2),
+    selectionHandleColor: AppColor.hkActionBlue,
+  ),
   tooltipTheme: const TooltipThemeData(
     waitDuration: Duration(milliseconds: 500),
     exitDuration: Duration.zero,
@@ -83,6 +88,8 @@ var themeData = ThemeData(
     backgroundColor: AppColor.hkWhite,
     surfaceTintColor: Colors.transparent,
     clipBehavior: Clip.antiAlias,
+    dragHandleSize: Size(36, 4),
+    dragHandleColor: AppColor.hkLightGray,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -146,6 +153,11 @@ var darkThemeData = ThemeData(
         surfaceTint: Colors.transparent,
       ),
   extensions: const [HongikPalette.dark],
+  textSelectionTheme: TextSelectionThemeData(
+    cursorColor: AppColor.darkAccentBlue,
+    selectionColor: AppColor.darkAccentBlue.withValues(alpha: 0.28),
+    selectionHandleColor: AppColor.darkAccentBlue,
+  ),
   tooltipTheme: const TooltipThemeData(
     waitDuration: Duration(milliseconds: 500),
     exitDuration: Duration.zero,
@@ -208,6 +220,8 @@ var darkThemeData = ThemeData(
     backgroundColor: AppColor.darkSurface,
     surfaceTintColor: Colors.transparent,
     clipBehavior: Clip.antiAlias,
+    dragHandleSize: Size(36, 4),
+    dragHandleColor: AppColor.darkCardOutline,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),

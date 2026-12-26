@@ -22,6 +22,7 @@ Future<T?> showAppDialog<T>({
   required WidgetBuilder builder,
   bool barrierDismissible = true,
 }) {
+  FocusManager.instance.primaryFocus?.unfocus();
   return Navigator.of(context, rootNavigator: true).push(
     createAppDialogRoute<T>(
       context: context,
@@ -36,12 +37,18 @@ Future<T?> showAppBottomSheet<T>({
   required WidgetBuilder builder,
   bool? showDragHandle,
 }) {
+  FocusManager.instance.primaryFocus?.unfocus();
   final media = MediaQuery.of(context);
   return showModalBottomSheet<T>(
     context: context,
     sheetAnimationStyle: media.disableAnimations
         ? AnimationStyle.noAnimation
-        : null,
+        : const AnimationStyle(
+            duration: Duration(milliseconds: 300),
+            reverseDuration: Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
+          ),
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: showDragHandle ?? true,

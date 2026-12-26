@@ -171,6 +171,25 @@ void main() {
       expect(stored['flutter.theme_mode'], 'light');
     },
   );
+
+  test(
+    'last_seen_version loads and keeps its confirmed value on failed write',
+    () async {
+      stored = {'flutter.last_seen_version': '1.6.0'};
+      final config = AppConfig(userDao: _UserDao());
+      await config.init();
+      expect(config.lastSeenVersion, '1.6.0');
+
+      failWrite = true;
+      await expectLater(config.setLastSeenVersion('1.7.0'), throwsStateError);
+      expect(config.lastSeenVersion, '1.6.0');
+
+      failWrite = false;
+      await config.setLastSeenVersion('1.7.0');
+      expect(config.lastSeenVersion, '1.7.0');
+      expect(stored['flutter.last_seen_version'], '1.7.0');
+    },
+  );
 }
 
 class _UserDao extends UserDao {

@@ -712,6 +712,13 @@ class _MemoryConfig implements AppConfig {
   }
 
   @override
+  String? lastSeenVersion;
+  @override
+  Future<void> setLastSeenVersion(String value) async {
+    lastSeenVersion = value;
+  }
+
+  @override
   String? savedId = 'STUDENT';
   @override
   String? savedPw = 'password';

@@ -12,12 +12,16 @@ import 'core/app_info.dart';
 import 'core/logging/logger.dart';
 import 'core/logging/keyboard_diagnostics.dart';
 import 'core/logging/startup_timeline.dart';
+import 'core/presentation/widgets/app_error_view.dart';
 import 'core/network/school_transport_provider.dart';
 import 'features/home/application/home_controller.dart';
 
 Future<void> main() async {
   StartupTimeline.start();
   WidgetsFlutterBinding.ensureInitialized();
+  if (!kDebugMode) {
+    ErrorWidget.builder = (_) => const AppErrorView();
+  }
   initializeKeyboardViewport();
 
   await initLogger();
@@ -29,6 +33,7 @@ Future<void> main() async {
 
   // 앱 정보와 학교 연결 준비는 서로 의존하지 않으므로 동시에 진행한다.
   final appInfo = PackageInfo.fromPlatform().then(AppInfo.initialize);
+  AppInfo.initialization = appInfo;
   // 웹은 앱 정보를 네트워크(version.json)로 받으므로 첫 화면이 기다리지 않는다.
   // 디버그 빌드는 첫 화면의 배지에 버전을 표시하므로 기다린다.
   const waitForAppInfo = !kIsWeb || kDebugMode;

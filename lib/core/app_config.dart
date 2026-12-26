@@ -29,9 +29,11 @@ class AppConfig {
   bool _rememberMe = false;
   bool _autoLogin = false;
   String? _themeModeName;
+  String? _lastSeenVersion;
   bool _rememberMeWritten = false;
   bool _autoLoginWritten = false;
   bool _themeModeWritten = false;
+  bool _lastSeenVersionWritten = false;
   bool _credentialsCleared = false;
   bool _passwordCleared = false;
 
@@ -63,10 +65,12 @@ class AppConfig {
     final rememberMe = prefs.getBool('remember_me') ?? false;
     final autoLogin = prefs.getBool('auto_login') ?? false;
     final themeModeName = prefs.getString('theme_mode');
+    final lastSeenVersion = prefs.getString('last_seen_version');
     final credentials = rememberMe ? await _userDao.load() : (null, null);
     if (!_rememberMeWritten) _rememberMe = rememberMe;
     if (!_autoLoginWritten) _autoLogin = autoLogin;
     if (!_themeModeWritten) _themeModeName = themeModeName;
+    if (!_lastSeenVersionWritten) _lastSeenVersion = lastSeenVersion;
     if (!_credentialsCleared) {
       savedId = credentials.$1;
       if (!_passwordCleared) savedPw = credentials.$2;
@@ -100,6 +104,14 @@ class AppConfig {
     _themeModeName = value;
   }
 
+  String? get lastSeenVersion => _lastSeenVersion;
+
+  Future<void> setLastSeenVersion(String value) async {
+    await _setString('last_seen_version', value);
+    _lastSeenVersionWritten = true;
+    _lastSeenVersion = value;
+  }
+
   Future<void> _setBool(String key, bool value) async {
     final prefs = _prefs ?? await _loadPreferences();
     if (!await prefs.setBool(key, value)) {
@@ -110,7 +122,7 @@ class AppConfig {
   Future<void> _setString(String key, String value) async {
     final prefs = _prefs ?? await _loadPreferences();
     if (!await prefs.setString(key, value)) {
-      throw StateError('Theme settings could not be saved.');
+      throw StateError('App settings could not be saved.');
     }
   }
 }

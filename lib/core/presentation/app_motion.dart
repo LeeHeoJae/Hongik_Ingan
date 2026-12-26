@@ -3,10 +3,10 @@ import 'package:flutter/animation.dart';
 /// Shared timing for content changes and coordinated home layout transitions.
 abstract final class AppMotion {
   static const contentDuration = Duration(milliseconds: 220);
-  static const layoutDuration = Duration(milliseconds: 400);
+  static const layoutDuration = Duration(milliseconds: 320);
 
-  /// Slow enough to follow, since browsing days or buildings repeats it.
-  static const resizeDuration = Duration(milliseconds: 600);
+  /// Short enough for quick day/building browsing while staying readable.
+  static const resizeDuration = Duration(milliseconds: 300);
 
   static const layoutIncomingCurve = Interval(
     0.2,

@@ -15,6 +15,7 @@ void showAppSnackBar(
     ..showSnackBar(
       SnackBar(
         content: KeepWordsText(message),
+        behavior: SnackBarBehavior.floating,
         width: screenWidth >= 480 ? 320 : null,
         duration: duration,
       ),
