@@ -81,18 +81,9 @@ void main() {
       classScheduleFor(periods, _monday(9, 0))?.label,
       '다음 · 운영체제 · 14:00~14:50 · K201',
     );
-    expect(
-      classScheduleFor(periods, _monday(15, 0))?.label,
-      '다음 · 자료구조 · 내일 10:00~11:50 · T101',
-    );
-    expect(
-      classScheduleFor(periods, _tuesday(11, 50))?.label,
-      '다음 · 운영체제 · 월요일 14:00~14:50 · K201',
-    );
-    expect(
-      classScheduleFor([periods.last], _monday(15, 0))?.label,
-      '다음 · 운영체제 · 월요일 14:00~14:50 · K201',
-    );
+    expect(classScheduleFor(periods, _monday(15, 0)), isNull);
+    expect(classScheduleFor(periods, _tuesday(11, 50)), isNull);
+    expect(classScheduleFor([periods.last], _monday(15, 0)), isNull);
     expect(classScheduleFor(const [], _monday(9, 0)), isNull);
   });
 

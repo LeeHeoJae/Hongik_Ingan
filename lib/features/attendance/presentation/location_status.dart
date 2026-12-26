@@ -239,9 +239,18 @@ class LocationStatusLine extends ConsumerWidget {
         !loading &&
         position != null &&
         position.accuracy > _inaccurateAccuracyMeters;
-    final statusColor = inaccurate
+    final statusColor = inaccurate || failed
         ? theme.colorScheme.error
         : theme.colorScheme.onSurfaceVariant;
+    final label = Text(
+      status,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: statusColor,
+        fontSize: 13,
+      ),
+    );
     return TextButton(
       key: const ValueKey('attendance-location-status'),
       onPressed: loading
@@ -254,15 +263,16 @@ class LocationStatusLine extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 4),
         alignment: Alignment.centerLeft,
       ),
-      child: Text(
-        status,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: statusColor,
-          fontSize: 13,
-        ),
-      ),
+      child: loading
+          ? label
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(child: label),
+                const SizedBox(width: 4),
+                Icon(Icons.refresh_rounded, size: 16, color: statusColor),
+              ],
+            ),
     );
   }
 }

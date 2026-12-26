@@ -36,7 +36,6 @@ class ClassPeriod {
 
 const _periodMinutes = 50;
 const _attendanceWindowMinutes = 5;
-const _weekdayNames = ['월', '화', '수', '목', '금', '토', '일'];
 
 /// 교시 시작 전후 5분인지 여부. 연속 수업도 교시마다 출결한다.
 bool isAttendanceWindow(List<ClassPeriod> periods, DateTime campusNow) {
@@ -73,31 +72,30 @@ class ClassSchedule {
   int get hashCode => label.hashCode;
 }
 
-/// 진행 중인 수업, 없으면 일주일 안의 다음 수업을 안내한다.
+/// 오늘 진행 중인 수업이나 남은 다음 수업을 안내한다. 오늘 수업이 끝나면 null.
 ClassSchedule? classScheduleFor(List<ClassPeriod> periods, DateTime campusNow) {
-  if (periods.isEmpty) return null;
+  final today =
+      periods.where((period) => period.weekday == campusNow.weekday).toList()
+        ..sort((a, b) => a.startMinute - b.startMinute);
+  if (today.isEmpty) return null;
   final now = campusNow.hour * 60 + campusNow.minute;
-  int daysAhead(ClassPeriod period) => (period.weekday - campusNow.weekday) % 7;
-  // 오늘부터 가까운 순서.
-  final sorted = [...periods]
-    ..sort((a, b) {
-      final days = daysAhead(a) - daysAhead(b);
-      return days != 0 ? days : a.startMinute - b.startMinute;
-    });
 
-  for (var index = 0; index < sorted.length; index++) {
-    final first = sorted[index];
+  for (var index = 0; index < today.length; index++) {
+    final first = today[index];
     // 같은 과목의 연속 교시는 한 수업으로 본다.
     var last = first;
-    while (index + 1 < sorted.length &&
-        sorted[index + 1].weekday == first.weekday &&
-        sorted[index + 1].name == first.name &&
-        sorted[index + 1].period == last.period + 1) {
-      last = sorted[++index];
+    while (index + 1 < today.length &&
+        today[index + 1].name == first.name &&
+        today[index + 1].period == last.period + 1) {
+      last = today[++index];
     }
-    final days = daysAhead(first);
-    if (days > 0 || now < first.startMinute) {
-      return _nextSchedule(first, last, days);
+    if (now < first.startMinute) {
+      return ClassSchedule(
+        when: '다음',
+        name: first.name,
+        time: _timeRange(first, last),
+        room: first.room,
+      );
     }
     if (now < last.startMinute + _periodMinutes) {
       return ClassSchedule(
@@ -108,35 +106,7 @@ ClassSchedule? classScheduleFor(List<ClassPeriod> periods, DateTime campusNow) {
       );
     }
   }
-  // 오늘 끝난 수업뿐이면 다음 주의 첫 수업이다.
-  final first = sorted.first;
-  var last = first;
-  for (var index = 1; index < sorted.length; index++) {
-    final next = sorted[index];
-    if (next.weekday == first.weekday &&
-        next.name == first.name &&
-        next.period == last.period + 1) {
-      last = next;
-    } else {
-      break;
-    }
-  }
-  return _nextSchedule(first, last, 7);
-}
-
-ClassSchedule _nextSchedule(ClassPeriod first, ClassPeriod last, int days) {
-  final range = _timeRange(first, last);
-  final time = switch (days) {
-    0 => range,
-    1 => '내일 $range',
-    _ => '${_weekdayNames[first.weekday - 1]}요일 $range',
-  };
-  return ClassSchedule(
-    when: '다음',
-    name: first.name,
-    time: time,
-    room: first.room,
-  );
+  return null;
 }
 
 String _timeRange(ClassPeriod first, ClassPeriod last) =>

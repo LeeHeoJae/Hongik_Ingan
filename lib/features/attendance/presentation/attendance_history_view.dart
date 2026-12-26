@@ -275,6 +275,7 @@ class _HistoryRecord extends StatelessWidget {
                     style: TextStyle(
                       color: theme.colorScheme.onSurface,
                       fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
@@ -282,7 +283,12 @@ class _HistoryRecord extends StatelessWidget {
               style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
             ),
             const SizedBox(height: 4),
-            Text('요청 시각  $timestamp', style: secondaryStyle),
+            Text(
+              '요청 시각  $timestamp',
+              style: secondaryStyle?.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
           ],
         ),
       ),

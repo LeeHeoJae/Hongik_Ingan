@@ -25,7 +25,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(attendance.requests, 1);
     expect(find.text('홍익대로부터 100m'), findsOneWidget);
-    expect(find.byIcon(Icons.refresh_rounded), findsNothing);
+    expect(find.byIcon(Icons.refresh_rounded), findsOneWidget);
 
     attendance.showLecture();
     await tester.pumpAndSettle();
@@ -152,6 +152,10 @@ void main() {
 
     attendance.fails = false;
     expect(find.text('위치 확인 실패'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text('위치 확인 실패')).style!.color,
+      themeData.colorScheme.error,
+    );
     await tester.tap(find.text('위치 확인 실패'));
     await tester.pumpAndSettle();
     expect(attendance.requests, 2);

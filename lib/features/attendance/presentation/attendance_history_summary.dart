@@ -30,6 +30,7 @@ class AttendanceHistorySummary extends ConsumerWidget {
     final secondary = theme.textTheme.bodySmall?.copyWith(
       color: palette.textSecondary,
       height: 1.4,
+      fontFeatures: const [FontFeature.tabularFigures()],
     );
     Widget historyAction() => TextButton.icon(
       key: const ValueKey('attendance-history-summary-action'),

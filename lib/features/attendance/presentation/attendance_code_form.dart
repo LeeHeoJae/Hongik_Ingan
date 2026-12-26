@@ -88,7 +88,7 @@ class _AttendanceCodeDialogState extends State<AttendanceCodeDialog>
     if (widget.flow!.value.stage != AttendanceDialogStage.input &&
         _submittedMedia == null) {
       _submittedMedia = MediaQuery.of(context);
-      FocusScope.of(context).unfocus();
+      FocusManager.instance.primaryFocus?.unfocus();
     }
     setState(() {});
   }
@@ -342,14 +342,14 @@ class _AttendanceCodeFormState extends State<AttendanceCodeForm> {
   void _submit() {
     if (_finished || _controller.text.length != 4) return;
     _finished = true;
-    FocusScope.of(context).unfocus();
+    FocusManager.instance.primaryFocus?.unfocus();
     widget.onSubmit(_controller.text);
   }
 
   void _cancel() {
     if (_finished) return;
     _finished = true;
-    FocusScope.of(context).unfocus();
+    FocusManager.instance.primaryFocus?.unfocus();
     widget.onCancel();
   }
 
@@ -521,6 +521,7 @@ class _AttendanceCodeFormState extends State<AttendanceCodeForm> {
             child: SingleChildScrollView(
               key: ValueKey(name),
               controller: _scrollController,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               child: child,
             ),
           ),

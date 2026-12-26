@@ -292,36 +292,41 @@ class _SchoolAttendanceTableState extends ConsumerState<SchoolAttendanceTable> {
                                   ),
                                 ),
                                 Expanded(
-                                  child: SingleChildScrollView(
-                                    key: const ValueKey(
-                                      'attendance-table-heading',
-                                    ),
-                                    controller: _heading,
-                                    scrollDirection: Axis.horizontal,
-                                    child: Row(
-                                      children: [
-                                        for (final slot in grid.slots)
-                                          SizedBox(
-                                            width: columnWidth,
-                                            height: headerHeight,
-                                            child: Center(
-                                              child: Padding(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 8,
+                                  child: _HorizontalEdgeFade(
+                                    controller: _horizontal,
+                                    enabled: contentWidth > viewportWidth,
+                                    child: SingleChildScrollView(
+                                      key: const ValueKey(
+                                        'attendance-table-heading',
+                                      ),
+                                      controller: _heading,
+                                      scrollDirection: Axis.horizontal,
+                                      child: Row(
+                                        children: [
+                                          for (final slot in grid.slots)
+                                            SizedBox(
+                                              width: columnWidth,
+                                              height: headerHeight,
+                                              child: Center(
+                                                child: Padding(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 8,
+                                                      ),
+                                                  child: Semantics(
+                                                    header: true,
+                                                    child: Text(
+                                                      _scheduleLabel(slot.$1),
+                                                      style: headingStyle,
+                                                      textAlign:
+                                                          TextAlign.center,
                                                     ),
-                                                child: Semantics(
-                                                  header: true,
-                                                  child: Text(
-                                                    _scheduleLabel(slot.$1),
-                                                    style: headingStyle,
-                                                    textAlign: TextAlign.center,
                                                   ),
                                                 ),
                                               ),
                                             ),
-                                          ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -399,42 +404,47 @@ class _SchoolAttendanceTableState extends ConsumerState<SchoolAttendanceTable> {
                                       ),
                                     ),
                                     Expanded(
-                                      child: SingleChildScrollView(
-                                        key: const PageStorageKey(
-                                          'attendance-table-horizontal',
-                                        ),
+                                      child: _HorizontalEdgeFade(
                                         controller: _horizontal,
-                                        scrollDirection: Axis.horizontal,
-                                        child: SizedBox(
-                                          width: contentWidth,
-                                          child: Column(
-                                            children: [
-                                              for (
-                                                var index = 0;
-                                                index < grid.weeks.length;
-                                                index++
-                                              )
-                                                Row(
-                                                  children: [
-                                                    for (final slot
-                                                        in grid.slots)
-                                                      _cell(
-                                                        grid.rows[grid
-                                                            .weeks[index]]?[slot],
-                                                        week: grid.weeks[index],
-                                                        slot: slot,
-                                                        width: columnWidth,
-                                                        height:
-                                                            rowHeights[index],
-                                                        statusStyle:
-                                                            statusStyle,
-                                                        secondaryStyle:
-                                                            secondaryStyle,
-                                                        palette: palette,
-                                                      ),
-                                                  ],
-                                                ),
-                                            ],
+                                        enabled: contentWidth > viewportWidth,
+                                        child: SingleChildScrollView(
+                                          key: const PageStorageKey(
+                                            'attendance-table-horizontal',
+                                          ),
+                                          controller: _horizontal,
+                                          scrollDirection: Axis.horizontal,
+                                          child: SizedBox(
+                                            width: contentWidth,
+                                            child: Column(
+                                              children: [
+                                                for (
+                                                  var index = 0;
+                                                  index < grid.weeks.length;
+                                                  index++
+                                                )
+                                                  Row(
+                                                    children: [
+                                                      for (final slot
+                                                          in grid.slots)
+                                                        _cell(
+                                                          grid.rows[grid
+                                                              .weeks[index]]?[slot],
+                                                          week:
+                                                              grid.weeks[index],
+                                                          slot: slot,
+                                                          width: columnWidth,
+                                                          height:
+                                                              rowHeights[index],
+                                                          statusStyle:
+                                                              statusStyle,
+                                                          secondaryStyle:
+                                                              secondaryStyle,
+                                                          palette: palette,
+                                                        ),
+                                                    ],
+                                                  ),
+                                              ],
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -582,4 +592,63 @@ class _AttendanceGrid {
   final slots = <(String, int)>[];
   final weeks = <int>[];
   final rows = <int, Map<(String, int), SchoolAttendanceEntry>>{};
+}
+
+class _HorizontalEdgeFade extends StatelessWidget {
+  const _HorizontalEdgeFade({
+    required this.controller,
+    required this.enabled,
+    required this.child,
+  });
+
+  final ScrollController controller;
+  final bool enabled;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) return child;
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, child) {
+        final position =
+            controller.hasClients && controller.positions.length == 1
+            ? controller.position
+            : null;
+        final fadeLeft =
+            position != null && position.hasPixels && position.pixels > 0.5;
+        final fadeRight =
+            position == null ||
+            !position.hasContentDimensions ||
+            position.pixels < position.maxScrollExtent - 0.5;
+        if (!fadeLeft && !fadeRight) return child!;
+        return ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (bounds) {
+            final edge = bounds.width <= 0
+                ? 0.0
+                : (20.0 / bounds.width).clamp(0.0, 0.18);
+            return LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [
+                fadeLeft ? Colors.transparent : Colors.black,
+                Colors.black,
+                Colors.black,
+                fadeRight ? Colors.transparent : Colors.black,
+              ],
+              stops: [
+                0.0,
+                fadeLeft ? edge : 0.0,
+                fadeRight ? 1.0 - edge : 1.0,
+                1.0,
+              ],
+            ).createShader(bounds);
+          },
+          child: child,
+        );
+      },
+      child: child,
+    );
+  }
 }

@@ -96,7 +96,7 @@ class _TimetableSheetViewState extends State<_TimetableSheetView> {
   void _showDetail(String detail) {
     _hideTimer?.cancel();
     setState(() => _selectedDetail = detail);
-    _hideTimer = Timer(const Duration(seconds: 3), () {
+    _hideTimer = Timer(const Duration(seconds: 5), () {
       if (mounted) setState(() => _selectedDetail = null);
     });
   }
@@ -115,6 +115,7 @@ class _TimetableSheetViewState extends State<_TimetableSheetView> {
         ? 4.0
         : 16.0;
     final horizontalPad = isSheet ? 16.0 : 24.0;
+    final showCloseButton = !isSheet || MediaQuery.sizeOf(context).height < 600;
     final selectedDetail = _selectedDetail;
     return Padding(
       padding: EdgeInsets.only(top: topInset, bottom: 16),
@@ -133,11 +134,12 @@ class _TimetableSheetViewState extends State<_TimetableSheetView> {
                   child: Text(
                     '시간표',
                     style: theme.textTheme.titleLarge?.copyWith(
+                      fontSize: 18,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-                if (!isSheet) ...[
+                if (showCloseButton) ...[
                   const SizedBox(width: 4),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
@@ -164,29 +166,43 @@ class _TimetableSheetViewState extends State<_TimetableSheetView> {
                   right: horizontalPad,
                   bottom: 8,
                   child: IgnorePointer(
+                    ignoring: selectedDetail == null,
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 180),
                       child: selectedDetail == null
                           ? const SizedBox.shrink()
-                          : Center(
+                          : Semantics(
                               key: ValueKey(selectedDetail),
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: theme.colorScheme.inverseSurface,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 10,
-                                  ),
-                                  child: KeepWordsText(
-                                    selectedDetail,
-                                    textAlign: TextAlign.center,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w500,
-                                      color: theme.colorScheme.onInverseSurface,
+                              liveRegion: true,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () {
+                                  _hideTimer?.cancel();
+                                  setState(() => _selectedDetail = null);
+                                },
+                                child: Center(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: theme.colorScheme.inverseSurface,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 10,
+                                      ),
+                                      child: KeepWordsText(
+                                        selectedDetail,
+                                        textAlign: TextAlign.center,
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w500,
+                                              color: theme
+                                                  .colorScheme
+                                                  .onInverseSurface,
+                                            ),
+                                      ),
                                     ),
                                   ),
                                 ),

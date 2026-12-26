@@ -224,7 +224,7 @@ void main() {
             .first,
       );
       expect(find.text('이전 기록'), findsOneWidget);
-      if (scenario.size.width < 960) {
+      if (scenario.size.width < 960 && scenario.size.height >= 600) {
         expect(find.bySemanticsLabel('닫기'), findsNothing);
         await tester.binding.handlePopRoute();
       } else {
@@ -589,25 +589,31 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('system back dismisses mobile records from course detail', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final service = _Service();
-    await tester.pumpWidget(_subject(service));
-    await tester.tap(find.byKey(const ValueKey('attendance-history-button')));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(ValueKey('attendance-course-${testCourse.key.id}')),
-    );
-    await tester.pumpAndSettle();
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.byType(AttendanceRecordsView), findsNothing);
-  });
+  testWidgets(
+    'system back returns to course list before dismissing mobile records',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final service = _Service();
+      await tester.pumpWidget(_subject(service));
+      await tester.tap(find.byKey(const ValueKey('attendance-history-button')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(ValueKey('attendance-course-${testCourse.key.id}')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(SchoolAttendanceTable), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(AttendanceRecordsView), findsOneWidget);
+      expect(find.byType(SchoolAttendanceTable), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(AttendanceRecordsView), findsNothing);
+    },
+  );
 
   for (final width in [390.0, 1440.0]) {
     for (final tab in AttendanceRecordsTab.values) {

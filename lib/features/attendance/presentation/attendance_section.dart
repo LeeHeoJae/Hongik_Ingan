@@ -281,6 +281,25 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final mobile = MediaQuery.sizeOf(context).width < 600;
+        Widget timetableButton() => TextButton.icon(
+          key: const ValueKey('attendance-timetable-button'),
+          onPressed: () =>
+              unawaited(showTimetableSheet(context, periods, campusNow)),
+          style: TextButton.styleFrom(
+            foregroundColor: palette.textSecondary,
+            minimumSize: const Size(32, 32),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.standard,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            textStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
+              fontSize: 13,
+              height: 1.3,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          icon: const Icon(Icons.calendar_today_rounded, size: 14),
+          label: const Text('시간표'),
+        );
         final statusMessage = AttendanceStatusMessage(
           key: const ValueKey('attendance-status-message'),
           title: _interactionError != null
@@ -294,6 +313,10 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
           isProminent: !hasDisplayLecture,
           trailing: mobile && hasDisplayLecture
               ? const LocationStatusLine()
+              : !hasDisplayLecture &&
+                    periods.isNotEmpty &&
+                    description != schedule?.label
+              ? timetableButton()
               : null,
           isError:
               displayError != null ||
@@ -384,6 +407,7 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
                             label: const Text('수업 정보 새로고침'),
                           ),
                         if (!mobile) const LocationStatusLine(),
+                        if (periods.isNotEmpty) timetableButton(),
                       ],
                     ),
                   ),

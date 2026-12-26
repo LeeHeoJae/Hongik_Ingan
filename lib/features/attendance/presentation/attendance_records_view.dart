@@ -180,10 +180,11 @@ class _AttendanceRecordsViewState extends ConsumerState<AttendanceRecordsView> {
     final topInset = isSheet
         ? (MediaQuery.sizeOf(context).height >= 600 ? 0.0 : 8.0)
         : 16.0;
+    final showCloseButton = !isSheet || MediaQuery.sizeOf(context).height < 600;
     return PopScope(
-      canPop: isSheet || !detailOpen,
+      canPop: !detailOpen,
       onPopInvokedWithResult: (didPop, result) {
-        if (!isSheet && !didPop && detailOpen) {
+        if (!didPop && detailOpen) {
           setState(() => _selectedCourse = null);
         }
       },
@@ -207,7 +208,7 @@ class _AttendanceRecordsViewState extends ConsumerState<AttendanceRecordsView> {
                   child: Text(
                     '출결 내역',
                     style: Theme.of(context).textTheme.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                        ?.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
                   ),
                 ),
                 // Keep the header height and title width stable across tabs.
@@ -217,7 +218,7 @@ class _AttendanceRecordsViewState extends ConsumerState<AttendanceRecordsView> {
                       ? _SchoolRefreshButton(course: _selectedCourse)
                       : null,
                 ),
-                if (!isSheet)
+                if (showCloseButton)
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close_rounded, semanticLabel: '닫기'),
