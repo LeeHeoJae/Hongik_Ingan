@@ -44,6 +44,47 @@ for (const environment of ['production', 'development']) {
     assert.ifError(result.error);
     assert.equal(result.status, 0, result.stderr);
     assert.doesNotMatch(result.stdout, /npm /);
-    assert.match(result.stdout, /flutter build web --release/);
+    assert.match(result.stdout, /flutter build web --release --no-pub/);
   });
 }
+
+test('Vercel build caches Flutter SDK and pub cache inside node_modules/.cache', () => {
+  const result = spawnSync(bash, ['-c', `
+    cp() { :; }
+    git() {
+      echo "git $*"
+      local dest="\${@: -1}"
+      mkdir -p "$dest/bin"
+      printf '#!/usr/bin/env bash\\necho "cached-flutter $*"\\n' > "$dest/bin/flutter"
+      chmod +x "$dest/bin/flutter"
+    }
+    node() { echo "node $*"; }
+    # Hide any system flutter so the Vercel SDK cache branch runs.
+    command() {
+      if [ "$1" = "-v" ] && [ "$2" = "flutter" ]; then return 1; fi
+      builtin command "$@"
+    }
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    mkdir -p "$tmp/node_modules/.cache/flutter-0.0.0"
+    script_path="$PWD/scripts/vercel-build.sh"
+    cd "$tmp"
+    VERCEL=1 VERCEL_ENV=production source "$script_path"
+    echo "PUB_CACHE=$PUB_CACHE"
+    echo "FLUTTER_HOME=$FLUTTER_HOME"
+    test ! -d "$tmp/node_modules/.cache/flutter-0.0.0"
+  `], {
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      PUB_CACHE: '',
+      FLUTTER_HOME: '',
+    },
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /PUB_CACHE=.*node_modules\/\.cache\/pub-cache/);
+  assert.match(result.stdout, /FLUTTER_HOME=.*node_modules\/\.cache\/flutter-3\.50\.4/);
+  assert.match(result.stdout, /cached-flutter pub get --enforce-lockfile/);
+  assert.match(result.stdout, /cached-flutter build web --release --no-pub/);
+});
