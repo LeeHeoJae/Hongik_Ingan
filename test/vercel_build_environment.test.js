@@ -51,17 +51,23 @@ for (const environment of ['production', 'development']) {
 test('Vercel build caches Flutter SDK and pub cache inside node_modules/.cache', () => {
   const result = spawnSync(bash, ['-c', `
     cp() { :; }
+    real_git=$(type -P git)
     git() {
-      if [ "$1" = "-C" ] && [ "$3" = "rev-parse" ]; then
-        test -f "$2/.git/HEAD"
+      if [ "$1" != "clone" ]; then
+        "$real_git" "$@"
         return $?
       fi
       echo "git $*"
       local dest="\${@: -1}"
-      mkdir -p "$dest/bin" "$dest/.git"
-      echo "ref: refs/heads/main" > "$dest/.git/HEAD"
+      mkdir -p "$dest/bin"
+      init_repo "$dest"
       printf '#!/usr/bin/env bash\\necho "cached-flutter $*"\\n' > "$dest/bin/flutter"
       chmod +x "$dest/bin/flutter"
+    }
+    init_repo() {
+      "$real_git" init -q "$1"
+      "$real_git" -C "$1" -c user.name=test -c user.email=test@example.com -c commit.gpgsign=false \\
+        commit -q --allow-empty -m init
     }
     node() { echo "node $*"; }
     # Hide any system flutter so the Vercel SDK cache branch runs.
@@ -71,6 +77,9 @@ test('Vercel build caches Flutter SDK and pub cache inside node_modules/.cache',
     }
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' EXIT
+    # Git deployments build inside the project's own repo, which git falls back to
+    # when the SDK's .git is broken.
+    init_repo "$tmp"
     mkdir -p "$tmp/node_modules/.cache/flutter-0.0.0"
     script_path="$PWD/scripts/vercel-build.sh"
     cd "$tmp"

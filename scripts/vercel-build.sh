@@ -25,7 +25,8 @@ if ! command -v flutter >/dev/null 2>&1; then
   fi
 
   flutter_git_ok() {
-    [ -d "$FLUTTER_HOME/.git" ] && git -C "$FLUTTER_HOME" rev-parse HEAD >/dev/null 2>&1
+    # --git-dir stops git from falling back to the project's own repo when .git is broken.
+    git --git-dir="$FLUTTER_HOME/.git" rev-parse HEAD >/dev/null 2>&1
   }
 
   # Vercel's build cache can strip or leave an empty .git directory, while Flutter requires a working git repo.
