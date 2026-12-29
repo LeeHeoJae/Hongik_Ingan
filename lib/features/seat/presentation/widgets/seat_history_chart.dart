@@ -11,9 +11,13 @@ import 'package:hongik_ingan/features/seat/domain/seat_history.dart';
 const _chartStart = 18;
 const _chartEnd = 48;
 
-int _slot(DateTime instant) {
+/// 예측 시각의 슬롯. 자정을 넘으면 48부터 이어서 센다.
+///
+/// 서버는 08시부터 24시 사이에 6시간 뒤까지만 예측하므로 08시 전은 다음 날이다.
+int _forecastSlot(DateTime instant) {
   final time = toCampusTime(instant);
-  return time.hour * 2 + time.minute ~/ 30;
+  final slot = time.hour * 2 + time.minute ~/ 30;
+  return slot < 16 ? slot + 48 : slot;
 }
 
 String _slotClock(int slot) =>
@@ -36,11 +40,13 @@ _ChartPainter _chartPainter(
   // 붐빌 것으로 예상하는 구간
   (int, int)? crowded;
   if (forecast != null && forecast.crowded && predicted.isNotEmpty) {
-    final start = forecast.full ? predicted.first.$1 : _slot(forecast.fullAt!);
-    final end = relieveAt == null ? predicted.last.$1 : _slot(relieveAt);
-    if (start < _chartEnd && end > start) {
-      crowded = (start, end > _chartEnd ? _chartEnd : end);
-    }
+    final start = forecast.full
+        ? predicted.first.$1
+        : math.max(_chartStart, _forecastSlot(forecast.fullAt!));
+    final end = relieveAt == null
+        ? predicted.last.$1
+        : math.min(_chartEnd, _forecastSlot(relieveAt));
+    if (end > start) crowded = (start, end);
   }
   return _ChartPainter(
     today: today,
@@ -56,7 +62,7 @@ _ChartPainter _chartPainter(
     fullColor: palette.seatCrowded,
     surfaceColor: palette.cardSurface,
     crowded: crowded,
-    endsCrowded: relieveAt == null,
+    endsCrowded: relieveAt == null || _forecastSlot(relieveAt) > _chartEnd,
     labelStyle: labelStyle,
     textScaler: MediaQuery.textScalerOf(context),
     selectedSlot: selectedSlot,
