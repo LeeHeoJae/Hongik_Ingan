@@ -104,7 +104,7 @@ class _HomeSplashBrandState extends ConsumerState<HomeSplashBrand> {
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
     final style = theme.textTheme.bodySmall!.copyWith(
       fontFamily: 'Pretendard',
-      fontSize: 14,
+      fontSize: 16,
       height: 1,
       letterSpacing: 0,
       fontWeight: FontWeight.w800,
@@ -287,7 +287,8 @@ class _PulsingSplashState extends State<_PulsingSplash>
     final outline = Paint()
       ..color = const Color(0xFF252525)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = 3;
     final alignment = Alignment(0, -1 + 8 / widget.size.height);
     return Stack(
       clipBehavior: Clip.none,
@@ -325,7 +326,7 @@ class _PulsingSplashState extends State<_PulsingSplash>
                         shadows: const [
                           Shadow(
                             color: Color(0xFF252525),
-                            offset: Offset(1, 1),
+                            offset: Offset(1.5, 1.5),
                           ),
                         ],
                       ),
