@@ -68,8 +68,11 @@ function createHandler({ repository, fetchPoll = fetchLunchPoll, clock = () => n
         }
       }
       const repo = repository || require('./meal_choice_repository').createRepository(env);
+      let poll;
       if (!personal || writing) {
-        const synced = await repo.lastSync(date);
+        const stored = await repo.day(date);
+        const synced = stored.syncedAt;
+        poll = stored.poll;
         const age = synced ? clock() - new Date(synced) : Infinity;
         const final = date < campusDay(clock()) && synced;
         if (!final && !(age >= 0 && age < 300000)) {
@@ -90,7 +93,7 @@ function createHandler({ repository, fetchPoll = fetchLunchPoll, clock = () => n
           } catch (error) {
             // Keep stored results readable, but never accept an unverified write.
             if (!writing) {
-              const previous = await repo.poll(date);
+              const { poll: previous } = await repo.day(date);
               // Share the stale copy so clients do not each wait for the failing feed.
               if (previous) return send(res, 200, {
                 date, poll: { ...previous, menuStale: true }
@@ -100,6 +103,7 @@ function createHandler({ repository, fetchPoll = fetchLunchPoll, clock = () => n
             }
             throw error;
           }
+          ({ poll } = await repo.day(date));
         }
       }
       if (personal && !writing) {
@@ -107,7 +111,6 @@ function createHandler({ repository, fetchPoll = fetchLunchPoll, clock = () => n
         if (!result) return send(res, 409, { error: 'MENU_UNAVAILABLE' });
         return send(res, 200, result);
       }
-      const poll = await repo.poll(date);
       if (writing) {
         if (poll?.id !== body.id) return send(res, 409, { error: 'MENU_UNAVAILABLE' });
         return send(res, 200, await repo.vote(poll.id, key, body.choice));

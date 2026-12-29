@@ -102,6 +102,6 @@ test('collector writes an actual parsed response and API reads it', async () => 
     assert.equal(res.statusCode, 200);
     assert.equal(res.body.rooms['노트북'].observedAt.length, 24);
     assert.equal(res.headers['Cache-Control'], 'no-store');
-    assert.equal(res.headers['Vercel-CDN-Cache-Control'], 'public, max-age=60');
+    assert.equal(res.headers['Vercel-CDN-Cache-Control'], 'public, max-age=60, stale-while-revalidate=300');
   } finally { await db.close(); }
 });

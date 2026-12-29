@@ -6,17 +6,19 @@ function createRepository(env = process.env, { sql: client } = {}) {
   }
   const sql = client || neon(env.DATABASE_URL);
   return {
-    async lastSync(date) {
-      const rows = await sql`SELECT synced_at FROM meal_choice_days WHERE menu_date = ${date}::date`;
-      return rows[0]?.synced_at;
+    // One query: each round trip to the database region takes about 70 ms.
+    async day(date) {
+      const rows = await sql`SELECT d.synced_at AS "syncedAt", p.id, p.options,
+          p.a_votes AS "aVotes", p.b_votes AS "bVotes", p.version
+        FROM meal_choice_days d
+        LEFT JOIN meal_choice_polls p ON p.menu_date = d.menu_date AND p.active
+        WHERE d.menu_date = ${date}::date`;
+      if (!rows[0]) return { syncedAt: null, poll: null };
+      const { syncedAt, ...poll } = rows[0];
+      return { syncedAt, poll: poll.id ? poll : null };
     },
     async sync(date, poll) {
       await sql`SELECT sync_lunch_poll(${date}::date, ${JSON.stringify(poll)}::jsonb)`;
-    },
-    async poll(date) {
-      const rows = await sql`SELECT id, options, a_votes AS "aVotes", b_votes AS "bVotes", version
-        FROM meal_choice_polls WHERE menu_date = ${date}::date AND active`;
-      return rows[0] || null;
     },
     async personalPoll(date, id, key) {
       const rows = await sql`SELECT p.id, c.choice, p.a_votes AS "aVotes", p.b_votes AS "bVotes", p.version

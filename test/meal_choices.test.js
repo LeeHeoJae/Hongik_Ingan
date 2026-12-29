@@ -52,6 +52,10 @@ test('SQL enforces one choice per poll with atomic switch, retries, cancel and r
     ).then((result) => result.rows);
     const repo = createRepository({ DATABASE_URL: 'test' }, { sql });
     const day = campusDay(tomorrow);
+    const stored = await repo.day(day);
+    assert.ok(Date.now() - new Date(stored.syncedAt) < 60000);
+    assert.deepEqual(stored.poll, { ...poll, aVotes: 0, bVotes: 1, version: 2 });
+    assert.deepEqual(await repo.day('2000-01-01'), { syncedAt: null, poll: null });
     assert.deepEqual(await repo.personalPoll(day, poll.id, key),
       { id: poll.id, choice: 'B', aVotes: 0, bVotes: 1, version: 2 });
     assert.deepEqual(await repo.personalPoll(day, poll.id, 'f'.repeat(64)),
@@ -73,6 +77,9 @@ test('SQL enforces one choice per poll with atomic switch, retries, cancel and r
     assert.equal((await vote('B', key, replacement.id)).aVotes, 0);
     assert.equal((await db.query('SELECT count(*)::int AS n FROM meal_choice_polls WHERE active')).rows[0].n, 1);
     await sync(null);
+    const withoutPoll = await repo.day(day);
+    assert.ok(withoutPoll.syncedAt);
+    assert.equal(withoutPoll.poll, null);
     await assert.rejects(vote('A', key, replacement.id), /MENU_UNAVAILABLE/);
     await sync(replacement);
     await db.exec('INSERT INTO meal_choice_days(menu_date) VALUES ((clock_timestamp() AT TIME ZONE \'Asia/Seoul\')::date + 1) ON CONFLICT DO NOTHING');
@@ -104,9 +111,10 @@ test('SQL cutoff uses midnight Seoul time, including for future and past dates',
   } finally { await db.close(); }
 });
 
+const storedPoll = { ...poll, aVotes: 12, bVotes: 8, version: 20 };
 function repository() {
-  return { lastSync: async () => `${date}T01:00:00Z`, sync: async () => {}, purge: async () => {},
-    poll: async () => ({ ...poll, aVotes: 12, bVotes: 8, version: 20 }),
+  return { sync: async () => {}, purge: async () => {},
+    day: async () => ({ syncedAt: `${date}T01:00:00Z`, poll: storedPoll }),
     personalPoll: async (day, id) => id === poll.id && day === date
       ? { id, choice: 'A', aVotes: 12, bVotes: 8, version: 20 } : null,
     vote: async (id, account, choice) => ({ id, choice, aVotes: 11, bVotes: 9, version: 21 }) };
@@ -187,12 +195,12 @@ test('writes close at midnight Seoul time, including changes and cancellations',
 
 test('missing pair syncs to no poll; failed feed does not erase existing menus', async () => {
   let synced;
-  const repo = { ...repository(), lastSync: async () => null,
-    sync: async (date, value) => { synced = value; }, poll: async () => synced };
+  const repo = { ...repository(), sync: async (date, value) => { synced = value; },
+    day: async () => ({ syncedAt: null, poll: synced }) };
   const response = await request({ repo, fetchPoll: async () => null });
   assert.equal(response.statusCode, 200);
   assert.equal(response.body.poll, null);
-  synced = await repository().poll(date);
+  synced = storedPoll;
   const previous = synced;
   const failed = await request({ repo, fetchPoll: async () => { throw new Error('secret database failure'); } });
   assert.equal(failed.statusCode, 200);
@@ -211,7 +219,7 @@ test('past days with a prior sync are never re-synced', async () => {
   const past = { now: '2026-10-27T03:00:00Z', fetchPoll };
   assert.equal((await request(past)).statusCode, 200);
   assert.equal(fetches, 0);
-  const unsynced = { ...repository(), lastSync: async () => null };
+  const unsynced = { ...repository(), day: async () => ({ syncedAt: null, poll: storedPoll }) };
   assert.equal((await request({ ...past, repo: unsynced })).statusCode, 200);
   assert.equal(fetches, 1);
 });
@@ -219,10 +227,10 @@ test('past days with a prior sync are never re-synced', async () => {
 test('feed outage without stored results fails and never accepts writes', async () => {
   let writes = 0;
   let syncs = 0;
-  const repo = { ...repository(), lastSync: async () => null,
+  const repo = { ...repository(), day: async () => ({ syncedAt: null, poll: storedPoll }),
     sync: async () => { syncs++; }, vote: async () => { writes++; } };
   const fetchPoll = async () => { throw new Error('FEED_UNAVAILABLE'); };
-  const empty = await request({ repo: { ...repo, poll: async () => null }, fetchPoll });
+  const empty = await request({ repo: { ...repo, day: async () => ({ syncedAt: null, poll: null }) }, fetchPoll });
   assert.equal(empty.statusCode, 503);
   const write = await request({ repo, fetchPoll, method: 'PUT', account: 'A123456',
     body: { date, id: poll.id, choice: 'B' } });
@@ -243,9 +251,8 @@ test('concurrent meal-choice requests coalesce sync and skip purge', async () =>
   const fetchGate = new Promise((resolve) => { releaseFetch = resolve; });
   let syncedPoll = null;
   const repo = {
-    lastSync: async () => null,
     sync: async (_date, value) => { syncs++; syncedPoll = { ...value, aVotes: 0, bVotes: 0, version: 0 }; },
-    poll: async () => syncedPoll,
+    day: async () => ({ syncedAt: null, poll: syncedPoll }),
     purge: async () => { purges++; },
   };
   const fetchPoll = async () => {
