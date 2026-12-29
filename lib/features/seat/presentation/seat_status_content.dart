@@ -6,11 +6,12 @@ import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart
 import 'package:hongik_ingan/core/presentation/widgets/content_state_message.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/features/seat/application/seat_controller.dart';
+import 'package:hongik_ingan/features/seat/application/seat_history_controller.dart';
 import 'package:hongik_ingan/features/seat/presentation/widgets/my_seat_assignment_card.dart';
 import 'package:hongik_ingan/features/seat/presentation/widgets/seat_history_results.dart';
 import 'package:hongik_ingan/features/seat/presentation/widgets/seat_location_selector.dart';
 
-class SeatStatusContent extends ConsumerStatefulWidget {
+class SeatStatusContent extends ConsumerWidget {
   const SeatStatusContent({
     super.key,
     this.naturalHeight = false,
@@ -23,20 +24,7 @@ class SeatStatusContent extends ConsumerStatefulWidget {
   final bool autoCheckMySeatAssignment;
 
   @override
-  ConsumerState<SeatStatusContent> createState() => _SeatStatusContentState();
-}
-
-class _SeatStatusContentState extends ConsumerState<SeatStatusContent> {
-  final _historyRetry = ValueNotifier<VoidCallback?>(null);
-
-  @override
-  void dispose() {
-    _historyRetry.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(seatControllerProvider);
     final controller = ref.read(seatControllerProvider.notifier);
     final status = state.status;
@@ -44,32 +32,37 @@ class _SeatStatusContentState extends ConsumerState<SeatStatusContent> {
     final hasRooms = summary != null && status!.rooms.isNotEmpty;
     final summaryLabel = !hasRooms
         ? null
-        : ValueListenableBuilder<VoidCallback?>(
-            valueListenable: _historyRetry,
-            builder: (context, historyRetry, _) {
+        : Consumer(
+            builder: (context, ref, _) {
+              final historyProvider = seatHistoryProvider(
+                state.selectedLocation,
+              );
+              final historyFailed = ref.watch(
+                historyProvider.select((history) => history.failed),
+              );
               final seatError = state.error;
-              final warningMessage = seatError != null && historyRetry != null
+              final warningMessage = seatError != null && historyFailed
                   ? '새 좌석 정보와 추이를 불러오지 못했어요. 눌러서 다시 시도해요.'
                   : seatError != null
                   ? '새 좌석 정보를 불러오지 못해 이전 정보를 보여드려요. $seatError 눌러서 다시 시도해요.'
-                  : historyRetry != null
+                  : historyFailed
                   ? '좌석 추이를 불러오지 못했어요. 눌러서 다시 시도해요.'
                   : null;
-              final warningSemanticLabel =
-                  seatError != null && historyRetry != null
+              final warningSemanticLabel = seatError != null && historyFailed
                   ? '새 좌석 정보와 추이를 불러오지 못했어요. 다시 시도'
                   : seatError != null
                   ? '새 좌석 정보를 불러오지 못했어요. 다시 시도'
-                  : historyRetry != null
+                  : historyFailed
                   ? '좌석 추이를 불러오지 못했어요. 다시 시도'
                   : null;
-              final VoidCallback? onRetry =
-                  seatError != null || historyRetry != null
+              final VoidCallback? onRetry = seatError != null || historyFailed
                   ? () {
                       if (seatError != null) {
                         controller.refresh();
                       }
-                      historyRetry?.call();
+                      if (historyFailed) {
+                        ref.read(historyProvider.notifier).retry();
+                      }
                     }
                   : null;
               return Row(
@@ -112,7 +105,7 @@ class _SeatStatusContentState extends ConsumerState<SeatStatusContent> {
           ),
         );
         final keepButtonInline =
-            widget.showMySeatAssignment && constraints.maxWidth >= 300 * scale;
+            showMySeatAssignment && constraints.maxWidth >= 300 * scale;
         final headerRow = keepButtonInline
             ? Column(
                 mainAxisSize: MainAxisSize.min,
@@ -124,7 +117,7 @@ class _SeatStatusContentState extends ConsumerState<SeatStatusContent> {
                       Flexible(child: selector),
                       const SizedBox(width: 8),
                       MySeatAssignmentCard(
-                        autoCheckEnabled: widget.autoCheckMySeatAssignment,
+                        autoCheckEnabled: autoCheckMySeatAssignment,
                       ),
                     ],
                   ),
@@ -140,9 +133,9 @@ class _SeatStatusContentState extends ConsumerState<SeatStatusContent> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   selector,
-                  if (widget.showMySeatAssignment)
+                  if (showMySeatAssignment)
                     MySeatAssignmentCard(
-                      autoCheckEnabled: widget.autoCheckMySeatAssignment,
+                      autoCheckEnabled: autoCheckMySeatAssignment,
                     ),
                   ?summaryLabel,
                 ],
@@ -170,14 +163,12 @@ class _SeatStatusContentState extends ConsumerState<SeatStatusContent> {
                       key: const ValueKey('seat-results'),
                       location: state.selectedLocation,
                       rooms: status.rooms,
-                      updatedAt: status.updatedAt,
                       roomWidth: roomWidth,
-                      retryNotifier: _historyRetry,
                     ),
             ),
           ],
         );
-        return widget.naturalHeight
+        return naturalHeight
             ? content
             : SingleChildScrollView(
                 key: const PageStorageKey('seat-detail-scroll'),
