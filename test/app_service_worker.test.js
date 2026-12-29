@@ -302,3 +302,16 @@ test('offline navigation falls back to /offline.html from APP_SHELL_CACHE and ha
   });
   assert.equal((await errorResponse).type, 'error');
 });
+
+test('page navigations use the preloaded response without a second request', async () => {
+  const target = worker();
+  let response;
+  target.listeners.get('fetch')({
+    request: { url: 'https://app.example/', mode: 'navigate', method: 'GET' },
+    preloadResponse: Promise.resolve(new Response('preloaded')),
+    respondWith: (task) => { response = task; },
+    waitUntil() {},
+  });
+  assert.equal(await (await response).text(), 'preloaded');
+  assert.equal(target.fetches, 0);
+});

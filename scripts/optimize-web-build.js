@@ -21,7 +21,8 @@ async function optimizeWebBuild({
     if (hash.slice(0, 8) !== entry.hash) throw new Error('Content hash mismatch: ' + entry.url);
     return { url: entry.url, hash, size: bytes.length };
   });
-  if (!files.some((entry) => /^main\.dart\.[a-f0-9]{8}\.wasm$/.test(entry.url))) {
+  const mainWasm = files.find((entry) => /^main\.dart\.[a-f0-9]{8}\.wasm$/.test(entry.url));
+  if (!mainWasm) {
     throw new Error('Expected a content-hashed Flutter Wasm build.');
   }
   const logo = files.find((entry) => originalAssetPath(entry) === logoPath);
@@ -31,8 +32,12 @@ async function optimizeWebBuild({
     fs.writeFileSync(filename, fs.readFileSync(filename, 'utf8').replaceAll(logoPath, logo.url), 'utf8');
   }
   // Flutter requests fonts only after its engine is ready; start them with the page.
-  const fontPreloads = files.filter((entry) => entry.url.endsWith('.otf'))
-    .map((entry) => `<link rel="preload" href="${entry.url}" as="fetch" crossorigin>`).join('\n  ');
+  const fontUrls = files.filter((entry) => entry.url.endsWith('.otf')).map((entry) => entry.url);
+  // The engine also waits for its own Roboto, whose URL changes with the Flutter version.
+  const roboto = fs.readFileSync(path.join(webBuildDir, mainWasm.url), 'latin1').match(/roboto\/v\d+\/[\w-]+\.woff2/);
+  if (roboto) fontUrls.push('https://fonts.gstatic.com/s/' + roboto[0]);
+  const fontPreloads = fontUrls
+    .map((url) => `<link rel="preload" href="${url}" as="fetch" crossorigin>`).join('\n  ');
   const indexFile = path.join(webBuildDir, 'index.html');
   fs.writeFileSync(indexFile, fs.readFileSync(indexFile, 'utf8')
     .replace('<!--__HONGIK_FONT_PRELOADS__-->', fontPreloads), 'utf8');

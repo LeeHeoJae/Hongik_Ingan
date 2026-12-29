@@ -40,7 +40,12 @@ for source in (root / 'lib').rglob('*.dart'):
 destination = root / 'assets/fonts/web'
 destination.mkdir(exist_ok=True)
 options = subset.Options()
-options.layout_features = ['*']
+# Default shaping features plus the tabular figures used in lib/. Alternate
+# glyph sets and shared outline subroutines only make the download larger.
+options.layout_features = [
+    'calt', 'ccmp', 'clig', 'kern', 'liga', 'locl', 'mark', 'mkmk', 'rlig', 'tnum',
+]
+options.desubroutinize = True
 options.name_IDs = ['*']
 for weight in ('Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold'):
     font = subset.load_font(str(root / f'assets/fonts/Pretendard-{weight}.otf'), options)

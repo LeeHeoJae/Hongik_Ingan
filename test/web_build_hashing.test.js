@@ -18,7 +18,7 @@ function fixture(t, version) {
     fs.writeFileSync(filename, body, 'utf8');
     entries.push({ url, hash: hash.slice(0, 8), size: Buffer.byteLength(body), urlHashed: hashed });
   }
-  write('main.dart.wasm', 'wasm-' + version, true);
+  write('main.dart.wasm', 'wasm-' + version + ' roboto/v32/Abc_1-2.woff2', true);
   write('main.dart.mjs', 'module-' + version, true);
   write('main.dart.js', 'js-' + version, true);
   write('assets/assets/images/icon_foreground.png', 'shared-logo', true);
@@ -51,6 +51,7 @@ test('hashed build links the bootstrap/offline logo and refreshes manifest integ
   const font = result.files.find((entry) => entry.url.endsWith('.otf')).url;
   const index = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
   assert.ok(index.includes(`<link rel="preload" href="${font}" as="fetch" crossorigin>`));
+  assert.ok(index.includes('<link rel="preload" href="https://fonts.gstatic.com/s/roboto/v32/Abc_1-2.woff2" as="fetch" crossorigin>'));
   assert.ok(!index.includes('__HONGIK_FONT_PRELOADS__'));
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'precache_manifest.json'), 'utf8'));
   for (const entry of manifest.entries) {

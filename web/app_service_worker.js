@@ -43,6 +43,9 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     pruneCaches()
       .catch(() => {})
+      // Let page requests start while this worker is still booting.
+      .then(() => self.registration?.navigationPreload?.enable())
+      .catch(() => {})
       .then(() => self.clients.claim())
   );
 });
@@ -61,8 +64,8 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
-        .then((response) => response)
+      Promise.resolve(event.preloadResponse)
+        .then((response) => response || fetch(request))
         .catch(async () => {
           const cache = await openCache(APP_SHELL_CACHE);
           return (await readCached(cache, '/offline.html')) || Response.error();
