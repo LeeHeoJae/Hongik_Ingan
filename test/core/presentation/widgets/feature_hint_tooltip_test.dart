@@ -138,4 +138,51 @@ void main() {
 
     await tester.pump(FeatureHintTooltip.defaultShowDuration);
   });
+
+  for (final (alignment, below) in [
+    (Alignment.topRight, true),
+    (Alignment.bottomRight, false),
+  ]) {
+    testWidgets('$alignment 대상을 가리지 않고 꼬리로 가리킨다', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: alignment,
+              child: const FeatureHintTooltip(
+                hintId: 'position_hint',
+                message: '화면 끝에서 밀려나는 긴 안내 문구예요',
+                child: SizedBox(key: ValueKey('target'), width: 60, height: 80),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+
+      final target = tester.getRect(find.byKey(const ValueKey('target')));
+      final bubbleFinder = find.byWidgetPredicate(
+        (widget) =>
+            widget is DecoratedBox && widget.decoration is ShapeDecoration,
+      );
+      final bubble = tester.getRect(bubbleFinder);
+      expect(bubble.right, lessThanOrEqualTo(800));
+      expect(bubble.center.dx, lessThan(target.left));
+      expect(
+        below ? bubble.top - target.bottom : target.top - bubble.bottom,
+        closeTo(8, 0.01),
+      );
+
+      final path = tester
+          .widget<DecoratedBox>(bubbleFinder)
+          .decoration
+          .getClipPath(bubble, TextDirection.ltr);
+      final tailY = below ? bubble.top - 3 : bubble.bottom + 3;
+      expect(path.contains(Offset(target.center.dx, tailY)), isTrue);
+      expect(path.contains(Offset(bubble.center.dx, tailY)), isFalse);
+
+      await tester.pump(FeatureHintTooltip.defaultShowDuration);
+    });
+  }
 }

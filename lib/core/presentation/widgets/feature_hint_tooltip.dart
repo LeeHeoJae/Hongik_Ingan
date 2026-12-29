@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -99,7 +100,10 @@ class FeatureHintTooltip extends StatefulWidget {
 }
 
 class _FeatureHintTooltipState extends State<FeatureHintTooltip> {
+  static const _targetGap = 8.0;
+
   final _tooltipKey = GlobalKey<TooltipState>();
+  final _tail = _TooltipTail();
   Timer? _delayTimer;
   Timer? _releaseTimer;
   bool _showingHint = false;
@@ -226,6 +230,21 @@ class _FeatureHintTooltipState extends State<FeatureHintTooltip> {
     });
   }
 
+  // 기본 배치는 대상의 중심에서 간격을 재므로, 높은 대상을 덮지 않게 가장자리에서 잰다.
+  Offset _positionTooltip(TooltipPositionContext position) {
+    final offset = positionDependentBox(
+      size: position.overlaySize,
+      childSize: position.tooltipSize,
+      target: position.target,
+      verticalOffset: position.targetSize.height / 2 + _targetGap,
+      preferBelow: true,
+    );
+    _tail
+      ..dx = position.target.dx - offset.dx
+      ..atTop = offset.dy > position.target.dy;
+    return offset;
+  }
+
   @override
   Widget build(BuildContext context) {
     final effectiveMessage = _showingHint
@@ -238,7 +257,7 @@ class _FeatureHintTooltipState extends State<FeatureHintTooltip> {
       key: _tooltipKey,
       message: effectiveMessage,
       showDuration: _showingHint ? widget.showDuration : null,
-      verticalOffset: _showingHint ? 12 : null,
+      positionDelegate: _positionTooltip,
       textStyle: _showingHint
           ? TextStyle(
               fontFamily: 'Pretendard',
@@ -251,7 +270,7 @@ class _FeatureHintTooltipState extends State<FeatureHintTooltip> {
       decoration: _showingHint
           ? ShapeDecoration(
               color: colorScheme.primary,
-              shape: const _TooltipBubbleBorder(),
+              shape: _TooltipBubbleBorder(_tail),
               shadows: [
                 BoxShadow(
                   color: isDark
@@ -268,8 +287,16 @@ class _FeatureHintTooltipState extends State<FeatureHintTooltip> {
   }
 }
 
+/// 툴팁을 배치할 때 정해지고, 이어서 말풍선을 그릴 때 읽는 꼬리 위치.
+class _TooltipTail {
+  double dx = 0;
+  bool atTop = true;
+}
+
 class _TooltipBubbleBorder extends ShapeBorder {
-  const _TooltipBubbleBorder();
+  const _TooltipBubbleBorder(this.tail);
+
+  final _TooltipTail tail;
 
   static const _radius = 10.0;
   static const _arrowWidth = 10.0;
@@ -288,13 +315,19 @@ class _TooltipBubbleBorder extends ShapeBorder {
       rect,
       const Radius.circular(_radius),
     );
-    final centerX = rect.center.dx;
-    final tail = Path()
-      ..moveTo(centerX - _arrowWidth / 2, rect.bottom - 0.5)
-      ..lineTo(centerX, rect.bottom + _arrowHeight)
-      ..lineTo(centerX + _arrowWidth / 2, rect.bottom - 0.5)
+    const inset = _radius + _arrowWidth / 2;
+    final centerX =
+        rect.left + tail.dx.clamp(inset, math.max(inset, rect.width - inset));
+    final baseY = tail.atTop ? rect.top + 0.5 : rect.bottom - 0.5;
+    final tipY = tail.atTop
+        ? rect.top - _arrowHeight
+        : rect.bottom + _arrowHeight;
+    final arrow = Path()
+      ..moveTo(centerX - _arrowWidth / 2, baseY)
+      ..lineTo(centerX, tipY)
+      ..lineTo(centerX + _arrowWidth / 2, baseY)
       ..close();
-    return Path.combine(PathOperation.union, Path()..addRRect(bubble), tail);
+    return Path.combine(PathOperation.union, Path()..addRRect(bubble), arrow);
   }
 
   @override
