@@ -434,20 +434,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     );
   }
 
+  Future<void> _openStudentCard(BuildContext context) async {
+    final userId =
+        ref.read(sessionControllerProvider).userId ?? _idController.text;
+    await showStudentCardModal(context, userId);
+    if (!mounted) return;
+    final session = ref.read(sessionControllerProvider);
+    if (session.isLoggedIn &&
+        session.userId?.toUpperCase() == userId.toUpperCase()) {
+      unawaited(ref.read(seatAssignmentProvider.notifier).checkAfterQrClosed());
+    }
+  }
+
   Widget _buildStudentCardButton(BuildContext context, bool isBusy) =>
       PressScale(
         child: FilledButton.icon(
           key: const ValueKey('student-card-button'),
           style: tonalButtonStyle(context),
-          onPressed: isBusy
-              ? null
-              : () => unawaited(
-                  showStudentCardModal(
-                    context,
-                    ref.read(sessionControllerProvider).userId ??
-                        _idController.text,
-                  ),
-                ),
+          onPressed: isBusy ? null : () => unawaited(_openStudentCard(context)),
           icon: const Icon(Icons.qr_code_2_rounded, size: 22),
           label: const Text('학생증 QR'),
         ),

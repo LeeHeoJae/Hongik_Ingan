@@ -16,7 +16,6 @@ import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 
-import '../../seat/application/seat_assignment_provider.dart';
 import '../application/student_card_provider.dart';
 import '../data/heyoung_student_card_client.dart';
 import '../data/student_card_device_store.dart';
@@ -129,14 +128,6 @@ Future<void> showStudentCardModal(BuildContext context, String userId) async {
         clipBehavior: Clip.antiAlias,
         child: SizedBox(width: 380, child: content),
       ),
-    );
-  }
-
-  final sessionState = container.read(sessionControllerProvider);
-  if (sessionState.isLoggedIn &&
-      sessionState.userId?.toUpperCase() == userId.toUpperCase()) {
-    unawaited(
-      container.read(seatAssignmentProvider.notifier).checkAfterQrClosed(),
     );
   }
 }

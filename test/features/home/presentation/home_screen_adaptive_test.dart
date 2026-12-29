@@ -14,6 +14,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hongik_ingan/app/app.dart';
 import 'package:hongik_ingan/core/app_info.dart';
@@ -48,9 +49,16 @@ import 'package:hongik_ingan/features/home/presentation/home_campus_time_provide
 import 'package:hongik_ingan/features/attendance/presentation/attendance_code_form.dart';
 import 'package:hongik_ingan/features/attendance/presentation/attendance_records_view.dart';
 import 'package:hongik_ingan/features/update/presentation/update_dialog.dart';
+import 'package:hongik_ingan/features/seat/application/seat_assignment_provider.dart';
 import 'package:hongik_ingan/features/seat/application/seat_controller.dart';
+import 'package:hongik_ingan/features/seat/data/seat_reminder_scheduler.dart';
 import 'package:hongik_ingan/features/seat/domain/seat.dart';
 import 'package:hongik_ingan/features/seat/presentation/widgets/seat_location_selector.dart';
+import 'package:hongik_ingan/features/student_card/application/student_card_provider.dart';
+import 'package:hongik_ingan/features/student_card/data/demo_student_card_client.dart';
+import 'package:hongik_ingan/features/student_card/data/student_card_device_store.dart';
+import 'package:hongik_ingan/features/student_card/domain/student_card_models.dart';
+import 'package:hongik_ingan/features/student_card/presentation/student_card_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../support/load_app_fonts.dart';
@@ -6126,6 +6134,71 @@ void main() {
       );
     }
   }
+
+  for (final (outcome, checks) in const [
+    ('closed', 1),
+    ('declined', 0),
+    ('signed out', 0),
+    ('switched account', 0),
+  ]) {
+    testWidgets('student card $outcome: seat is checked $checks time(s)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({
+        if (outcome != 'declined') 'student_card_notice_accepted:STUDENT': true,
+        'student_card_notice_accepted:OTHER': true,
+        for (final user in ['STUDENT', 'OTHER']) ...{
+          'seat_assignment_notice_accepted_$user': true,
+          'seat_expiry_reminder_enabled_$user': true,
+        },
+      });
+      final client = _CountingCardClient();
+      final session = _CardSessionController();
+      await tester.pumpWidget(
+        _subject(
+          attendanceState: const AttendanceState(hasCheckedLecture: true),
+          overrides: [
+            sessionControllerProvider.overrideWith(() => session),
+            studentCardClientProvider.overrideWithValue(client),
+            seatReminderSchedulerProvider.overrideWithValue(
+              _SilentReminderScheduler(),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('student-card-button')));
+      await tester.pumpAndSettle();
+      final card = find.byType(StudentCardModalView);
+      expect(card, outcome == 'declined' ? findsNothing : findsOneWidget);
+      expect(client.seatChecks, 0);
+
+      switch (outcome) {
+        case 'closed':
+          Navigator.of(tester.element(card)).pop();
+        case 'declined':
+          await tester.tap(find.text('닫기'));
+        case 'signed out':
+          session.show(const SessionState(rememberMe: true, userId: 'student'));
+        case _:
+          session.show(
+            const SessionState(
+              isLoggedIn: true,
+              rememberMe: true,
+              userId: 'other',
+            ),
+          );
+      }
+      await tester.pumpAndSettle();
+
+      expect(card, findsNothing);
+      expect(find.text('동의하고 보기'), findsNothing);
+      expect(client.seatChecks, checks);
+    });
+  }
 }
 
 void expectInside(WidgetTester tester, Finder inner, Finder outer) {
@@ -6147,6 +6220,7 @@ Widget _subject({
   Future<(String?, String?)>? initialInput,
   Future<UpdateCheckResult> Function()? updateChecker,
   List<String>? splashMessages,
+  List<Override> overrides = const [],
 }) {
   final previewTime = campusTime ?? DateTime(2026, 10, 1, 12);
   return ProviderScope(
@@ -6187,6 +6261,7 @@ Widget _subject({
         attendanceProvider.overrideWith(
           () => _PreviewAttendanceController(attendanceState),
         ),
+      ...overrides,
     ],
     child: MaterialApp(
       debugShowCheckedModeBanner: showDebugBanner,
@@ -6244,6 +6319,51 @@ class _PreviewSessionController extends SessionController {
 
   @override
   Future<void> restoreInitialSession(String id, String pw) async {}
+}
+
+class _CardSessionController extends _PreviewSessionController {
+  _CardSessionController()
+    : super(
+        const SessionState(
+          isLoggedIn: true,
+          rememberMe: true,
+          userId: 'student',
+        ),
+      );
+
+  @override
+  Future<(String, String)?> resolveCurrentCredentials() async =>
+      (state.userId!, 'test-password');
+}
+
+class _CountingCardClient extends DemoStudentCardClient {
+  _CountingCardClient() : super(deviceStore: StudentCardDeviceStore());
+  var seatChecks = 0;
+
+  @override
+  Future<List<HeyoungPushMessage>> fetchPushMessages({
+    required String studentId,
+    required String password,
+    required String startDate,
+    required String endDate,
+    String screenId = 'HMS0101P08',
+    int count = 0,
+    String deleteYn = 'N',
+    bool Function({
+      required String subject,
+      required String body,
+      required String senderName,
+    })?
+    filter,
+  }) async {
+    seatChecks++;
+    return const [];
+  }
+}
+
+class _SilentReminderScheduler extends SeatReminderScheduler {
+  @override
+  Future<void> cancel() async {}
 }
 
 class _PreviewAttendanceController extends AttendanceController {
