@@ -1,7 +1,6 @@
-import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/network/app_api_client.dart';
 import '../../../core/time/campus_clock.dart';
 import 'widgets/home_campus_summary.dart';
 
@@ -20,18 +19,7 @@ final homeSplashFeedProvider = FutureProvider.autoDispose<HomeSplashFeed>((
   ref.watch(
     homeCampusTimeProvider.select((now) => (campusDateKey(now), now.hour)),
   );
-  final dio = Dio(
-    BaseOptions(
-      baseUrl: kIsWeb
-          ? ''
-          : const String.fromEnvironment(
-              'VOTE_API_BASE_URL',
-              defaultValue: 'https://hongik-ingan.vercel.app',
-            ),
-      connectTimeout: const Duration(seconds: 10),
-      receiveTimeout: const Duration(seconds: 15),
-    ),
-  );
+  final dio = createAppApiClient();
   ref.onDispose(dio.close);
   final response = await dio.get<Map<String, dynamic>>('/api/splash');
   return parseHomeSplashFeed(response.data!);

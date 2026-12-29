@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:hongik_ingan/core/network/app_api_client.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_content_fade.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
@@ -49,18 +50,7 @@ class _SeatHistoryResultsState extends State<SeatHistoryResults> {
   bool _failed = false;
   int _request = 0;
   DateTime? _requestedAt;
-  final Dio _dio = Dio(
-    BaseOptions(
-      baseUrl: kIsWeb
-          ? ''
-          : const String.fromEnvironment(
-              'VOTE_API_BASE_URL',
-              defaultValue: 'https://hongik-ingan.vercel.app',
-            ),
-      connectTimeout: const Duration(seconds: 10),
-      receiveTimeout: const Duration(seconds: 15),
-    ),
-  );
+  final Dio _dio = createAppApiClient();
 
   @override
   void initState() {

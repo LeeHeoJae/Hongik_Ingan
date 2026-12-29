@@ -14,13 +14,13 @@ const heyoungOrigin = 'https://campus.heyoung.co.kr:18091';
 bool get isStudentCardSupported =>
     !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
+/// 화면에는 다음 행동만 안내하고 원인은 debugDetail에 남긴다.
+const _unreadableMessage = '학생증 QR을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';
+
 /// Direct client for issuing mobile student ID QR payloads from Heyoung.
 ///
 /// Uses an isolated [Dio] instance without logging interceptors so credentials,
 /// challenge keys, cookies, and QR strings are never written to logs.
-/// 화면에는 다음 행동만 안내하고 원인은 debugDetail에 남긴다.
-const _unreadableMessage = '학생증 QR을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';
-
 class HeyoungStudentCardClient {
   HeyoungStudentCardClient({
     required this._deviceStore,

@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hongik_ingan/core/network/app_api_client.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/data/meal_vote_service.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/data/meal_vote_key.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/domain/cafeteria_menu.dart';
@@ -125,20 +125,7 @@ class MealChoiceService {
     Dio? dio,
     Future<String?> Function(String, {bool create})? tokenFor,
     DateTime Function()? clock,
-  }) : _dio =
-           dio ??
-           Dio(
-             BaseOptions(
-               baseUrl: kIsWeb
-                   ? ''
-                   : const String.fromEnvironment(
-                       'VOTE_API_BASE_URL',
-                       defaultValue: 'https://hongik-ingan.vercel.app',
-                     ),
-               connectTimeout: const Duration(seconds: 10),
-               receiveTimeout: const Duration(seconds: 15),
-             ),
-           ),
+  }) : _dio = dio ?? createAppApiClient(),
        _clock = clock ?? DateTime.now,
        _tokenFor = tokenFor ?? MealVoteKey().tokenFor;
 
