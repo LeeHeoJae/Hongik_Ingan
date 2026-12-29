@@ -30,7 +30,8 @@ class RotatingLogFile {
     final bytes = _tail(utf8.encode(text));
     final size = await file.length();
     if (size > 0 && size + bytes.length > maxBytes) await _rotate();
-    await file.writeAsBytes(bytes, mode: FileMode.append, flush: true);
+    // The OS keeps the write if the app crashes; syncing every line is costly.
+    await file.writeAsBytes(bytes, mode: FileMode.append);
   });
 
   Future<void> flush() => _pending;
