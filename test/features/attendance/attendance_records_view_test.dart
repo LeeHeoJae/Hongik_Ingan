@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_content_fade.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_segmented_selector.dart';
 import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
 import 'package:hongik_ingan/core/presentation/widgets/content_loading_skeleton.dart';
@@ -525,6 +526,86 @@ void main() {
     expect(find.textContaining('출결표 비공개'), findsOneWidget);
   });
 
+  for (final reduced in [false, true]) {
+    testWidgets('first load fades in once per tab, reduced motion $reduced', (
+      tester,
+    ) async {
+      // 가장 가까운 페이드부터 바깥 순서.
+      List<double> fades(Finder content) => tester
+          .widgetList<FadeTransition>(
+            find.descendant(
+              of: find.ancestor(
+                of: content,
+                matching: find.byType(AppContentFade),
+              ),
+              matching: find.byWidgetPredicate(
+                (widget) =>
+                    widget is FadeTransition &&
+                    find
+                        .descendant(
+                          of: find.byWidget(widget),
+                          matching: content,
+                        )
+                        .evaluate()
+                        .isNotEmpty,
+              ),
+            ),
+          )
+          .map((fade) => fade.opacity.value)
+          .toList();
+
+      Future<void> expectFade(Completer<void> gate, Finder content) async {
+        expect(find.byType(ContentLoadingSkeleton), findsOneWidget);
+        expect(content, findsNothing);
+        gate.complete();
+        await tester.pump();
+        await tester.pump();
+        expect(content, findsOneWidget);
+        final started = fades(content);
+        expect(started.where((value) => value < 1), hasLength(reduced ? 0 : 1));
+        await tester.pump(const Duration(milliseconds: 60));
+        await tester.pump(const Duration(milliseconds: 60));
+        expect(fades(content), everyElement(1));
+      }
+
+      final courseGate = Completer<void>();
+      final detailGate = Completer<void>();
+      final service = _Service()
+        ..courseGate = courseGate
+        ..firstGate = detailGate;
+      final historyGate = Completer<void>();
+      final history = _History()..loadGate = historyGate;
+      await tester.pumpWidget(
+        _subject(service, history: history, reducedMotion: reduced),
+      );
+      await tester.tap(find.byKey(const ValueKey('attendance-history-button')));
+      await tester.pumpAndSettle();
+      final row = find.byKey(
+        ValueKey('attendance-course-${testCourse.key.id}'),
+      );
+      await expectFade(courseGate, row);
+
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      await expectFade(detailGate, find.byType(SchoolAttendanceTable));
+
+      await tester.tap(find.text('요청 기록'));
+      await tester.pumpAndSettle();
+      await expectFade(historyGate, find.text('이 과목의 서버 응답'));
+
+      // 이미 보이는 기록을 갱신할 때는 다시 흐려지지 않는다.
+      ProviderScope.containerOf(
+        tester.element(find.byType(AttendanceRecordsView)),
+      ).invalidate(attendanceHistoryProvider('student'));
+      for (var frame = 0; frame < 4; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(fades(find.text('이 과목의 서버 응답')), everyElement(1));
+      }
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('failed detail refresh keeps the table and offers a retry', (
     tester,
   ) async {
@@ -823,11 +904,13 @@ class _Service extends AttendanceOverviewService {
   final SchoolAttendanceDetail? detail;
   int courseReads = 0;
   int detailReads = 0;
+  Completer<void>? courseGate;
   Completer<void>? firstGate;
   String? failId;
   @override
   Future<List<AttendanceCourse>> fetchCourses() async {
     courseReads++;
+    await courseGate?.future;
     return [testCourse, privateCourse];
   }
 

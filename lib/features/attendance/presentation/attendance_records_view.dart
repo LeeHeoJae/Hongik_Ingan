@@ -306,6 +306,9 @@ class _SchoolAttendanceView extends ConsumerWidget {
     final overview = ref.watch(attendanceOverviewProvider);
     final controller = ref.read(attendanceOverviewProvider.notifier);
     final course = selectedCourse;
+    final detail =
+        overview.details[course?.key.id] ??
+        const AsyncLoading<SchoolAttendanceDetail>();
     final busy =
         ref.watch(attendanceProvider.select((state) => state.isBusy)) ||
         ref.watch(homeControllerProvider.select((state) => state.isLoading));
@@ -347,111 +350,116 @@ class _SchoolAttendanceView extends ConsumerWidget {
               ],
             ),
           Expanded(
-            child: course == null
-                ? overview.courses.when(
-                    skipLoadingOnRefresh: false,
-                    loading: () => const ContentLoadingSkeleton(itemCount: 3),
-                    error: (error, _) => _OverviewError(
-                      error: error,
-                      onRetry: () => controller.loadCourses(refresh: true),
-                    ),
-                    data: (courses) {
-                      if (courses.isEmpty) {
-                        return const ContentStateMessage(
-                          icon: Icons.school_outlined,
-                          title: '수강과목이 없어요',
-                        );
-                      }
-                      return ListView.separated(
-                        key: const PageStorageKey('attendance-courses'),
-                        itemCount: courses.length,
-                        separatorBuilder: (_, index) =>
-                            const Divider(height: 1),
-                        itemBuilder: (_, index) {
-                          final item = courses[index];
-                          final detailState = overview.details[item.key.id];
-                          final detail = detailState?.asData?.value;
-                          final status =
-                              overview.refreshingCourses ||
-                                  overview.refreshingDetails.contains(
-                                    item.key.id,
-                                  )
-                              ? '출결표 확인 중'
-                              : detail != null
-                              ? overview.staleDetails.contains(item.key.id)
-                                    ? '갱신 실패 · 이전 정보'
-                                    : detail.isPublished
-                                    ? null
-                                    : '출결표 비공개'
-                              : detailState?.hasError == true ||
-                                    overview.courseRefreshFailed
-                              ? '출결표 확인 실패'
-                              : '출결표 확인 중';
-                          final tally = detail?.isPublished == true
-                              ? detail!.tally
-                              : null;
-                          final issues = [
-                            if ((tally?.late ?? 0) > 0)
-                              ('지각 ${tally!.late}', palette.warning),
-                            if ((tally?.absent ?? 0) > 0)
-                              (
-                                '결석 ${tally!.absent}',
-                                Theme.of(context).colorScheme.error,
-                              ),
-                          ];
-                          return ListTile(
-                            key: ValueKey('attendance-course-${item.key.id}'),
-                            contentPadding: EdgeInsets.zero,
-                            title: KeepWordsText(
-                              item.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            subtitle: Text.rich(
-                              TextSpan(
-                                text: [
-                                  item.key.termLabel,
-                                  item.codeLabel,
-                                  ?status,
-                                ].join(' · '),
-                                children: [
-                                  for (final (label, color) in issues) ...[
-                                    const TextSpan(text: ' · '),
-                                    TextSpan(
-                                      text: label,
-                                      style: TextStyle(
-                                        color: color,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                            trailing: const Icon(Icons.chevron_right_rounded),
-                            onTap: busy ? null : () => onSelected(item),
-                          );
-                        },
-                      );
-                    },
-                  )
-                : (overview.details[course.key.id] ??
-                          const AsyncLoading<SchoolAttendanceDetail>())
-                      .when(
-                        skipLoadingOnRefresh: false,
-                        loading: () =>
-                            const ContentLoadingSkeleton(itemCount: 3),
-                        error: (error, _) => _OverviewError(
-                          error: error,
-                          onRetry: () =>
-                              controller.loadDetail(course, refresh: true),
-                        ),
-                        data: (detail) => _SchoolAttendanceDetailView(
-                          detail: detail,
-                          onShowRequests: () => onShowRequests(course),
-                        ),
+            child: AppContentFade(
+              // 과목을 바꿀 때는 바깥 페이드만 실행한다.
+              key: ValueKey(course?.key.id),
+              changeKey: course == null
+                  ? overview.courses.isLoading
+                  : detail.isLoading,
+              duration: const Duration(milliseconds: 120),
+              child: course == null
+                  ? overview.courses.when(
+                      skipLoadingOnRefresh: false,
+                      loading: () => const ContentLoadingSkeleton(itemCount: 3),
+                      error: (error, _) => _OverviewError(
+                        error: error,
+                        onRetry: () => controller.loadCourses(refresh: true),
                       ),
+                      data: (courses) {
+                        if (courses.isEmpty) {
+                          return const ContentStateMessage(
+                            icon: Icons.school_outlined,
+                            title: '수강과목이 없어요',
+                          );
+                        }
+                        return ListView.separated(
+                          key: const PageStorageKey('attendance-courses'),
+                          itemCount: courses.length,
+                          separatorBuilder: (_, index) =>
+                              const Divider(height: 1),
+                          itemBuilder: (_, index) {
+                            final item = courses[index];
+                            final detailState = overview.details[item.key.id];
+                            final detail = detailState?.asData?.value;
+                            final status =
+                                overview.refreshingCourses ||
+                                    overview.refreshingDetails.contains(
+                                      item.key.id,
+                                    )
+                                ? '출결표 확인 중'
+                                : detail != null
+                                ? overview.staleDetails.contains(item.key.id)
+                                      ? '갱신 실패 · 이전 정보'
+                                      : detail.isPublished
+                                      ? null
+                                      : '출결표 비공개'
+                                : detailState?.hasError == true ||
+                                      overview.courseRefreshFailed
+                                ? '출결표 확인 실패'
+                                : '출결표 확인 중';
+                            final tally = detail?.isPublished == true
+                                ? detail!.tally
+                                : null;
+                            final issues = [
+                              if ((tally?.late ?? 0) > 0)
+                                ('지각 ${tally!.late}', palette.warning),
+                              if ((tally?.absent ?? 0) > 0)
+                                (
+                                  '결석 ${tally!.absent}',
+                                  Theme.of(context).colorScheme.error,
+                                ),
+                            ];
+                            return ListTile(
+                              key: ValueKey('attendance-course-${item.key.id}'),
+                              contentPadding: EdgeInsets.zero,
+                              title: KeepWordsText(
+                                item.name,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              subtitle: Text.rich(
+                                TextSpan(
+                                  text: [
+                                    item.key.termLabel,
+                                    item.codeLabel,
+                                    ?status,
+                                  ].join(' · '),
+                                  children: [
+                                    for (final (label, color) in issues) ...[
+                                      const TextSpan(text: ' · '),
+                                      TextSpan(
+                                        text: label,
+                                        style: TextStyle(
+                                          color: color,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: busy ? null : () => onSelected(item),
+                            );
+                          },
+                        );
+                      },
+                    )
+                  : detail.when(
+                      skipLoadingOnRefresh: false,
+                      loading: () => const ContentLoadingSkeleton(itemCount: 3),
+                      error: (error, _) => _OverviewError(
+                        error: error,
+                        onRetry: () =>
+                            controller.loadDetail(course, refresh: true),
+                      ),
+                      data: (detail) => _SchoolAttendanceDetailView(
+                        detail: detail,
+                        onShowRequests: () => onShowRequests(course),
+                      ),
+                    ),
+            ),
           ),
         ],
       ),

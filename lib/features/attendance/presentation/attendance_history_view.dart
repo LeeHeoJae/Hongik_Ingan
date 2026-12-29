@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hongik_ingan/core/presentation/widgets/app_content_fade.dart';
 import 'package:hongik_ingan/core/presentation/widgets/content_loading_skeleton.dart';
 import 'package:hongik_ingan/core/presentation/widgets/content_state_message.dart';
 import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
@@ -106,64 +107,68 @@ class _AttendanceHistoryViewState extends ConsumerState<AttendanceHistoryView> {
             ),
           if (!widget.embedded) const SizedBox(height: 8),
           Expanded(
-            child: history.when(
-              skipLoadingOnRefresh: true,
-              loading: () => const ContentLoadingSkeleton(itemCount: 2),
-              error: (_, _) => ContentStateMessage(
-                icon: Icons.error_outline_rounded,
-                title: '요청 기록을 불러오지 못했어요',
-                message: '잠시 후 다시 시도해 주세요.',
-                tone: ContentStateTone.error,
-                actionLabel: '다시 시도',
-                onAction: () =>
-                    ref.invalidate(attendanceHistoryProvider(widget.userId)),
-              ),
-              data: (records) {
-                final filtered = widget.courseFilter == null
-                    ? records
-                    : records
-                          .where(
-                            (record) =>
-                                record.courseKey?.id ==
-                                widget.courseFilter!.key.id,
-                          )
-                          .toList();
-                if (filtered.isEmpty) {
-                  return ContentStateMessage(
-                    icon: Icons.history_rounded,
-                    title: widget.courseFilter == null
-                        ? '아직 출결 요청 기록이 없어요'
-                        : '이 과목의 요청 기록이 없어요',
-                    message: widget.courseFilter == null
-                        ? '이 기기에서 보낸 최근 20건을 보여줘요.'
-                        : '과목을 알 수 없는 이전 기록은 전체 요청 기록에서 확인해요.',
-                  );
-                }
-                final introduction = widget.courseFilter == null
-                    ? '이 기기에서 보낸 최근 20건 · 한국 시간'
-                    : '과목을 알 수 없는 이전 기록은 전체 요청 기록에서 확인해요.';
-                return Scrollbar(
-                  controller: _scrollController,
-                  thumbVisibility: true,
-                  child: ListView.separated(
+            child: AppContentFade(
+              changeKey: history.hasValue || history.hasError,
+              duration: const Duration(milliseconds: 120),
+              child: history.when(
+                skipLoadingOnRefresh: true,
+                loading: () => const ContentLoadingSkeleton(itemCount: 2),
+                error: (_, _) => ContentStateMessage(
+                  icon: Icons.error_outline_rounded,
+                  title: '요청 기록을 불러오지 못했어요',
+                  message: '잠시 후 다시 시도해 주세요.',
+                  tone: ContentStateTone.error,
+                  actionLabel: '다시 시도',
+                  onAction: () =>
+                      ref.invalidate(attendanceHistoryProvider(widget.userId)),
+                ),
+                data: (records) {
+                  final filtered = widget.courseFilter == null
+                      ? records
+                      : records
+                            .where(
+                              (record) =>
+                                  record.courseKey?.id ==
+                                  widget.courseFilter!.key.id,
+                            )
+                            .toList();
+                  if (filtered.isEmpty) {
+                    return ContentStateMessage(
+                      icon: Icons.history_rounded,
+                      title: widget.courseFilter == null
+                          ? '아직 출결 요청 기록이 없어요'
+                          : '이 과목의 요청 기록이 없어요',
+                      message: widget.courseFilter == null
+                          ? '이 기기에서 보낸 최근 20건을 보여줘요.'
+                          : '과목을 알 수 없는 이전 기록은 전체 요청 기록에서 확인해요.',
+                    );
+                  }
+                  final introduction = widget.courseFilter == null
+                      ? '이 기기에서 보낸 최근 20건 · 한국 시간'
+                      : '과목을 알 수 없는 이전 기록은 전체 요청 기록에서 확인해요.';
+                  return Scrollbar(
                     controller: _scrollController,
-                    padding: const EdgeInsets.only(right: 8, bottom: 8),
-                    itemCount: filtered.length + 1,
-                    separatorBuilder: (context, index) => index == 0
-                        ? SizedBox(height: widget.compactSheet ? 12 : 16)
-                        : const SizedBox(height: 12),
-                    itemBuilder: (context, index) => index == 0
-                        ? KeepWordsText(
-                            introduction,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: palette.textSecondary,
-                              height: 1.5,
-                            ),
-                          )
-                        : _HistoryRecord(record: filtered[index - 1]),
-                  ),
-                );
-              },
+                    thumbVisibility: true,
+                    child: ListView.separated(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.only(right: 8, bottom: 8),
+                      itemCount: filtered.length + 1,
+                      separatorBuilder: (context, index) => index == 0
+                          ? SizedBox(height: widget.compactSheet ? 12 : 16)
+                          : const SizedBox(height: 12),
+                      itemBuilder: (context, index) => index == 0
+                          ? KeepWordsText(
+                              introduction,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: palette.textSecondary,
+                                height: 1.5,
+                              ),
+                            )
+                          : _HistoryRecord(record: filtered[index - 1]),
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ],
