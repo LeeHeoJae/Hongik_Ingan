@@ -1,6 +1,6 @@
-import '../../core/time/campus_clock.dart';
-import '../student_card/data/heyoung_student_card_client.dart';
-import '../student_card/domain/student_card_models.dart';
+import '../../../core/time/campus_clock.dart';
+import '../domain/student_card_models.dart';
+import 'heyoung_student_card_client.dart';
 
 /// 체험 모드의 학생증 QR과 내 좌석. 헤이영 서버에 요청하지 않는다.
 class DemoStudentCardClient extends HeyoungStudentCardClient {

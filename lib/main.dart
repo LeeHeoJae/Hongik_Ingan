@@ -7,6 +7,7 @@ import 'package:hongik_ingan/core/network/school_transport_factory.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'app/app.dart';
+import 'app/app_session_effects.dart';
 import 'core/app_config.dart';
 import 'core/app_info.dart';
 import 'core/logging/logger.dart';
@@ -15,6 +16,7 @@ import 'core/logging/startup_timeline.dart';
 import 'core/presentation/widgets/app_error_view.dart';
 import 'core/network/school_transport_provider.dart';
 import 'features/auth/application/session_controller.dart';
+import 'features/auth/application/session_effects.dart';
 
 Future<void> main() async {
   StartupTimeline.start();
@@ -45,7 +47,10 @@ Future<void> main() async {
   StartupTimeline.mark('runApp');
 
   final container = ProviderContainer(
-    overrides: [schoolTransportProvider.overrideWithValue(transport)],
+    overrides: [
+      schoolTransportProvider.overrideWithValue(transport),
+      sessionEffectsProvider.overrideWith(AppSessionEffects.new),
+    ],
   );
   // 세션 확인(학교 서버 요청)은 첫 화면이 그려지기를 기다리지 않고 바로 시작한다.
   container.read(sessionControllerProvider.notifier).beginInitialRestore();

@@ -4,6 +4,7 @@ import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hongik_ingan/app/app_session_effects.dart';
 import 'package:hongik_ingan/core/app_config.dart';
 import 'package:hongik_ingan/core/network/school_request_options.dart';
 import 'package:hongik_ingan/core/network/school_transport.dart';
@@ -13,6 +14,7 @@ import 'package:hongik_ingan/features/attendance/application/attendance_controll
 import 'package:hongik_ingan/features/attendance/application/attendance_data_source.dart';
 import 'package:hongik_ingan/features/attendance/debug/attendance_test_environment.dart';
 import 'package:hongik_ingan/features/auth/application/session_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_effects.dart';
 import 'package:hongik_ingan/features/auth/domain/login_result.dart';
 import 'package:hongik_ingan/features/update/domain/update_check_result.dart';
 
@@ -152,6 +154,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           schoolTransportProvider.overrideWithValue(_LoginTransport()),
+          sessionEffectsProvider.overrideWith(AppSessionEffects.new),
           sessionControllerProvider.overrideWith(
             () => SessionController(
               appConfig: _MemoryConfig(),
@@ -687,6 +690,7 @@ ProviderContainer _container(
   return ProviderContainer.test(
     overrides: [
       schoolTransportProvider.overrideWithValue(transport ?? _LoginTransport()),
+      sessionEffectsProvider.overrideWith(AppSessionEffects.new),
       sessionControllerProvider.overrideWith(
         () => SessionController(
           appConfig: config,

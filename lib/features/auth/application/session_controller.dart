@@ -7,18 +7,14 @@ import 'package:hongik_ingan/core/logging/startup_timeline.dart';
 import 'package:hongik_ingan/core/network/school_transport.dart';
 import 'package:hongik_ingan/core/network/school_transport_provider.dart';
 import 'package:hongik_ingan/core/user_dao.dart';
-import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
-import 'package:hongik_ingan/features/attendance/application/attendance_data_source.dart';
-import 'package:hongik_ingan/features/attendance/debug/attendance_test_environment.dart';
 import 'package:hongik_ingan/features/auth/application/automatic_relogin_policy.dart';
 import 'package:hongik_ingan/features/auth/application/credential_operation_queue.dart';
+import 'package:hongik_ingan/features/auth/application/session_effects.dart';
 import 'package:hongik_ingan/features/demo/demo_mode.dart';
 import 'package:hongik_ingan/features/auth/data/auth_service.dart';
 import 'package:hongik_ingan/features/auth/domain/session_status.dart';
 import 'package:hongik_ingan/features/auth/domain/login_result.dart';
 import 'package:hongik_ingan/features/auth/domain/session_recovery_result.dart';
-import 'package:hongik_ingan/features/seat/application/seat_assignment_provider.dart';
-import 'package:hongik_ingan/features/student_card/application/student_card_provider.dart';
 import 'package:hongik_ingan/features/update/check_update.dart';
 import 'package:hongik_ingan/features/update/application/update_check_coordinator.dart';
 import 'package:hongik_ingan/features/update/domain/update_check_result.dart';
@@ -65,6 +61,8 @@ class SessionController extends _$SessionController {
 
   void _resetAutomaticRelogin() => _relogin.reset();
 
+  SessionEffects get _effects => ref.read(sessionEffectsProvider);
+
   @override
   SessionState build() {
     _transport = ref.watch(schoolTransportProvider);
@@ -87,9 +85,9 @@ class SessionController extends _$SessionController {
         }
         if (!next.isLoggedIn || previous.userId != next.userId) {
           _resetAutomaticRelogin();
-          unawaited(ref.read(studentCardClientProvider).resetSession());
+          _effects.resetStudentCard();
         }
-        ref.read(attendanceProvider.notifier).resetSession();
+        _effects.resetAttendance();
       }
     });
 
@@ -176,7 +174,7 @@ class SessionController extends _$SessionController {
             statusMessage: '저장된 세션으로 로그인했어요.',
             userId: id.isEmpty ? state.userId : id,
           );
-          _prefetchLecture(attendancePage);
+          _effects.prefetchLecture(attendancePage);
           scheduleUpdateCheck(delay: const Duration(seconds: 2));
           return;
         case SessionStatus.expired:
@@ -197,10 +195,8 @@ class SessionController extends _$SessionController {
               isLoggedIn: true,
               loginStatus: LoginStatus.required,
             );
-            ref
-                .read(attendanceProvider.notifier)
-                .markSessionUnverified(retryNotBefore: _relogin.retryAt);
-            if (recovered.isRestored) _prefetchLecture(attendancePage);
+            _effects.markAttendanceUnverified(retryNotBefore: _relogin.retryAt);
+            if (recovered.isRestored) _effects.prefetchLecture(attendancePage);
             scheduleUpdateCheck(delay: const Duration(seconds: 2));
             return;
           }
@@ -301,9 +297,8 @@ class SessionController extends _$SessionController {
     if (state.isLoading ||
         !state.isLoggedIn ||
         ref.read(demoModeProvider) ||
-        ref.read(attendanceProvider.notifier).hasActiveSubmission ||
-        ref.read(attendanceProvider.notifier).lectureRetryDelay >
-            Duration.zero) {
+        _effects.hasActiveSubmission ||
+        _effects.lectureRetryDelay > Duration.zero) {
       return Future.value();
     }
     final request = _revalidateSessionOnResume(id, pw);
@@ -315,13 +310,12 @@ class SessionController extends _$SessionController {
     String pw,
   ) async {
     final generation = _authGeneration;
-    final attendance = ref.read(attendanceProvider.notifier);
-    final submissionRevision = attendance.submissionRevision;
+    final submissionRevision = _effects.submissionRevision;
     bool canApplyResult() =>
         ref.mounted &&
         generation == _authGeneration &&
-        !attendance.hasActiveSubmission &&
-        submissionRevision == attendance.submissionRevision;
+        !_effects.hasActiveSubmission &&
+        submissionRevision == _effects.submissionRevision;
     ({String body, DateTime receivedAt})? attendancePage;
     void capturePage(String body) =>
         attendancePage = (body: body, receivedAt: _now());
@@ -338,12 +332,12 @@ class SessionController extends _$SessionController {
           statusMessage: '세션이 아직 유효해요.',
           recoveryPhase: SessionRecoveryPhase.verifyingLecture,
         );
-        _prefetchLecture(attendancePage);
+        _effects.prefetchLecture(attendancePage);
         scheduleUpdateCheck(delay: const Duration(seconds: 2));
         return SessionRecoveryResult.restored;
       case SessionStatus.integrationError:
       case SessionStatus.expired:
-        attendance.markSessionUnverified();
+        _effects.markAttendanceUnverified();
         final result = await _recoverAttendanceSession(
           resumeCredentials: (id, pw),
           canApplyResult: canApplyResult,
@@ -354,12 +348,12 @@ class SessionController extends _$SessionController {
           state = state.copyWith(
             recoveryPhase: SessionRecoveryPhase.verifyingLecture,
           );
-          _prefetchLecture(attendancePage);
+          _effects.prefetchLecture(attendancePage);
           scheduleUpdateCheck(delay: const Duration(seconds: 2));
         }
         return result;
       case SessionStatus.unknown:
-        attendance.markSessionUnverified();
+        _effects.markAttendanceUnverified();
         state = state.copyWith(
           loginStatus: LoginStatus.required,
           recoveryPhase: SessionRecoveryPhase.unavailable,
@@ -419,7 +413,7 @@ class SessionController extends _$SessionController {
     }
 
     SessionRecoveryPhase? credentialFailurePhase;
-    ref.read(attendanceProvider.notifier).markSessionUnverified();
+    _effects.markAttendanceUnverified();
     String? noPassword(String reason) {
       logMsg(
         'attendance recovery credentialsUnavailable reason=$reason',
@@ -550,14 +544,12 @@ class SessionController extends _$SessionController {
       } else {
         state = state.copyWith(recoveryPhase: SessionRecoveryPhase.unavailable);
       }
-      ref
-          .read(attendanceProvider.notifier)
-          .markSessionUnverified(retryNotBefore: _relogin.retryAt);
+      _effects.markAttendanceUnverified(retryNotBefore: _relogin.retryAt);
       return SessionRecoveryResult.temporarilyUnavailable;
     } catch (_) {
       if (!canContinue()) return SessionRecoveryResult.cancelled;
       state = state.copyWith(recoveryPhase: SessionRecoveryPhase.unavailable);
-      ref.read(attendanceProvider.notifier).markSessionUnverified();
+      _effects.markAttendanceUnverified();
       return SessionRecoveryResult.temporarilyUnavailable;
     } finally {
       if (ref.mounted &&
@@ -649,7 +641,7 @@ class SessionController extends _$SessionController {
     _resetAutomaticRelogin();
     _updateChecks.cancelScheduled();
     final generation = ++_authGeneration;
-    ref.read(attendanceProvider.notifier).resetSession();
+    _effects.resetAttendance();
     state = state.copyWith(
       isLoggedIn: false,
       loginStatus: automatic
@@ -707,7 +699,7 @@ class SessionController extends _$SessionController {
             : '로그인했지만 로그인 정보 저장에 실패했어요.',
         userId: effectiveId,
       );
-      _prefetchLecture(attendancePage);
+      _effects.prefetchLecture(attendancePage);
       scheduleUpdateCheck(delay: const Duration(seconds: 2));
     } else if (result.needsSecurityCode) {
       _pendingSecurityCodeCredentials = (effectiveId, effectivePw);
@@ -740,7 +732,7 @@ class SessionController extends _$SessionController {
     _resetAutomaticRelogin();
     _updateChecks.cancelScheduled();
     _authGeneration++;
-    ref.read(attendanceProvider.notifier).resetSession();
+    _effects.resetAttendance();
     _setDemoMode(true);
     state = state.copyWith(
       isLoggedIn: true,
@@ -749,29 +741,14 @@ class SessionController extends _$SessionController {
       statusMessage: '체험 모드로 로그인했어요.',
       userId: demoId,
     );
-    _prefetchLecture();
+    _effects.prefetchLecture();
     scheduleUpdateCheck(delay: const Duration(seconds: 2));
     return const LoginResult.success();
   }
 
   void _setDemoMode(bool enabled) {
     ref.read(demoModeProvider.notifier).set(enabled);
-    ref
-        .read(attendanceDataSourceOverrideProvider.notifier)
-        .setSource(
-          enabled
-              ? createAttendanceFixtureSource(AttendanceTestTransport())
-              : null,
-        );
-  }
-
-  void _prefetchLecture([({String body, DateTime receivedAt})? page]) {
-    final attendance = ref.read(attendanceProvider.notifier);
-    if (page != null &&
-        attendance.useAttendancePage(page.body, page.receivedAt)) {
-      return;
-    }
-    unawaited(attendance.fetchLecture(forceRefresh: page != null));
+    _effects.useSampleAttendance(enabled);
   }
 
   Future<void> onRememberMeChanged(bool value) {
@@ -868,7 +845,7 @@ class SessionController extends _$SessionController {
     if (ref.read(demoModeProvider)) {
       // 저장된 로그인 정보와 설정은 체험 모드와 무관하므로 그대로 둔다.
       _authGeneration++;
-      ref.read(attendanceProvider.notifier).resetSession();
+      _effects.resetAttendance();
       _setDemoMode(false);
       state = state.copyWith(
         isLoggedIn: false,
@@ -876,7 +853,7 @@ class SessionController extends _$SessionController {
         statusMessage: '로그아웃했어요.',
         recoveryPhase: SessionRecoveryPhase.idle,
       );
-      unawaited(ref.read(seatReminderSchedulerProvider).cancel());
+      _effects.cancelSeatReminder();
       scheduleUpdateCheck();
       return;
     }
@@ -885,9 +862,9 @@ class SessionController extends _$SessionController {
     _sessionCredentials = null;
     _pendingSecurityCodeCredentials = null;
     _resetAutomaticRelogin();
-    unawaited(ref.read(studentCardClientProvider).resetSession());
+    _effects.resetStudentCard();
     final generation = ++_authGeneration;
-    ref.read(attendanceProvider.notifier).resetSession();
+    _effects.resetAttendance();
     state = state.copyWith(
       isLoggedIn: false,
       loginStatus: LoginStatus.required,
@@ -895,7 +872,7 @@ class SessionController extends _$SessionController {
       statusMessage: '로그아웃했어요.',
       recoveryPhase: SessionRecoveryPhase.idle,
     );
-    unawaited(ref.read(seatReminderSchedulerProvider).cancel());
+    _effects.cancelSeatReminder();
     final preferences = _persistCredentialSettings(
       rememberMe: state.rememberMe,
       autoLogin: false,

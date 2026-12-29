@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:hongik_ingan/app/app_session_effects.dart';
 import 'package:hongik_ingan/core/logging/logger.dart' as app_log;
 import 'package:hongik_ingan/core/app_config.dart';
 import 'package:hongik_ingan/core/network/school_request_options.dart';
@@ -18,6 +19,7 @@ import 'package:hongik_ingan/features/attendance/data/attendance_service.dart';
 import 'package:hongik_ingan/features/attendance/data/attendance_overview_service.dart';
 import 'package:hongik_ingan/features/attendance/domain/attendance_overview.dart';
 import 'package:hongik_ingan/features/auth/application/session_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_effects.dart';
 import 'package:hongik_ingan/features/auth/data/auth_service.dart';
 import 'package:hongik_ingan/features/auth/domain/session_status.dart';
 import 'package:hongik_ingan/features/auth/domain/session_recovery_result.dart';
@@ -933,6 +935,7 @@ void main() {
       final container = ProviderContainer.test(
         overrides: [
           schoolTransportProvider.overrideWithValue(transport),
+          sessionEffectsProvider.overrideWith(AppSessionEffects.new),
           sessionControllerProvider.overrideWith(
             () => SessionController(appConfig: config),
           ),
@@ -1031,6 +1034,7 @@ void main() {
     final container = ProviderContainer.test(
       overrides: [
         schoolTransportProvider.overrideWithValue(transport),
+        sessionEffectsProvider.overrideWith(AppSessionEffects.new),
         sessionControllerProvider.overrideWith(
           () => SessionController(
             appConfig: AppConfig(
@@ -1100,6 +1104,7 @@ void main() {
     final container = ProviderContainer.test(
       overrides: [
         schoolTransportProvider.overrideWithValue(transport),
+        sessionEffectsProvider.overrideWith(AppSessionEffects.new),
         sessionControllerProvider.overrideWith(
           () => SessionController(
             appConfig: AppConfig(
@@ -1187,6 +1192,7 @@ ProviderContainer _container(
   final container = ProviderContainer.test(
     overrides: [
       schoolTransportProvider.overrideWithValue(transport),
+      sessionEffectsProvider.overrideWith(AppSessionEffects.new),
       if (overviewService != null)
         attendanceOverviewServiceProvider.overrideWithValue(overviewService),
       sessionControllerProvider.overrideWith(

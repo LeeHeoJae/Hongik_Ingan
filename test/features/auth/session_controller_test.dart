@@ -5,14 +5,20 @@ import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hongik_ingan/app/app_session_effects.dart';
 import 'package:hongik_ingan/core/network/school_request_options.dart';
 import 'package:hongik_ingan/core/network/school_transport.dart';
 import 'package:hongik_ingan/core/network/school_transport_provider.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
+import 'package:hongik_ingan/features/attendance/domain/lecture.dart';
 import 'package:hongik_ingan/features/auth/application/session_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_effects.dart';
 import 'package:hongik_ingan/features/auth/domain/session_recovery_result.dart';
 import 'package:hongik_ingan/features/seat/application/seat_assignment_provider.dart';
 import 'package:hongik_ingan/features/seat/data/seat_reminder_scheduler.dart';
+import 'package:hongik_ingan/features/student_card/application/student_card_provider.dart';
+import 'package:hongik_ingan/features/student_card/data/heyoung_student_card_client.dart';
+import 'package:hongik_ingan/features/student_card/data/student_card_device_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _ssoError = '''<script>
@@ -47,6 +53,7 @@ void main() {
         final container = ProviderContainer.test(
           overrides: [
             schoolTransportProvider.overrideWithValue(transport),
+            sessionEffectsProvider.overrideWith(AppSessionEffects.new),
             sessionControllerProvider.overrideWith(
               () => _LoggedInSessionController(automaticLogin: false),
             ),
@@ -78,6 +85,7 @@ void main() {
           final container = ProviderContainer.test(
             overrides: [
               schoolTransportProvider.overrideWithValue(transport),
+              sessionEffectsProvider.overrideWith(AppSessionEffects.new),
               sessionControllerProvider.overrideWith(
                 () =>
                     _LoggedInSessionController(automaticLogin: automaticLogin),
@@ -119,6 +127,7 @@ void main() {
       final container = ProviderContainer.test(
         overrides: [
           schoolTransportProvider.overrideWithValue(transport),
+          sessionEffectsProvider.overrideWith(AppSessionEffects.new),
           sessionControllerProvider.overrideWith(
             _LoggedInSessionController.new,
           ),
@@ -166,6 +175,7 @@ void main() {
         final container = ProviderContainer.test(
           overrides: [
             schoolTransportProvider.overrideWithValue(transport),
+            sessionEffectsProvider.overrideWith(AppSessionEffects.new),
             sessionControllerProvider.overrideWith(
               () => _LoggedInSessionController(automaticLogin: !accountMatches),
             ),
@@ -206,6 +216,7 @@ void main() {
       final container = ProviderContainer.test(
         overrides: [
           schoolTransportProvider.overrideWithValue(transport),
+          sessionEffectsProvider.overrideWith(AppSessionEffects.new),
           sessionControllerProvider.overrideWith(
             _LoggedInSessionController.new,
           ),
@@ -243,6 +254,7 @@ void main() {
     final container = ProviderContainer.test(
       overrides: [
         schoolTransportProvider.overrideWithValue(_RecoveryTransport()),
+        sessionEffectsProvider.overrideWith(AppSessionEffects.new),
         sessionControllerProvider.overrideWith(_LoggedInSessionController.new),
         attendanceProvider.overrideWith(_QuietAttendanceController.new),
         seatReminderSchedulerProvider.overrideWithValue(scheduler),
@@ -258,6 +270,86 @@ void main() {
     expect(scheduler.cancelCalls, 1);
   });
 
+  for (final explicit in [true, false]) {
+    test(
+      'listeners never see the previous account after sign-out (logout: $explicit)',
+      () async {
+        final scheduler = _RecordingReminderScheduler();
+        final studentCard = _RecordingStudentCardClient();
+        final container = ProviderContainer.test(
+          overrides: [
+            schoolTransportProvider.overrideWithValue(_RecoveryTransport()),
+            sessionEffectsProvider.overrideWith(AppSessionEffects.new),
+            sessionControllerProvider.overrideWith(
+              _LoggedInSessionController.new,
+            ),
+            attendanceProvider.overrideWith(_QuietAttendanceController.new),
+            studentCardClientProvider.overrideWithValue(studentCard),
+            seatReminderSchedulerProvider.overrideWithValue(scheduler),
+          ],
+        );
+        final controller = container.read(sessionControllerProvider.notifier);
+        container
+            .read(attendanceProvider.notifier)
+            .prepareNoticeRetry(
+              Lecture(
+                name: 'Course',
+                time: '10:00',
+                attendanceParams: const {},
+              ),
+            );
+        final signedOut = <({Lecture? lecture, int cardResets})>[];
+        container.listen(sessionControllerProvider, (_, next) {
+          if (next.isLoggedIn) return;
+          signedOut.add((
+            lecture: container.read(attendanceProvider).currentLecture,
+            cardResets: studentCard.resetCalls,
+          ));
+        });
+        expect(container.read(attendanceProvider).currentLecture, isNotNull);
+
+        await (explicit
+            ? controller.logout()
+            : controller.requestSessionLogin());
+
+        expect(signedOut, isNotEmpty);
+        expect(signedOut.first.lecture, isNull);
+        expect(signedOut.first.cardResets, isPositive);
+        // The alarm may come from an earlier run that never reopened the seat tab.
+        expect(container.read(seatAssignmentProvider.exists), isFalse);
+        expect(scheduler.cancelCalls, explicit ? 1 : 0);
+      },
+    );
+  }
+
+  test('a new login drops attendance left by a failed restore', () async {
+    final transport = _RecoveryTransport(initialPage: 'ok');
+    final studentCard = _RecordingStudentCardClient();
+    final container = ProviderContainer.test(
+      overrides: [
+        schoolTransportProvider.overrideWithValue(transport),
+        sessionEffectsProvider.overrideWith(AppSessionEffects.new),
+        sessionControllerProvider.overrideWith(_LoggedInSessionController.new),
+        attendanceProvider.overrideWith(_QuietAttendanceController.new),
+        studentCardClientProvider.overrideWithValue(studentCard),
+      ],
+    );
+    final controller = container.read(sessionControllerProvider.notifier);
+    await controller.requestSessionLogin();
+    container.read(attendanceProvider.notifier).markSessionUnverified();
+    expect(container.read(attendanceProvider).isLectureStale, isTrue);
+    final resetsBeforeLogin = studentCard.resetCalls;
+
+    final login = controller.login('other', 'test-password');
+    expect(container.read(attendanceProvider).isLectureStale, isFalse);
+    await transport.loginStarted.future;
+    transport.validation.complete({'result_code': 'Y'});
+
+    expect((await login).isSuccess, isTrue);
+    expect(container.read(sessionControllerProvider).userId, 'other');
+    expect(studentCard.resetCalls, greaterThan(resetsBeforeLogin));
+  });
+
   test('logout cancels SSO reauthentication on resume', () async {
     final transport = _RecoveryTransport(
       initialPage: _ssoError,
@@ -266,6 +358,7 @@ void main() {
     final container = ProviderContainer.test(
       overrides: [
         schoolTransportProvider.overrideWithValue(transport),
+        sessionEffectsProvider.overrideWith(AppSessionEffects.new),
         sessionControllerProvider.overrideWith(_LoggedInSessionController.new),
         attendanceProvider.overrideWith(_QuietAttendanceController.new),
       ],
@@ -292,6 +385,7 @@ void main() {
         final container = ProviderContainer.test(
           overrides: [
             schoolTransportProvider.overrideWithValue(transport),
+            sessionEffectsProvider.overrideWith(AppSessionEffects.new),
             sessionControllerProvider.overrideWith(
               _LoggedInSessionController.new,
             ),
@@ -343,6 +437,7 @@ void main() {
     final container = ProviderContainer.test(
       overrides: [
         schoolTransportProvider.overrideWithValue(transport),
+        sessionEffectsProvider.overrideWith(AppSessionEffects.new),
         sessionControllerProvider.overrideWith(_LoggedInSessionController.new),
         attendanceProvider.overrideWith(_QuietAttendanceController.new),
       ],
@@ -370,6 +465,16 @@ class _RecordingReminderScheduler extends SeatReminderScheduler {
   @override
   Future<void> cancel() async {
     cancelCalls++;
+  }
+}
+
+class _RecordingStudentCardClient extends HeyoungStudentCardClient {
+  _RecordingStudentCardClient() : super(deviceStore: StudentCardDeviceStore());
+  var resetCalls = 0;
+
+  @override
+  Future<void> resetSession() async {
+    resetCalls++;
   }
 }
 

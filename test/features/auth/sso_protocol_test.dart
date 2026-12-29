@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:hongik_ingan/app/app_session_effects.dart';
 import 'package:hongik_ingan/core/network/school_request_options.dart';
 import 'package:hongik_ingan/core/network/school_transport.dart';
 import 'package:hongik_ingan/core/network/school_transport_provider.dart';
@@ -14,6 +15,7 @@ import 'package:hongik_ingan/core/network/school_transport_web.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/domain/attendance_submission_result.dart';
 import 'package:hongik_ingan/features/auth/application/session_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_effects.dart';
 import 'package:hongik_ingan/features/auth/data/auth_service.dart';
 import 'package:hongik_ingan/features/auth/domain/session_status.dart';
 import 'package:hongik_ingan/features/auth/domain/login_result.dart';
@@ -560,6 +562,7 @@ void main() {
           final container = ProviderContainer.test(
             overrides: [
               schoolTransportProvider.overrideWithValue(h.transport),
+              sessionEffectsProvider.overrideWith(AppSessionEffects.new),
               sessionControllerProvider.overrideWith(_Session.new),
             ],
           );
@@ -599,6 +602,7 @@ void main() {
         final container = ProviderContainer.test(
           overrides: [
             schoolTransportProvider.overrideWithValue(h.transport),
+            sessionEffectsProvider.overrideWith(AppSessionEffects.new),
             sessionControllerProvider.overrideWith(_Session.new),
           ],
         );
@@ -901,6 +905,7 @@ void main() {
       await resume;
       expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
       expect(container.read(attendanceProvider).currentLecture, isNotNull);
+      expect(h.server.paths, isNot(contains('/login.jsp')));
       expect(h.transport.clears, 0);
       expect(h.server.posts, 0);
     },
@@ -997,6 +1002,7 @@ ProviderContainer _attendanceContainer(
 }) => ProviderContainer.test(
   overrides: [
     schoolTransportProvider.overrideWithValue(h.transport),
+    sessionEffectsProvider.overrideWith(AppSessionEffects.new),
     sessionControllerProvider.overrideWith(_Session.new),
     attendanceProvider.overrideWith(
       () => AttendanceController(

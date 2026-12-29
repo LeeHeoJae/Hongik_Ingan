@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hongik_ingan/app/app_session_effects.dart';
 import 'package:hongik_ingan/core/app_config.dart';
 import 'package:hongik_ingan/core/network/school_transport.dart';
 import 'package:hongik_ingan/core/network/school_transport_provider.dart';
@@ -7,10 +8,12 @@ import 'package:hongik_ingan/core/user_dao.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_data_source.dart';
 import 'package:hongik_ingan/features/auth/application/session_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_effects.dart';
 import 'package:hongik_ingan/features/demo/demo_mode.dart';
-import 'package:hongik_ingan/features/demo/demo_student_card_client.dart';
 import 'package:hongik_ingan/features/seat/application/seat_assignment_provider.dart';
+import 'package:hongik_ingan/features/seat/data/seat_reminder_scheduler.dart';
 import 'package:hongik_ingan/features/student_card/application/student_card_provider.dart';
+import 'package:hongik_ingan/features/student_card/data/demo_student_card_client.dart';
 import 'package:hongik_ingan/features/update/domain/update_check_result.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -20,9 +23,12 @@ void main() {
   test('demo account uses only sample data and leaves it on logout', () async {
     SharedPreferences.setMockInitialValues({});
     final transport = _NoNetworkTransport();
+    final reminder = _RecordingReminderScheduler();
     final container = ProviderContainer.test(
       overrides: [
         schoolTransportProvider.overrideWithValue(transport),
+        sessionEffectsProvider.overrideWith(AppSessionEffects.new),
+        seatReminderSchedulerProvider.overrideWithValue(reminder),
         sessionControllerProvider.overrideWith(
           () => SessionController(
             appConfig: AppConfig(
@@ -60,6 +66,8 @@ void main() {
     expect(container.read(demoModeProvider), isFalse);
     expect(container.read(sessionControllerProvider).isLoggedIn, isFalse);
     expect(container.read(attendanceDataSourceOverrideProvider), isNull);
+    expect(container.read(attendanceProvider).currentLecture, isNull);
+    expect(reminder.cancelCalls, 1);
     expect(
       container.read(studentCardClientProvider),
       isNot(isA<DemoStudentCardClient>()),
@@ -76,6 +84,15 @@ class _NoNetworkTransport implements SchoolTransport {
   dynamic noSuchMethod(Invocation invocation) {
     calls.add('${invocation.memberName}');
     throw StateError('unexpected school request: ${invocation.memberName}');
+  }
+}
+
+class _RecordingReminderScheduler extends SeatReminderScheduler {
+  var cancelCalls = 0;
+
+  @override
+  Future<void> cancel() async {
+    cancelCalls++;
   }
 }
 

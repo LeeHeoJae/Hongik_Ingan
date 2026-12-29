@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../demo/demo_mode.dart';
-import '../../demo/demo_student_card_client.dart';
+import '../data/demo_student_card_client.dart';
 import '../data/heyoung_student_card_client.dart';
 import '../data/student_card_device_store.dart';
 
