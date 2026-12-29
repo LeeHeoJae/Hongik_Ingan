@@ -16,8 +16,8 @@ import 'package:hongik_ingan/features/attendance/data/attendance_service.dart';
 import 'package:hongik_ingan/features/attendance/domain/attendance_request_record.dart';
 import 'package:hongik_ingan/features/attendance/domain/attendance_submission_result.dart';
 import 'package:hongik_ingan/features/attendance/domain/lecture.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
-import 'package:hongik_ingan/features/home/domain/session_recovery_result.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
+import 'package:hongik_ingan/features/auth/domain/session_recovery_result.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'attendance_controller.g.dart';
@@ -231,7 +231,7 @@ class AttendanceController extends _$AttendanceController {
     bool forceRefresh = false,
     bool isAutomatic = false,
   }) {
-    if (!ref.read(homeControllerProvider).isLoggedIn) return Future.value();
+    if (!ref.read(sessionControllerProvider).isLoggedIn) return Future.value();
     final activeRequest = _lectureFetchInFlight;
     if (activeRequest != null) {
       return activeRequest;
@@ -272,7 +272,7 @@ class AttendanceController extends _$AttendanceController {
       _submissionNeedsRecovery = false;
       if (recoveryAlreadyRequested) {
         recovery = await ref
-            .read(homeControllerProvider.notifier)
+            .read(sessionControllerProvider.notifier)
             .recoverAttendanceSession(
               onAttendancePage: (body) => recoveredPage = body,
             );
@@ -289,7 +289,7 @@ class AttendanceController extends _$AttendanceController {
       if (!recoveryAlreadyRequested &&
           (result.sessionExpired || result.ssoIntegrationError)) {
         recovery = await ref
-            .read(homeControllerProvider.notifier)
+            .read(sessionControllerProvider.notifier)
             .recoverAttendanceSession(
               onAttendancePage: (body) => recoveredPage = body,
             );
@@ -307,7 +307,9 @@ class AttendanceController extends _$AttendanceController {
         case LectureFetchStatus.success:
         case LectureFetchStatus.empty:
           _clearRecoveryNotice();
-          ref.read(homeControllerProvider.notifier).confirmAttendanceSession();
+          ref
+              .read(sessionControllerProvider.notifier)
+              .confirmAttendanceSession();
           _lastSuccessfulLectureFetchAt = _now();
           state = AttendanceState(
             currentLecture: result.lecture,
@@ -318,7 +320,7 @@ class AttendanceController extends _$AttendanceController {
           break;
         case LectureFetchStatus.failure:
           ref
-              .read(homeControllerProvider.notifier)
+              .read(sessionControllerProvider.notifier)
               .markAttendanceRecoveryUnavailable();
           final transient =
               result.ssoIntegrationError ||
@@ -339,7 +341,7 @@ class AttendanceController extends _$AttendanceController {
               _now().difference(_transientFailureSince!) < silentRecoveryWindow;
           final serverRetryAt = _parseRetryAfter(result.retryAfter);
           final recoveryRetryAt = ref
-              .read(homeControllerProvider.notifier)
+              .read(sessionControllerProvider.notifier)
               .automaticReloginRetryAt;
           final ordinaryCooldown = transient ? _now().add(ssoRetryDelay) : null;
           final cooldown =
@@ -370,7 +372,7 @@ class AttendanceController extends _$AttendanceController {
     } catch (e, stack) {
       if (!_isCurrentSession(generation)) return;
       ref
-          .read(homeControllerProvider.notifier)
+          .read(sessionControllerProvider.notifier)
           .markAttendanceRecoveryUnavailable();
       _clearRecoveryNotice();
       state = state.copyWith(
@@ -413,9 +415,10 @@ class AttendanceController extends _$AttendanceController {
       return;
     }
     state = state.copyWith(clearSubmissionResult: true);
-    if (ref.read(homeControllerProvider).loginStatus == LoginStatus.expired) {
+    if (ref.read(sessionControllerProvider).loginStatus ==
+        LoginStatus.expired) {
       unawaited(
-        ref.read(homeControllerProvider.notifier).requestSessionLogin(),
+        ref.read(sessionControllerProvider.notifier).requestSessionLogin(),
       );
     }
   }
@@ -463,7 +466,7 @@ class AttendanceController extends _$AttendanceController {
   }
 
   bool useAttendancePage(String body, DateTime receivedAt) {
-    if (!ref.read(homeControllerProvider).isLoggedIn ||
+    if (!ref.read(sessionControllerProvider).isLoggedIn ||
         ref.read(attendanceDataSourceOverrideProvider) != null ||
         state.isBusy ||
         _lectureFetchInFlight != null ||
@@ -487,7 +490,7 @@ class AttendanceController extends _$AttendanceController {
       submissionResult: state.submissionResult,
     );
     StartupTimeline.finish('lectureShown');
-    ref.read(homeControllerProvider.notifier).confirmAttendanceSession();
+    ref.read(sessionControllerProvider.notifier).confirmAttendanceSession();
     return true;
   }
 
@@ -530,7 +533,7 @@ class AttendanceController extends _$AttendanceController {
     Future<bool> Function()? confirmLocationPermission,
   }) async {
     if (state.isBusy ||
-        ref.read(homeControllerProvider).isLoading ||
+        ref.read(sessionControllerProvider).isLoading ||
         state.submissionResult != null ||
         state.error != null ||
         state.isLectureStale ||

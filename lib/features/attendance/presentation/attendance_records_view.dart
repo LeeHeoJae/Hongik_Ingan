@@ -10,7 +10,7 @@ import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart
 import 'package:hongik_ingan/core/presentation/widgets/content_state_message.dart';
 import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 
 import '../application/attendance_controller.dart';
 import '../application/attendance_history_provider.dart';
@@ -29,9 +29,9 @@ class AttendanceRecordsButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final busy =
         ref.watch(attendanceProvider.select((state) => state.isBusy)) ||
-        ref.watch(homeControllerProvider.select((state) => state.isLoading));
+        ref.watch(sessionControllerProvider.select((state) => state.isLoading));
     final userId = ref.watch(
-      homeControllerProvider.select(
+      sessionControllerProvider.select(
         (state) => state.isLoggedIn ? state.userId : null,
       ),
     );
@@ -164,7 +164,7 @@ class _AttendanceRecordsViewState extends ConsumerState<AttendanceRecordsView> {
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(
-      homeControllerProvider.select(
+      sessionControllerProvider.select(
         (state) => (isLoggedIn: state.isLoggedIn, userId: state.userId),
       ),
     );
@@ -311,7 +311,7 @@ class _SchoolAttendanceView extends ConsumerWidget {
         const AsyncLoading<SchoolAttendanceDetail>();
     final busy =
         ref.watch(attendanceProvider.select((state) => state.isBusy)) ||
-        ref.watch(homeControllerProvider.select((state) => state.isLoading));
+        ref.watch(sessionControllerProvider.select((state) => state.isLoading));
     return AppContentFade(
       changeKey: course?.key.id,
       duration: const Duration(milliseconds: 120),
@@ -490,7 +490,7 @@ class _SchoolRefreshButton extends ConsumerWidget {
     final controller = ref.read(attendanceOverviewProvider.notifier);
     final busy =
         ref.watch(attendanceProvider.select((state) => state.isBusy)) ||
-        ref.watch(homeControllerProvider.select((state) => state.isLoading));
+        ref.watch(sessionControllerProvider.select((state) => state.isLoading));
     final value = status.value;
     final refreshing = status.refreshing;
 

@@ -14,7 +14,7 @@ import 'package:hongik_ingan/features/app_install/application/app_install_contro
 import 'package:hongik_ingan/features/app_install/domain/app_install_state.dart';
 import 'package:hongik_ingan/features/app_install/presentation/app_install_copy.dart';
 import 'package:hongik_ingan/features/app_install/presentation/app_install_prompt.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 import 'package:hongik_ingan/features/update/domain/release_changelog.dart';
 import 'package:hongik_ingan/features/update/domain/update_check_result.dart';
 import 'package:hongik_ingan/features/update/presentation/whats_new_dialog.dart';
@@ -119,7 +119,7 @@ class _HomeInstallHostState extends ConsumerState<HomeInstallHost> {
               );
               final themeMode = dialogRef.watch(themeModeProvider);
               final hasUpdate = dialogRef.watch(
-                homeControllerProvider.select(
+                sessionControllerProvider.select(
                   (state) =>
                       state.updateCheck.status == UpdateCheckStatus.available,
                 ),

@@ -12,7 +12,7 @@ import 'package:hongik_ingan/core/presentation/widgets/press_scale.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 import 'package:hongik_ingan/features/student_card/data/heyoung_student_card_client.dart';
 
 import '../../../student_card/application/student_card_provider.dart';
@@ -63,7 +63,7 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
   }
 
   void _checkIntroHintEligibility() {
-    final auth = ref.read(homeControllerProvider);
+    final auth = ref.read(sessionControllerProvider);
     final userId = auth.userId;
     if (!auth.isLoggedIn || userId == null || userId.isEmpty) return;
     final normalized = userId.toUpperCase();
@@ -90,7 +90,7 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
   void _maybeOpenFromNotification() {
     final requestId = ref.read(openMySeatRequestProvider);
     if (requestId == 0 || requestId == _lastHandledOpenRequest) return;
-    final auth = ref.read(homeControllerProvider);
+    final auth = ref.read(sessionControllerProvider);
     final userId = auth.userId;
     if (!auth.isLoggedIn || userId == null || userId.isEmpty) return;
     _lastHandledOpenRequest = requestId;
@@ -291,7 +291,7 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
       child: Consumer(
         builder: (modalContext, modalRef, _) {
           final auth = modalRef.watch(
-            homeControllerProvider.select(
+            sessionControllerProvider.select(
               (state) => (
                 isLoggedIn: state.isLoggedIn,
                 userId: state.userId,
@@ -389,7 +389,7 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
       }
     });
 
-    ref.listen(homeControllerProvider, (previous, next) {
+    ref.listen(sessionControllerProvider, (previous, next) {
       if (!widget.autoCheckEnabled) return;
       final previousId = previous?.userId?.toUpperCase();
       final nextId = next.userId?.toUpperCase();
@@ -404,7 +404,7 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
     });
 
     final auth = ref.watch(
-      homeControllerProvider.select(
+      sessionControllerProvider.select(
         (state) => (
           isLoggedIn: state.isLoggedIn,
           userId: state.userId,

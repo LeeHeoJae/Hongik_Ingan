@@ -5,8 +5,8 @@ import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/domain/attendance_submission_result.dart';
 import 'package:hongik_ingan/features/attendance/domain/lecture.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
-import 'package:hongik_ingan/features/home/domain/session_recovery_result.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
+import 'package:hongik_ingan/features/auth/domain/session_recovery_result.dart';
 import 'package:hongik_ingan/features/home/presentation/home_service_summary_provider.dart';
 import 'package:hongik_ingan/features/home/presentation/layouts/home_service_workspace.dart';
 import 'package:hongik_ingan/features/seat/application/seat_controller.dart';
@@ -16,10 +16,10 @@ void main() {
   test(
     'summary follows recovery phases without advertising stale attendance',
     () {
-      final home = _Home();
+      final session = _Session();
       final container = ProviderContainer.test(
         overrides: [
-          homeControllerProvider.overrideWith(() => home),
+          sessionControllerProvider.overrideWith(() => session),
           attendanceProvider.overrideWith(_Attendance.new),
         ],
       );
@@ -28,8 +28,12 @@ void main() {
       for (final phase in SessionRecoveryPhase.values.where(
         (phase) => phase != SessionRecoveryPhase.idle,
       )) {
-        home.change(
-          HomeState(isLoggedIn: true, userId: 'STUDENT', recoveryPhase: phase),
+        session.change(
+          SessionState(
+            isLoggedIn: true,
+            userId: 'STUDENT',
+            recoveryPhase: phase,
+          ),
         );
         final summary = container.read(provider);
         expect(summary.status, phase.message);
@@ -46,17 +50,17 @@ void main() {
   test(
     'initial fetch and retry after failure do not report an empty result',
     () {
-      final home = _Home();
+      final session = _Session();
       final attendance = _Attendance();
       final container = ProviderContainer.test(
         overrides: [
-          homeControllerProvider.overrideWith(() => home),
+          sessionControllerProvider.overrideWith(() => session),
           attendanceProvider.overrideWith(() => attendance),
         ],
       );
       final provider = homeServiceSummaryProvider(HomeService.attendance);
       container.listen(provider, (_, _) {});
-      home.change(const HomeState(isLoggedIn: true, userId: 'SYNTHETIC'));
+      session.change(const SessionState(isLoggedIn: true, userId: 'SYNTHETIC'));
       container.read(provider);
       for (final state in [
         const AttendanceState(phase: AttendancePhase.fetchingLecture),
@@ -81,12 +85,12 @@ void main() {
             tester.view.devicePixelRatio = 1;
             addTearDown(tester.view.resetPhysicalSize);
             addTearDown(tester.view.resetDevicePixelRatio);
-            final home = _Home();
+            final session = _Session();
             final attendance = _Attendance();
             await tester.pumpWidget(
               ProviderScope(
                 overrides: [
-                  homeControllerProvider.overrideWith(() => home),
+                  sessionControllerProvider.overrideWith(() => session),
                   attendanceProvider.overrideWith(() => attendance),
                 ],
                 child: MaterialApp(
@@ -116,7 +120,9 @@ void main() {
                 ),
               ),
             );
-            home.change(const HomeState(isLoggedIn: true, userId: 'SYNTHETIC'));
+            session.change(
+              const SessionState(isLoggedIn: true, userId: 'SYNTHETIC'),
+            );
             await tester.pump();
             attendance.change(
               AttendanceState(
@@ -165,18 +171,18 @@ void main() {
     const AttendanceSubmissionResult.notice('Server notice'),
   ]) {
     test('summary preserves ${result.status.name} through lecture refresh', () {
-      final home = _Home();
+      final session = _Session();
       final attendance = _Attendance();
       final container = ProviderContainer(
         overrides: [
-          homeControllerProvider.overrideWith(() => home),
+          sessionControllerProvider.overrideWith(() => session),
           attendanceProvider.overrideWith(() => attendance),
         ],
       );
       addTearDown(container.dispose);
       final provider = homeServiceSummaryProvider(HomeService.attendance);
       container.listen(provider, (_, _) {});
-      home.change(const HomeState(isLoggedIn: true, userId: 'SYNTHETIC'));
+      session.change(const SessionState(isLoggedIn: true, userId: 'SYNTHETIC'));
       container.read(provider);
       for (final phase in [
         AttendancePhase.fetchingLecture,
@@ -211,18 +217,18 @@ void main() {
   test(
     'stale and expired lectures cannot advertise entry; recovery restores it',
     () {
-      final home = _Home();
+      final session = _Session();
       final attendance = _Attendance();
       final container = ProviderContainer(
         overrides: [
-          homeControllerProvider.overrideWith(() => home),
+          sessionControllerProvider.overrideWith(() => session),
           attendanceProvider.overrideWith(() => attendance),
         ],
       );
       addTearDown(container.dispose);
       final provider = homeServiceSummaryProvider(HomeService.attendance);
       container.listen(provider, (_, _) {});
-      home.change(const HomeState(isLoggedIn: true, userId: 'SYNTHETIC'));
+      session.change(const SessionState(isLoggedIn: true, userId: 'SYNTHETIC'));
       container.read(provider);
       for (final state in [
         const AttendanceState(hasCheckedLecture: true, isLectureStale: true),
@@ -291,9 +297,9 @@ void main() {
   test(
     'login preferences do not notify attendance summary, login progress does',
     () {
-      final home = _Home();
+      final session = _Session();
       final container = ProviderContainer(
-        overrides: [homeControllerProvider.overrideWith(() => home)],
+        overrides: [sessionControllerProvider.overrideWith(() => session)],
       );
       addTearDown(container.dispose);
       var changes = 0;
@@ -301,19 +307,19 @@ void main() {
       container.listen(provider, (_, _) => changes++, fireImmediately: true);
       expect(container.read(provider).status, '로그인 필요');
       expect(container.read(provider).secondary, isNull);
-      home.change(const HomeState(rememberMe: true, autoLogin: true));
+      session.change(const SessionState(rememberMe: true, autoLogin: true));
       expect(container.read(provider).status, '로그인 필요');
       expect(changes, 1);
-      home.change(
-        const HomeState(
+      session.change(
+        const SessionState(
           loginStatus: LoginStatus.checkingSession,
           statusMessage: 'Checking',
         ),
       );
       expect(container.read(provider).secondary, 'Checking');
       expect(changes, 2);
-      home.change(
-        const HomeState(
+      session.change(
+        const SessionState(
           loginStatus: LoginStatus.loggingIn,
           statusMessage: '로그인하고 있어요.',
         ),
@@ -344,10 +350,10 @@ class _Seats extends SeatController {
   void change(SeatState value) => state = value;
 }
 
-class _Home extends HomeController {
+class _Session extends SessionController {
   @override
-  HomeState build() => const HomeState();
-  void change(HomeState value) => state = value;
+  SessionState build() => const SessionState();
+  void change(SessionState value) => state = value;
 }
 
 class _Attendance extends AttendanceController {

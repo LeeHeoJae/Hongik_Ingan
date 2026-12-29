@@ -8,7 +8,7 @@ import 'package:hongik_ingan/features/attendance/application/timetable_provider.
 import 'package:hongik_ingan/features/attendance/domain/class_period.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 
 /// 교시 시작 전후이거나 시간표를 모를 때의 간격.
 const attendanceAutoRefreshInterval = Duration(seconds: 5);
@@ -52,7 +52,7 @@ class _AttendanceAutoRefreshState extends ConsumerState<AttendanceAutoRefresh>
     return !_paused &&
         _isForeground &&
         _isVisible &&
-        ref.read(homeControllerProvider).isLoggedIn &&
+        ref.read(sessionControllerProvider).isLoggedIn &&
         !_requestInFlight &&
         !attendance.isBusy &&
         attendance.hasCheckedLecture &&
@@ -71,7 +71,7 @@ class _AttendanceAutoRefreshState extends ConsumerState<AttendanceAutoRefresh>
     HardwareKeyboard.instance.addHandler(_handleKey);
     _restartIdleTimer();
     ref.listenManual(attendanceProvider, (_, _) => _schedule());
-    ref.listenManual(homeControllerProvider, (previous, next) {
+    ref.listenManual(sessionControllerProvider, (previous, next) {
       if (previous?.isLoggedIn != next.isLoggedIn ||
           previous?.userId != next.userId) {
         _schedule();

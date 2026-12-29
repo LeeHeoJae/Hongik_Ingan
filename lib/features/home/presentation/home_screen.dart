@@ -16,8 +16,8 @@ import 'package:hongik_ingan/features/attendance/application/attendance_history_
 import 'package:hongik_ingan/features/attendance/application/timetable_provider.dart';
 import 'package:hongik_ingan/features/attendance/presentation/location_status.dart';
 import 'package:hongik_ingan/features/attendance/presentation/timetable_sheet.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
-import 'package:hongik_ingan/features/home/domain/login_result.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
+import 'package:hongik_ingan/features/auth/domain/login_result.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/application/cafeteria_menu_controller.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/domain/cafeteria_menu.dart';
 import 'package:hongik_ingan/features/seat/application/seat_assignment_provider.dart';
@@ -120,16 +120,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           _primaryService != HomeService.attendance) {
         return;
       }
-      final home = ref.read(homeControllerProvider);
-      if (home.isLoggedIn ||
-          home.isLoading ||
-          home.isSecurityCodeStage ||
-          home.loginStatus == LoginStatus.failed) {
+      final session = ref.read(sessionControllerProvider);
+      if (session.isLoggedIn ||
+          session.isLoading ||
+          session.isSecurityCodeStage ||
+          session.loginStatus == LoginStatus.failed) {
         return;
       }
       unawaited(
         ref
-            .read(homeControllerProvider.notifier)
+            .read(sessionControllerProvider.notifier)
             .prepareLoginPage(
               canContinue: () =>
                   mounted &&
@@ -143,7 +143,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   Future<void> _restoreInitialSession() async {
     final idValue = _idController.value;
     final pwValue = _pwController.value;
-    final controller = ref.read(homeControllerProvider.notifier);
+    final controller = ref.read(sessionControllerProvider.notifier);
     final earlyRestore = controller.initialRestore;
     final saved = await controller.initializeApp();
     if (!mounted) return;
@@ -156,7 +156,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (earlyRestore != null) {
       // main에서 첫 화면 전에 이미 시작한 세션 확인을 이어서 기다린다.
       await earlyRestore;
-      if (mounted && ref.read(homeControllerProvider).isLoggedIn) {
+      if (mounted && ref.read(sessionControllerProvider).isLoggedIn) {
         _pwController.clear();
       }
       return;
@@ -165,27 +165,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       _idController.text,
       _pwController.text,
     );
-    if (mounted && ref.read(homeControllerProvider).isLoggedIn) {
+    if (mounted && ref.read(sessionControllerProvider).isLoggedIn) {
       _pwController.clear();
     }
   }
 
   HomeAttendancePresentation _readAttendancePresentation() {
-    final home = ref.read(homeControllerProvider);
+    final session = ref.read(sessionControllerProvider);
     return HomeAttendancePresentation(
-      isLoggedIn: home.isLoggedIn,
+      isLoggedIn: session.isLoggedIn,
       recovering:
           _initializingSession ||
-          (home.isLoading &&
-              home.loginStatus != LoginStatus.loggingIn &&
-              home.loginStatus != LoginStatus.verifyingSecurityCode),
-      userId: home.userId,
-      recoveryPhase: home.recoveryPhase,
-      sessionLoading: home.isLoading,
+          (session.isLoading &&
+              session.loginStatus != LoginStatus.loggingIn &&
+              session.loginStatus != LoginStatus.verifyingSecurityCode),
+      userId: session.userId,
+      recoveryPhase: session.recoveryPhase,
+      sessionLoading: session.isLoading,
       attendance: ref.read(attendanceProvider),
-      history: home.userId == null
+      history: session.userId == null
           ? null
-          : ref.read(attendanceHistoryProvider(home.userId!)),
+          : ref.read(attendanceHistoryProvider(session.userId!)),
     );
   }
 
@@ -228,11 +228,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _wasBackgrounded = false;
     ref.invalidate(homeCampusTimeProvider);
     unawaited(_fetchSummaryMenu());
-    final isLoggedIn = ref.read(homeControllerProvider).isLoggedIn;
+    final isLoggedIn = ref.read(sessionControllerProvider).isLoggedIn;
     if (isLoggedIn) {
       unawaited(
         ref
-            .read(homeControllerProvider.notifier)
+            .read(sessionControllerProvider.notifier)
             .revalidateSessionOnResume(_idController.text, _pwController.text),
       );
     }
@@ -282,7 +282,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(homeControllerProvider, (previous, next) {
+    ref.listen(sessionControllerProvider, (previous, next) {
       if (next.isLoading || next.isLoggedIn) _loginError = null;
       if (next.isLoggedIn && _pwController.text.isNotEmpty) {
         _pwController.clear();
@@ -302,7 +302,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           next.sessionExpired ||
           next.isLectureStale ||
           next.submissionResult != null ||
-          !ref.read(homeControllerProvider).isLoggedIn) {
+          !ref.read(sessionControllerProvider).isLoggedIn) {
         return;
       }
       final oldLecture = previous?.currentLecture;
@@ -322,8 +322,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         }
       }
     });
-    final home = ref.watch(
-      homeControllerProvider.select(
+    final session = ref.watch(
+      sessionControllerProvider.select(
         (state) => (
           isLoading: state.isLoading,
           isLoggedIn: state.isLoggedIn,
@@ -337,7 +337,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         ),
       ),
     );
-    if (home.isSecurityCodeStage && !_securityCodeDialogOpen) {
+    if (session.isSecurityCodeStage && !_securityCodeDialogOpen) {
       _securityCodeDialogOpen = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -345,7 +345,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         }
       });
     }
-    final userId = home.userId;
+    final userId = session.userId;
     final holdBackdrop = _attendanceHold.needsKeyboard
         ? _attendanceHold.resolveKeyboard(
             MediaQuery.viewInsetsOf(context).bottom,
@@ -358,14 +358,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         : ref.watch(attendanceHistoryProvider(userId));
     final attendanceLayoutKey = (
       (
-        home.isLoading,
-        home.isLoggedIn,
-        home.loginStatus,
-        home.statusMessage,
-        home.rememberMe,
-        home.autoLogin,
-        home.userId,
-        home.recoveryPhase,
+        session.isLoading,
+        session.isLoggedIn,
+        session.loginStatus,
+        session.statusMessage,
+        session.rememberMe,
+        session.autoLogin,
+        session.userId,
+        session.recoveryPhase,
       ),
       (
         attendance.currentLecture,
@@ -383,22 +383,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
     final presentation = _attendanceHold.resolve(
       HomeAttendancePresentation(
-        isLoggedIn: home.isLoggedIn,
+        isLoggedIn: session.isLoggedIn,
         recovering:
             _initializingSession ||
-            (home.isLoading &&
-                home.loginStatus != LoginStatus.loggingIn &&
-                home.loginStatus != LoginStatus.verifyingSecurityCode),
+            (session.isLoading &&
+                session.loginStatus != LoginStatus.loggingIn &&
+                session.loginStatus != LoginStatus.verifyingSecurityCode),
         userId: userId,
-        recoveryPhase: home.recoveryPhase,
-        sessionLoading: home.isLoading,
+        recoveryPhase: session.recoveryPhase,
+        sessionLoading: session.isLoading,
         attendance: attendance,
         history: history,
       ),
     );
     // Android only, and only once there is an account to show.
-    final studentCard = isStudentCardSupported && home.isLoggedIn
-        ? _buildStudentCardButton(context, home.isLoading)
+    final studentCard = isStudentCardSupported && session.isLoggedIn
+        ? _buildStudentCardButton(context, session.isLoading)
         : null;
     return Title(
       title: '${_primaryService.title} · 홍익인간',
@@ -444,7 +444,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               : () => unawaited(
                   showStudentCardModal(
                     context,
-                    ref.read(homeControllerProvider).userId ??
+                    ref.read(sessionControllerProvider).userId ??
                         _idController.text,
                   ),
                 ),
@@ -475,7 +475,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       ),
       showLoginSubtitle:
           _loginError == null &&
-          switch (ref.read(homeControllerProvider).loginStatus) {
+          switch (ref.read(sessionControllerProvider).loginStatus) {
             LoginStatus.failed ||
             LoginStatus.expired ||
             LoginStatus.verificationFailed => false,
@@ -527,7 +527,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     return Consumer(
       builder: (context, ref, child) {
         final userId = ref.watch(
-          homeControllerProvider.select((state) => state.userId),
+          sessionControllerProvider.select((state) => state.userId),
         );
         final periods = ref.watch(timetableProvider);
         return StudentDashboard(
@@ -566,14 +566,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     );
     if (confirmed != true || !mounted) return;
     _pwController.clear();
-    unawaited(ref.read(homeControllerProvider.notifier).logout());
+    unawaited(ref.read(sessionControllerProvider.notifier).logout());
   }
 
   Future<LoginResult?> _login({String? securityCode}) async {
-    if (ref.read(homeControllerProvider).isLoading) return null;
+    if (ref.read(sessionControllerProvider).isLoading) return null;
     setState(() => _loginError = null);
     final result = await ref
-        .read(homeControllerProvider.notifier)
+        .read(sessionControllerProvider.notifier)
         .login(
           _idController.text,
           _pwController.text,
@@ -593,7 +593,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   }
 
   Future<void> _showSecurityCodeDialog() async {
-    if (!ref.read(homeControllerProvider).isSecurityCodeStage) {
+    if (!ref.read(sessionControllerProvider).isSecurityCodeStage) {
       _securityCodeDialogOpen = false;
       return;
     }
@@ -608,7 +608,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       _securityCodeDialogOpen = false;
       if (mounted) {
         ref
-            .read(homeControllerProvider.notifier)
+            .read(sessionControllerProvider.notifier)
             .invalidateSecurityCodeChallenge();
       }
     }
@@ -627,20 +627,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             builder: (context, ref, child) => UpdateDialog(
               currentVersion: AppInfo.version,
               result: ref.watch(
-                homeControllerProvider.select((state) => state.updateCheck),
+                sessionControllerProvider.select((state) => state.updateCheck),
               ),
               onRetry: () => ref
-                  .read(homeControllerProvider.notifier)
+                  .read(sessionControllerProvider.notifier)
                   .fetchUpdateInfo(userInitiated: true),
             ),
           ),
         ),
       );
-      if (ref.read(homeControllerProvider).updateCheck.status ==
+      if (ref.read(sessionControllerProvider).updateCheck.status ==
           UpdateCheckStatus.idle) {
         unawaited(
           ref
-              .read(homeControllerProvider.notifier)
+              .read(sessionControllerProvider.notifier)
               .fetchUpdateInfo(userInitiated: true),
         );
       }

@@ -9,8 +9,8 @@ import 'package:hongik_ingan/core/network/school_request_options.dart';
 import 'package:hongik_ingan/core/network/school_transport.dart';
 import 'package:hongik_ingan/core/network/school_transport_provider.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
-import 'package:hongik_ingan/features/home/domain/session_recovery_result.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
+import 'package:hongik_ingan/features/auth/domain/session_recovery_result.dart';
 import 'package:hongik_ingan/features/seat/application/seat_assignment_provider.dart';
 import 'package:hongik_ingan/features/seat/data/seat_reminder_scheduler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -47,17 +47,17 @@ void main() {
         final container = ProviderContainer.test(
           overrides: [
             schoolTransportProvider.overrideWithValue(transport),
-            homeControllerProvider.overrideWith(
-              () => _LoggedInHomeController(automaticLogin: false),
+            sessionControllerProvider.overrideWith(
+              () => _LoggedInSessionController(automaticLogin: false),
             ),
             attendanceProvider.overrideWith(_QuietAttendanceController.new),
           ],
         );
         await container
-            .read(homeControllerProvider.notifier)
+            .read(sessionControllerProvider.notifier)
             .restoreSessionOrLogin('', '');
         expect(
-          container.read(homeControllerProvider).loginStatus,
+          container.read(sessionControllerProvider).loginStatus,
           expectedStatus,
         );
         expect(transport.clearCalls, expectedClears);
@@ -78,13 +78,14 @@ void main() {
           final container = ProviderContainer.test(
             overrides: [
               schoolTransportProvider.overrideWithValue(transport),
-              homeControllerProvider.overrideWith(
-                () => _LoggedInHomeController(automaticLogin: automaticLogin),
+              sessionControllerProvider.overrideWith(
+                () =>
+                    _LoggedInSessionController(automaticLogin: automaticLogin),
               ),
               attendanceProvider.overrideWith(() => attendance),
             ],
           );
-          final controller = container.read(homeControllerProvider.notifier);
+          final controller = container.read(sessionControllerProvider.notifier);
           final first = controller.revalidateSessionOnResume(
             'student',
             'test-password',
@@ -98,7 +99,7 @@ void main() {
             transport.validation.complete({'result_code': 'Y'});
           }
           await Future.wait([first, second]);
-          expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+          expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
           expect(transport.clearCalls, 0);
           expect(transport.loginStarted.isCompleted, automaticLogin);
           expect(transport.loginRequests, 1);
@@ -118,11 +119,13 @@ void main() {
       final container = ProviderContainer.test(
         overrides: [
           schoolTransportProvider.overrideWithValue(transport),
-          homeControllerProvider.overrideWith(_LoggedInHomeController.new),
+          sessionControllerProvider.overrideWith(
+            _LoggedInSessionController.new,
+          ),
           attendanceProvider.overrideWith(() => attendance),
         ],
       );
-      final controller = container.read(homeControllerProvider.notifier);
+      final controller = container.read(sessionControllerProvider.notifier);
       final request = controller.revalidateSessionOnResume(
         'student',
         'test-password',
@@ -132,14 +135,14 @@ void main() {
         'test-password',
       );
       await transport.loginStarted.future;
-      expect(container.read(homeControllerProvider).isLoading, isTrue);
+      expect(container.read(sessionControllerProvider).isLoading, isTrue);
       expect(
-        container.read(homeControllerProvider).loginStatus,
+        container.read(sessionControllerProvider).loginStatus,
         LoginStatus.recoveringSession,
       );
       transport.validation.complete({'result_code': succeeds ? 'Y' : 'N'});
       await Future.wait([request, concurrent]);
-      final result = container.read(homeControllerProvider);
+      final result = container.read(sessionControllerProvider);
       expect(result.isLoading, isFalse);
       expect(result.isLoggedIn, isTrue);
       expect(result.loginStatus, LoginStatus.required);
@@ -163,25 +166,25 @@ void main() {
         final container = ProviderContainer.test(
           overrides: [
             schoolTransportProvider.overrideWithValue(transport),
-            homeControllerProvider.overrideWith(
-              () => _LoggedInHomeController(automaticLogin: !accountMatches),
+            sessionControllerProvider.overrideWith(
+              () => _LoggedInSessionController(automaticLogin: !accountMatches),
             ),
             attendanceProvider.overrideWith(_QuietAttendanceController.new),
           ],
         );
         await container
-            .read(homeControllerProvider.notifier)
+            .read(sessionControllerProvider.notifier)
             .revalidateSessionOnResume(
               accountMatches ? 'student' : 'different-account',
               'test-password',
             );
         expect(transport.credentialLogins, 0);
         expect(
-          container.read(homeControllerProvider).loginStatus,
+          container.read(sessionControllerProvider).loginStatus,
           LoginStatus.required,
         );
-        expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
-        expect(container.read(homeControllerProvider).isLoading, isFalse);
+        expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
+        expect(container.read(sessionControllerProvider).isLoading, isFalse);
         expect(transport.clearCalls, 0);
       },
     );
@@ -203,11 +206,13 @@ void main() {
       final container = ProviderContainer.test(
         overrides: [
           schoolTransportProvider.overrideWithValue(transport),
-          homeControllerProvider.overrideWith(_LoggedInHomeController.new),
+          sessionControllerProvider.overrideWith(
+            _LoggedInSessionController.new,
+          ),
         ],
       );
-      final home = container.read(homeControllerProvider.notifier);
-      final request = home.revalidateSessionOnResume(
+      final session = container.read(sessionControllerProvider.notifier);
+      final request = session.revalidateSessionOnResume(
         'student',
         'test-password',
       );
@@ -218,17 +223,17 @@ void main() {
         _ => {'result_code': 'Y'},
       });
       await request;
-      expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
-      expect(container.read(homeControllerProvider).isLoading, isFalse);
+      expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
+      expect(container.read(sessionControllerProvider).isLoading, isFalse);
       expect(
-        container.read(homeControllerProvider).statusMessage,
+        container.read(sessionControllerProvider).statusMessage,
         isNot(contains('SSO')),
       );
       expect(transport.clearCalls, 0);
       expect(container.read(attendanceProvider).isLectureStale, isTrue);
       expect(container.read(attendanceProvider).error, isNull);
       final requests = transport.loginRequests;
-      await home.revalidateSessionOnResume('student', 'test-password');
+      await session.revalidateSessionOnResume('student', 'test-password');
       expect(transport.loginRequests, requests);
     });
   }
@@ -238,13 +243,13 @@ void main() {
     final container = ProviderContainer.test(
       overrides: [
         schoolTransportProvider.overrideWithValue(_RecoveryTransport()),
-        homeControllerProvider.overrideWith(_LoggedInHomeController.new),
+        sessionControllerProvider.overrideWith(_LoggedInSessionController.new),
         attendanceProvider.overrideWith(_QuietAttendanceController.new),
         seatReminderSchedulerProvider.overrideWithValue(scheduler),
       ],
     );
     container.listen(seatAssignmentProvider, (_, _) {});
-    final controller = container.read(homeControllerProvider.notifier);
+    final controller = container.read(sessionControllerProvider.notifier);
     await controller.requestSessionLogin();
     await container.pump();
     expect(scheduler.cancelCalls, 0);
@@ -261,11 +266,11 @@ void main() {
     final container = ProviderContainer.test(
       overrides: [
         schoolTransportProvider.overrideWithValue(transport),
-        homeControllerProvider.overrideWith(_LoggedInHomeController.new),
+        sessionControllerProvider.overrideWith(_LoggedInSessionController.new),
         attendanceProvider.overrideWith(_QuietAttendanceController.new),
       ],
     );
-    final controller = container.read(homeControllerProvider.notifier);
+    final controller = container.read(sessionControllerProvider.notifier);
     final request = controller.revalidateSessionOnResume(
       'student',
       'test-password',
@@ -274,8 +279,8 @@ void main() {
     await controller.logout();
     transport.validation.complete({'result_code': 'Y'});
     await request;
-    expect(container.read(homeControllerProvider).isLoggedIn, isFalse);
-    expect(container.read(homeControllerProvider).isLoading, isFalse);
+    expect(container.read(sessionControllerProvider).isLoggedIn, isFalse);
+    expect(container.read(sessionControllerProvider).isLoading, isFalse);
     expect(transport.loginRequests, 0);
   });
 
@@ -287,19 +292,24 @@ void main() {
         final container = ProviderContainer.test(
           overrides: [
             schoolTransportProvider.overrideWithValue(transport),
-            homeControllerProvider.overrideWith(_LoggedInHomeController.new),
+            sessionControllerProvider.overrideWith(
+              _LoggedInSessionController.new,
+            ),
             attendanceProvider.overrideWith(_QuietAttendanceController.new),
           ],
         );
-        final states = <HomeState>[];
-        container.listen(homeControllerProvider, (_, next) => states.add(next));
-        final controller = container.read(homeControllerProvider.notifier);
+        final states = <SessionState>[];
+        container.listen(
+          sessionControllerProvider,
+          (_, next) => states.add(next),
+        );
+        final controller = container.read(sessionControllerProvider.notifier);
         final request = controller.revalidateSessionOnResume(
           'student',
           'test-password',
         );
         await transport.loginStarted.future;
-        final recovering = container.read(homeControllerProvider);
+        final recovering = container.read(sessionControllerProvider);
         expect(recovering.isLoading, isTrue);
         expect(recovering.isLoggedIn, isTrue);
         expect(recovering.loginStatus, LoginStatus.recoveringSession);
@@ -314,7 +324,7 @@ void main() {
           'result_msg': '인증 실패',
         });
         await request;
-        final result = container.read(homeControllerProvider);
+        final result = container.read(sessionControllerProvider);
         expect(result.isLoading, isFalse);
         expect(result.isLoggedIn, isTrue);
         expect(result.loginStatus, LoginStatus.required);
@@ -333,11 +343,11 @@ void main() {
     final container = ProviderContainer.test(
       overrides: [
         schoolTransportProvider.overrideWithValue(transport),
-        homeControllerProvider.overrideWith(_LoggedInHomeController.new),
+        sessionControllerProvider.overrideWith(_LoggedInSessionController.new),
         attendanceProvider.overrideWith(_QuietAttendanceController.new),
       ],
     );
-    final controller = container.read(homeControllerProvider.notifier);
+    final controller = container.read(sessionControllerProvider.notifier);
     final request = controller.revalidateSessionOnResume(
       'student',
       'test-password',
@@ -346,7 +356,7 @@ void main() {
     await controller.logout();
     transport.validation.complete({'result_code': 'Y'});
     await request;
-    final result = container.read(homeControllerProvider);
+    final result = container.read(sessionControllerProvider);
     expect(result.isLoggedIn, isFalse);
     expect(result.isLoading, isFalse);
     expect(result.loginStatus, LoginStatus.required);
@@ -363,13 +373,13 @@ class _RecordingReminderScheduler extends SeatReminderScheduler {
   }
 }
 
-class _LoggedInHomeController extends HomeController {
-  _LoggedInHomeController({this.automaticLogin = true});
+class _LoggedInSessionController extends SessionController {
+  _LoggedInSessionController({this.automaticLogin = true});
   final bool automaticLogin;
   @override
-  HomeState build() {
+  SessionState build() {
     super.build();
-    return HomeState(
+    return SessionState(
       isLoggedIn: true,
       userId: 'student',
       rememberMe: automaticLogin,

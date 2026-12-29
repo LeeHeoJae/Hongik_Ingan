@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hongik_ingan/core/app.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 import 'package:hongik_ingan/features/home/presentation/home_splash_messages.dart';
 import 'package:hongik_ingan/features/home/presentation/widgets/home_splash_brand.dart';
 import 'package:hongik_ingan/core/navigation/modal_navigation.dart';
@@ -36,7 +36,7 @@ void main() {
         homeSplashFeedProvider.overrideWithValue(
           const AsyncData((events: [], messages: [])),
         ),
-        homeControllerProvider.overrideWith(_InstallHomeController.new),
+        sessionControllerProvider.overrideWith(_InstallSessionController.new),
         schoolTransportProvider.overrideWithValue(_FakeSchoolTransport()),
         appInstallBridgeProvider.overrideWith(
           (ref) =>
@@ -250,9 +250,9 @@ void main() {
   });
 }
 
-class _InstallHomeController extends HomeController {
+class _InstallSessionController extends SessionController {
   @override
-  HomeState build() => const HomeState();
+  SessionState build() => const SessionState();
 
   @override
   Future<(String?, String?)> initializeApp() async => (null, null);

@@ -6,7 +6,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_data_source.dart';
 import 'package:hongik_ingan/features/attendance/presentation/location_permission_dialog.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 서울캠퍼스(와우산로 94) 중심. OpenStreetMap의 캠퍼스 영역 기준.
@@ -87,7 +87,9 @@ class _LocationTrackerState extends ConsumerState<LocationTracker> {
     // 앱을 열면 바로 확인해 두고, 로그인하면 그 결과를 이어서 보여준다.
     // 로그아웃하거나 계정이 바뀌면 이전 위치를 버린다.
     ref.listenManual(
-      homeControllerProvider.select((home) => (home.isLoggedIn, home.userId)),
+      sessionControllerProvider.select(
+        (session) => (session.isLoggedIn, session.userId),
+      ),
       (previous, next) {
         final isLoggedIn = next.$1;
         if (previous?.$1 ?? false) {

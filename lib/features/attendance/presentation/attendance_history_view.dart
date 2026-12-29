@@ -9,7 +9,7 @@ import 'package:hongik_ingan/core/time/campus_clock.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_history_provider.dart';
 import 'package:hongik_ingan/features/attendance/domain/attendance_request_record.dart';
 import 'package:hongik_ingan/features/attendance/domain/attendance_submission_result.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 
 import '../domain/attendance_overview.dart';
 
@@ -56,7 +56,7 @@ class _AttendanceHistoryViewState extends ConsumerState<AttendanceHistoryView> {
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(
-      homeControllerProvider.select(
+      sessionControllerProvider.select(
         (state) => (isLoggedIn: state.isLoggedIn, userId: state.userId),
       ),
     );

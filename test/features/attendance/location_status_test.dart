@@ -5,7 +5,7 @@ import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/domain/lecture.dart';
 import 'package:hongik_ingan/features/attendance/presentation/location_status.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -14,14 +14,14 @@ void main() {
   ) async {
     _useScreenHeight(tester, 900);
     final attendance = _Attendance();
-    final home = _Home();
+    final session = _Session();
     await tester.pumpWidget(
-      _subject(attendance, home, LocationPermission.whileInUse),
+      _subject(attendance, session, LocationPermission.whileInUse),
     );
     await tester.pumpAndSettle();
     expect(attendance.requests, 1);
 
-    home.signIn();
+    session.signIn();
     await tester.pumpAndSettle();
     expect(attendance.requests, 1);
     expect(find.text('홍익대로부터 100m'), findsOneWidget);
@@ -31,17 +31,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(attendance.requests, 2);
 
-    home.signIn('other');
+    session.signIn('other');
     await tester.pumpAndSettle();
     expect(attendance.requests, 3);
 
-    home.signOut();
+    session.signOut();
     await tester.pumpAndSettle();
     expect(find.text('위치 확인'), findsOneWidget);
     expect(attendance.requests, 3);
 
     // 로그아웃할 때 버렸으므로 다시 로그인하면 새로 확인한다.
-    home.signIn();
+    session.signIn();
     await tester.pumpAndSettle();
     expect(attendance.requests, 4);
   });
@@ -49,15 +49,15 @@ void main() {
   testWidgets('retries at login when the early check failed', (tester) async {
     _useScreenHeight(tester, 900);
     final attendance = _Attendance()..fails = true;
-    final home = _Home();
+    final session = _Session();
     await tester.pumpWidget(
-      _subject(attendance, home, LocationPermission.whileInUse),
+      _subject(attendance, session, LocationPermission.whileInUse),
     );
     await tester.pumpAndSettle();
     expect(attendance.requests, 1);
 
     attendance.fails = false;
-    home.signIn();
+    session.signIn();
     await tester.pumpAndSettle();
     expect(attendance.requests, 2);
     expect(find.text('홍익대로부터 100m'), findsOneWidget);
@@ -68,14 +68,14 @@ void main() {
   ) async {
     _useScreenHeight(tester, 900);
     final attendance = _Attendance();
-    final home = _Home();
+    final session = _Session();
     await tester.pumpWidget(
-      _subject(attendance, home, LocationPermission.denied),
+      _subject(attendance, session, LocationPermission.denied),
     );
     await tester.pumpAndSettle();
     expect(attendance.requests, 0);
 
-    home.signIn();
+    session.signIn();
     await tester.pumpAndSettle();
     expect(
       find.byKey(const ValueKey('location-permission-rationale')),
@@ -105,13 +105,13 @@ void main() {
     (tester) async {
       _useScreenHeight(tester, 900);
       final attendance = _Attendance();
-      final home = _Home();
+      final session = _Session();
       await tester.pumpWidget(
-        _subject(attendance, home, LocationPermission.denied),
+        _subject(attendance, session, LocationPermission.denied),
       );
       await tester.pumpAndSettle();
 
-      home.signIn();
+      session.signIn();
       await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('location-permission-rationale')),
@@ -139,7 +139,7 @@ void main() {
     await tester.pumpWidget(
       _subject(
         attendance,
-        _Home()..initial = true,
+        _Session()..initial = true,
         LocationPermission.deniedForever,
       ),
     );
@@ -167,16 +167,16 @@ void main() {
     (tester) async {
       _useScreenHeight(tester, 900);
       final attendance = _Attendance();
-      final home = _Home()..initial = true;
+      final session = _Session()..initial = true;
       await tester.pumpWidget(
-        _subject(attendance, home, LocationPermission.deniedForever),
+        _subject(attendance, session, LocationPermission.deniedForever),
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('위치 확인'));
       await tester.pumpAndSettle();
       expect(find.text('홍익대로부터 100m'), findsOneWidget);
 
-      home.signIn('other');
+      session.signIn('other');
       await tester.pumpAndSettle();
       expect(find.text('홍익대로부터 100m'), findsNothing);
       expect(find.text('위치 확인'), findsOneWidget);
@@ -192,7 +192,7 @@ void main() {
       await tester.pumpWidget(
         _subject(
           _Attendance()..accuracy = accuracy,
-          _Home()..initial = true,
+          _Session()..initial = true,
           LocationPermission.whileInUse,
         ),
       );
@@ -213,7 +213,7 @@ void main() {
     await tester.pumpWidget(
       _subject(
         attendance,
-        _Home()..initial = true,
+        _Session()..initial = true,
         LocationPermission.whileInUse,
       ),
     );
@@ -246,12 +246,12 @@ void _useScreenHeight(
 
 Widget _subject(
   _Attendance attendance,
-  _Home home,
+  _Session session,
   LocationPermission permission,
 ) => ProviderScope(
   overrides: [
     attendanceProvider.overrideWith(() => attendance),
-    homeControllerProvider.overrideWith(() => home),
+    sessionControllerProvider.overrideWith(() => session),
     locationPermissionProvider.overrideWithValue(() async => permission),
   ],
   child: MaterialApp(
@@ -262,16 +262,16 @@ Widget _subject(
   ),
 );
 
-class _Home extends HomeController {
+class _Session extends SessionController {
   var initial = false;
 
   @override
-  HomeState build() => initial
-      ? const HomeState(isLoggedIn: true, userId: 'student')
-      : const HomeState();
+  SessionState build() => initial
+      ? const SessionState(isLoggedIn: true, userId: 'student')
+      : const SessionState();
   void signIn([String userId = 'student']) =>
-      state = HomeState(isLoggedIn: true, userId: userId);
-  void signOut() => state = const HomeState();
+      state = SessionState(isLoggedIn: true, userId: userId);
+  void signOut() => state = const SessionState();
 }
 
 class _Attendance extends AttendanceController {

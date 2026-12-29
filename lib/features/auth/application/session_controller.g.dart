@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-part of 'home_controller.dart';
+part of 'session_controller.dart';
 
 // **************************************************************************
 // RiverpodGenerator
@@ -9,51 +9,51 @@ part of 'home_controller.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 
-@ProviderFor(HomeController)
-final homeControllerProvider = HomeControllerProvider._();
+@ProviderFor(SessionController)
+final sessionControllerProvider = SessionControllerProvider._();
 
-final class HomeControllerProvider
-    extends $NotifierProvider<HomeController, HomeState> {
-  HomeControllerProvider._()
+final class SessionControllerProvider
+    extends $NotifierProvider<SessionController, SessionState> {
+  SessionControllerProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'homeControllerProvider',
+        name: r'sessionControllerProvider',
         isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$homeControllerHash();
+  String debugGetCreateSourceHash() => _$sessionControllerHash();
 
   @$internal
   @override
-  HomeController create() => HomeController();
+  SessionController create() => SessionController();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(HomeState value) {
+  Override overrideWithValue(SessionState value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<HomeState>(value),
+      providerOverride: $SyncValueProvider<SessionState>(value),
     );
   }
 }
 
-String _$homeControllerHash() => r'2bc68e7d57ea7bea3601f993386ffef5fcd16776';
+String _$sessionControllerHash() => r'a04ba8d403b93fdb373f069784ce4d698316a282';
 
-abstract class _$HomeController extends $Notifier<HomeState> {
-  HomeState build();
+abstract class _$SessionController extends $Notifier<SessionState> {
+  SessionState build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref as $Ref<HomeState, HomeState>;
+    final ref = this.ref as $Ref<SessionState, SessionState>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<HomeState, HomeState>,
-              HomeState,
+              AnyNotifier<SessionState, SessionState>,
+              SessionState,
               Object?,
               Object?
             >;

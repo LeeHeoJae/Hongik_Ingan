@@ -42,7 +42,7 @@ final class AttendanceControllerProvider
 }
 
 String _$attendanceControllerHash() =>
-    r'9dcd94e4e4ed2c8359d60c501d97a2790b5d0a2d';
+    r'2000b7f346a4d2a37cdebb18d486f5c938696e10';
 
 abstract class _$AttendanceController extends $Notifier<AttendanceState> {
   AttendanceState build();

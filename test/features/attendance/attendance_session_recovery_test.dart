@@ -17,10 +17,10 @@ import 'package:hongik_ingan/features/attendance/application/attendance_overview
 import 'package:hongik_ingan/features/attendance/data/attendance_service.dart';
 import 'package:hongik_ingan/features/attendance/data/attendance_overview_service.dart';
 import 'package:hongik_ingan/features/attendance/domain/attendance_overview.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
-import 'package:hongik_ingan/features/home/data/auth_service.dart';
-import 'package:hongik_ingan/features/home/domain/session_status.dart';
-import 'package:hongik_ingan/features/home/domain/session_recovery_result.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
+import 'package:hongik_ingan/features/auth/data/auth_service.dart';
+import 'package:hongik_ingan/features/auth/domain/session_status.dart';
+import 'package:hongik_ingan/features/auth/domain/session_recovery_result.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:logger/logger.dart';
 
@@ -94,7 +94,7 @@ void main() {
       expect(container.read(attendanceProvider).hasDisplayLecture, isFalse);
       expect(container.read(attendanceProvider).isLectureStale, isTrue);
       expect(container.read(attendanceProvider).sessionExpired, isFalse);
-      expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+      expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
       expect(
         logs.events.any(
           (event) => event.message.toString().contains(
@@ -109,11 +109,11 @@ void main() {
       expect(transport.loginRequests, 1);
       expect(transport.posts, hasLength(1));
       expect(
-        container.read(homeControllerProvider).loginStatus,
+        container.read(sessionControllerProvider).loginStatus,
         LoginStatus.required,
       );
       controller.finishAttendanceFlow(controller.submissionRevision);
-      expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+      expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
       expect(container.read(attendanceProvider).submissionResult, isNull);
     },
   );
@@ -524,7 +524,7 @@ void main() {
       final container = _container(transport);
       final controller = container.read(attendanceProvider.notifier);
       await controller.fetchLecture();
-      expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+      expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
       expect(container.read(attendanceProvider).sessionExpired, isFalse);
       expect(container.read(attendanceProvider).isLectureStale, isTrue);
       expect(container.read(attendanceProvider).error, isNull);
@@ -549,22 +549,22 @@ void main() {
       );
       await controller.fetchLecture();
       expect(
-        container.read(homeControllerProvider).loginStatus,
+        container.read(sessionControllerProvider).loginStatus,
         LoginStatus.required,
       );
       expect(
-        container.read(homeControllerProvider).recoveryPhase,
+        container.read(sessionControllerProvider).recoveryPhase,
         SessionRecoveryPhase.credentialsUnavailable,
       );
       transport.indexBodies[0] = _lecture;
       await controller.fetchLecture(forceRefresh: true);
       expect(container.read(attendanceProvider).submissionResult, same(result));
       expect(
-        container.read(homeControllerProvider).loginStatus,
+        container.read(sessionControllerProvider).loginStatus,
         LoginStatus.required,
       );
       controller.finishAttendanceFlow(controller.submissionRevision);
-      expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+      expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
       expect(container.read(attendanceProvider).currentLecture?.name, 'Course');
       expect(transport.posts, hasLength(1));
     },
@@ -632,9 +632,9 @@ void main() {
       );
       final container = _container(transport, automaticLogin: true);
       await container.read(attendanceProvider.notifier).fetchLecture();
-      expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+      expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
       expect(
-        container.read(homeControllerProvider).loginStatus,
+        container.read(sessionControllerProvider).loginStatus,
         LoginStatus.required,
       );
       expect(transport.posts, isEmpty);
@@ -654,10 +654,10 @@ void main() {
           .read(attendanceProvider.notifier)
           .fetchLecture();
       await transport.loginExecStarted.future;
-      await container.read(homeControllerProvider.notifier).logout();
+      await container.read(sessionControllerProvider.notifier).logout();
       transport.loginExecGate!.complete();
       await request;
-      expect(container.read(homeControllerProvider).isLoggedIn, isFalse);
+      expect(container.read(sessionControllerProvider).isLoggedIn, isFalse);
       expect(container.read(attendanceProvider).hasCheckedLecture, isFalse);
       expect(transport.savedCookies, isEmpty);
       expect(transport.loginRequests, 0);
@@ -695,11 +695,14 @@ void main() {
       );
       final second = controller.fetchLecture(forceRefresh: true);
       await transport.activationStarted.future;
-      final home = container.read(homeControllerProvider.notifier);
-      final recovery1 = home.recoverAttendanceSession();
-      final recovery2 = home.recoverAttendanceSession();
+      final session = container.read(sessionControllerProvider.notifier);
+      final recovery1 = session.recoverAttendanceSession();
+      final recovery2 = session.recoverAttendanceSession();
       expect(identical(recovery1, recovery2), isTrue);
-      final resume = home.revalidateSessionOnResume('student', 'test-password');
+      final resume = session.revalidateSessionOnResume(
+        'student',
+        'test-password',
+      );
       transport.activationGate!.complete('activated');
       await Future.wait([first, second, recovery1, recovery2, resume]);
       expect(container.read(attendanceProvider).currentLecture?.name, 'Course');
@@ -740,18 +743,18 @@ void main() {
       final controller = container.read(attendanceProvider.notifier);
       await controller.fetchLecture(isAutomatic: true);
       await controller.fetchLecture(isAutomatic: true);
-      expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+      expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
       expect(
-        container.read(homeControllerProvider).loginStatus,
+        container.read(sessionControllerProvider).loginStatus,
         LoginStatus.required,
       );
       expect(
-        container.read(homeControllerProvider).recoveryPhase,
+        container.read(sessionControllerProvider).recoveryPhase,
         SessionRecoveryPhase.credentialsUnavailable,
       );
       expect(transport.indexRequests, 1);
       expect(transport.posts, isEmpty);
-      expect(container.read(homeControllerProvider).isLoading, isFalse);
+      expect(container.read(sessionControllerProvider).isLoading, isFalse);
     },
   );
 
@@ -780,10 +783,10 @@ void main() {
           .read(attendanceProvider.notifier)
           .fetchLecture();
       await transport.activationStarted.future;
-      await container.read(homeControllerProvider.notifier).logout();
+      await container.read(sessionControllerProvider.notifier).logout();
       transport.activationGate!.complete('activated');
       await request;
-      expect(container.read(homeControllerProvider).isLoggedIn, isFalse);
+      expect(container.read(sessionControllerProvider).isLoggedIn, isFalse);
       expect(container.read(attendanceProvider).hasCheckedLecture, isFalse);
       expect(transport.indexRequests, 1);
       expect(transport.posts, isEmpty);
@@ -795,11 +798,14 @@ void main() {
     () async {
       final transport = _Transport();
       final container = _container(transport);
-      final home = container.read(homeControllerProvider.notifier);
+      final session = container.read(sessionControllerProvider.notifier);
       final attendance = container.read(attendanceProvider.notifier);
-      expect((await home.login('student', 'test-password')).isSuccess, isTrue);
+      expect(
+        (await session.login('student', 'test-password')).isSuccess,
+        isTrue,
+      );
       await attendance.fetchLecture();
-      expect(container.read(homeControllerProvider).autoLogin, isFalse);
+      expect(container.read(sessionControllerProvider).autoLogin, isFalse);
 
       transport.indexBodies[0] = _ssoError;
       transport.loginBodies[0] = _ssoError;
@@ -811,9 +817,9 @@ void main() {
           .length;
       // Initial login, then one recovery with 3 immediate SSO relogin attempts.
       expect(credentialLogins(), 4);
-      expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+      expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
       expect(
-        container.read(homeControllerProvider).recoveryPhase,
+        container.read(sessionControllerProvider).recoveryPhase,
         SessionRecoveryPhase.unavailable,
       );
       expect(container.read(attendanceProvider).isLectureStale, isTrue);
@@ -821,7 +827,7 @@ void main() {
       transport.indexBodies[0] = _empty;
       await attendance.fetchLecture(forceRefresh: true);
       expect(
-        container.read(homeControllerProvider).recoveryPhase,
+        container.read(sessionControllerProvider).recoveryPhase,
         SessionRecoveryPhase.idle,
       );
       transport.indexBodies[0] = _ssoError;
@@ -833,9 +839,9 @@ void main() {
   test('recovery reuses its attendance page when a lecture is open', () async {
     final transport = _Transport();
     final container = _container(transport);
-    final home = container.read(homeControllerProvider.notifier);
+    final session = container.read(sessionControllerProvider.notifier);
     final attendance = container.read(attendanceProvider.notifier);
-    await home.login('student', 'test-password');
+    await session.login('student', 'test-password');
     await attendance.fetchLecture();
     transport.indexBodies
       ..clear()
@@ -846,7 +852,7 @@ void main() {
     expect(transport.indexRequests - requestsBefore, 2);
     expect(container.read(attendanceProvider).currentLecture?.name, 'Course');
     expect(
-      container.read(homeControllerProvider).recoveryPhase,
+      container.read(sessionControllerProvider).recoveryPhase,
       SessionRecoveryPhase.idle,
     );
   });
@@ -854,13 +860,13 @@ void main() {
   test('successful activation cannot reset the relogin limit before lecture verification', () async {
     final transport = _Transport();
     final container = _container(transport);
-    final home = container.read(homeControllerProvider.notifier);
+    final session = container.read(sessionControllerProvider.notifier);
     final attendance = container.read(attendanceProvider.notifier);
-    await home.login('student', 'test-password');
+    await session.login('student', 'test-password');
     await attendance.fetchLecture();
     final phases = <SessionRecoveryPhase>[];
     container.listen(
-      homeControllerProvider,
+      sessionControllerProvider,
       (_, next) => phases.add(next.recoveryPhase),
     );
     transport.indexBodies
@@ -881,7 +887,7 @@ void main() {
         SessionRecoveryPhase.unavailable,
       ]),
     );
-    expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+    expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
   });
 
   test(
@@ -889,9 +895,9 @@ void main() {
     () async {
       final transport = _Transport();
       final container = _container(transport);
-      final home = container.read(homeControllerProvider.notifier);
+      final session = container.read(sessionControllerProvider.notifier);
       final attendance = container.read(attendanceProvider.notifier);
-      await home.login('student', 'test-password');
+      await session.login('student', 'test-password');
       await attendance.fetchLecture();
       transport.indexBodies[0] = _ssoError;
       transport.loginBodies[0] = _ssoError;
@@ -901,9 +907,9 @@ void main() {
       };
       await attendance.fetchLecture(forceRefresh: true);
       await attendance.fetchLecture(forceRefresh: true);
-      expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+      expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
       expect(
-        container.read(homeControllerProvider).recoveryPhase,
+        container.read(sessionControllerProvider).recoveryPhase,
         SessionRecoveryPhase.credentialsRejected,
       );
       expect(
@@ -927,26 +933,26 @@ void main() {
       final container = ProviderContainer.test(
         overrides: [
           schoolTransportProvider.overrideWithValue(transport),
-          homeControllerProvider.overrideWith(
-            () => HomeController(appConfig: config),
+          sessionControllerProvider.overrideWith(
+            () => SessionController(appConfig: config),
           ),
         ],
       );
-      final home = container.read(homeControllerProvider.notifier);
-      await home.initializeApp();
-      final request = home.restoreInitialSession('STUDENT', 'test-password');
+      final session = container.read(sessionControllerProvider.notifier);
+      await session.initializeApp();
+      final request = session.restoreInitialSession('STUDENT', 'test-password');
       await transport.loginExecStarted.future;
       expect(
-        container.read(homeControllerProvider).loginStatus,
+        container.read(sessionControllerProvider).loginStatus,
         LoginStatus.automaticLogin,
       );
-      expect(container.read(homeControllerProvider).isLoading, isTrue);
+      expect(container.read(sessionControllerProvider).isLoading, isTrue);
       transport.loginExecGate!.complete();
       await request;
       await container.read(attendanceProvider.notifier).fetchLecture();
-      expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+      expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
       expect(
-        container.read(homeControllerProvider).recoveryPhase,
+        container.read(sessionControllerProvider).recoveryPhase,
         SessionRecoveryPhase.idle,
       );
     },
@@ -959,21 +965,21 @@ void main() {
         var now = DateTime.utc(2026, 10, 22);
         final transport = _Transport();
         final container = _container(transport, now: () => now);
-        final home = container.read(homeControllerProvider.notifier);
+        final session = container.read(sessionControllerProvider.notifier);
         final attendance = container.read(attendanceProvider.notifier);
-        await home.login('student', 'test-password');
+        await session.login('student', 'test-password');
         await attendance.fetchLecture();
         transport.indexBodies[0] = _ssoError;
         transport.loginBodies[0] = _ssoError;
         transport.validationTimeouts = succeeds ? 1 : 2;
         await attendance.fetchLecture(forceRefresh: true);
         expect(
-          home.automaticReloginRetryAt,
+          session.automaticReloginRetryAt,
           now.add(const Duration(seconds: 60)),
         );
         expect(
           container.read(attendanceProvider).retryNotBefore,
-          home.automaticReloginRetryAt,
+          session.automaticReloginRetryAt,
         );
         now = now.add(const Duration(seconds: 59));
         await attendance.fetchLecture(forceRefresh: true);
@@ -995,7 +1001,7 @@ void main() {
           transport.posts.where((path) => path.endsWith('LoginCheck_SSO.php')),
           hasLength(3),
         );
-        expect(home.automaticReloginRetryAt, isNull);
+        expect(session.automaticReloginRetryAt, isNull);
         if (succeeds) {
           expect(container.read(attendanceProvider).isLectureStale, isFalse);
         } else {
@@ -1025,8 +1031,8 @@ void main() {
     final container = ProviderContainer.test(
       overrides: [
         schoolTransportProvider.overrideWithValue(transport),
-        homeControllerProvider.overrideWith(
-          () => HomeController(
+        sessionControllerProvider.overrideWith(
+          () => SessionController(
             appConfig: AppConfig(
               loadPreferences: SharedPreferences.getInstance,
             ),
@@ -1034,13 +1040,13 @@ void main() {
         ),
       ],
     );
-    final home = container.read(homeControllerProvider.notifier);
-    await home.initializeApp();
-    await home.restoreInitialSession('STUDENT', 'test-password');
+    final session = container.read(sessionControllerProvider.notifier);
+    await session.initializeApp();
+    await session.restoreInitialSession('STUDENT', 'test-password');
     await container.read(attendanceProvider.notifier).fetchLecture();
-    expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+    expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
     expect(
-      container.read(homeControllerProvider).recoveryPhase,
+      container.read(sessionControllerProvider).recoveryPhase,
       SessionRecoveryPhase.idle,
     );
     expect(
@@ -1061,21 +1067,21 @@ void main() {
         ..addAll([_ssoError, 'activated']);
       expect(
         (await container
-                .read(homeControllerProvider.notifier)
+                .read(sessionControllerProvider.notifier)
                 .recoverAttendanceSession())
             .isRestored,
         isTrue,
       );
       expect(container.read(attendanceProvider).isLectureStale, isTrue);
       expect(
-        container.read(homeControllerProvider).recoveryPhase,
+        container.read(sessionControllerProvider).recoveryPhase,
         SessionRecoveryPhase.verifyingLecture,
       );
       await attendance.fetchLecture(forceRefresh: true);
       expect(transport.lectureOptions, hasLength(2));
       expect(container.read(attendanceProvider).isLectureStale, isFalse);
       expect(
-        container.read(homeControllerProvider).recoveryPhase,
+        container.read(sessionControllerProvider).recoveryPhase,
         SessionRecoveryPhase.idle,
       );
     },
@@ -1094,8 +1100,8 @@ void main() {
     final container = ProviderContainer.test(
       overrides: [
         schoolTransportProvider.overrideWithValue(transport),
-        homeControllerProvider.overrideWith(
-          () => HomeController(
+        sessionControllerProvider.overrideWith(
+          () => SessionController(
             appConfig: AppConfig(
               loadPreferences: SharedPreferences.getInstance,
             ),
@@ -1107,12 +1113,15 @@ void main() {
         ),
       ],
     );
-    final home = container.read(homeControllerProvider.notifier);
-    await home.initializeApp();
-    await home.restoreInitialSession('STUDENT', 'test-password');
-    expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+    final session = container.read(sessionControllerProvider.notifier);
+    await session.initializeApp();
+    await session.restoreInitialSession('STUDENT', 'test-password');
+    expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
     expect(container.read(attendanceProvider).isLectureStale, isTrue);
-    expect(home.automaticReloginRetryAt, now.add(const Duration(seconds: 60)));
+    expect(
+      session.automaticReloginRetryAt,
+      now.add(const Duration(seconds: 60)),
+    );
     now = now.add(const Duration(seconds: 59));
     await container
         .read(attendanceProvider.notifier)
@@ -1136,7 +1145,7 @@ void main() {
       hasLength(2),
     );
     expect(container.read(attendanceProvider).isLectureStale, isFalse);
-    expect(home.automaticReloginRetryAt, isNull);
+    expect(session.automaticReloginRetryAt, isNull);
   });
 
   test('overview recovery joins a concurrent lecture fetch without waiting on itself', () async {
@@ -1163,7 +1172,7 @@ void main() {
     expect(transport.lectureOptions, hasLength(3));
     expect(container.read(attendanceProvider).isLectureStale, isFalse);
     expect(
-      container.read(homeControllerProvider).recoveryPhase,
+      container.read(sessionControllerProvider).recoveryPhase,
       SessionRecoveryPhase.idle,
     );
   });
@@ -1180,8 +1189,8 @@ ProviderContainer _container(
       schoolTransportProvider.overrideWithValue(transport),
       if (overviewService != null)
         attendanceOverviewServiceProvider.overrideWithValue(overviewService),
-      homeControllerProvider.overrideWith(
-        () => _Home(automaticLogin, now: now),
+      sessionControllerProvider.overrideWith(
+        () => _Session(automaticLogin, now: now),
       ),
       attendanceProvider.overrideWith(
         () => AttendanceController(
@@ -1202,17 +1211,17 @@ ProviderContainer _container(
       ),
     ],
   );
-  container.read(homeControllerProvider);
+  container.read(sessionControllerProvider);
   return container;
 }
 
-class _Home extends HomeController {
-  _Home(this.automaticLogin, {super.now});
+class _Session extends SessionController {
+  _Session(this.automaticLogin, {super.now});
   final bool automaticLogin;
   @override
-  HomeState build() {
+  SessionState build() {
     super.build();
-    return HomeState(
+    return SessionState(
       isLoggedIn: true,
       userId: 'student',
       rememberMe: automaticLogin,

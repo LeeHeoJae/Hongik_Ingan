@@ -9,7 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 import 'package:hongik_ingan/features/seat/application/seat_assignment_provider.dart';
 import 'package:hongik_ingan/features/seat/data/seat_assignment_parser.dart';
 import 'package:hongik_ingan/features/seat/data/seat_assignment_service.dart';
@@ -369,13 +369,13 @@ class _FakeHeyoungAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-class _FakeHomeController extends HomeController {
-  _FakeHomeController(this.initialState);
+class _FakeSessionController extends SessionController {
+  _FakeSessionController(this.initialState);
 
-  final HomeState initialState;
+  final SessionState initialState;
 
   @override
-  HomeState build() => initialState;
+  SessionState build() => initialState;
 
   @override
   Future<(String, String)?> resolveCurrentCredentials() async {
@@ -388,7 +388,7 @@ class _FakeHomeController extends HomeController {
   }
 
   void setUser(String? userId, {required bool isLoggedIn}) {
-    state = HomeState(isLoggedIn: isLoggedIn, userId: userId);
+    state = SessionState(isLoggedIn: isLoggedIn, userId: userId);
   }
 }
 
@@ -727,7 +727,7 @@ void main() {
 
   group('MySeatAssignmentCard', () {
     Widget wrap({
-      required _FakeHomeController controller,
+      required _FakeSessionController controller,
       required _InMemoryDeviceStore deviceStore,
       required _InMemorySeatAssignmentStore seatStore,
       required _FakeReminderScheduler scheduler,
@@ -740,7 +740,7 @@ void main() {
     }) {
       return ProviderScope(
         overrides: [
-          homeControllerProvider.overrideWith(() => controller),
+          sessionControllerProvider.overrideWith(() => controller),
           campusClockProvider.overrideWithValue(
             clock ?? () => clockNow ?? activeNow,
           ),
@@ -793,10 +793,10 @@ void main() {
 
     test('앱을 켜며 저장된 학번을 불러와도 예약한 알림은 유지한다', () async {
       final scheduler = _FakeReminderScheduler();
-      final controller = _FakeHomeController(const HomeState());
+      final controller = _FakeSessionController(const SessionState());
       final container = ProviderContainer(
         overrides: [
-          homeControllerProvider.overrideWith(() => controller),
+          sessionControllerProvider.overrideWith(() => controller),
           seatReminderSchedulerProvider.overrideWithValue(scheduler),
         ],
       );
@@ -818,8 +818,8 @@ void main() {
       final deviceStore = _InMemoryDeviceStore();
       final adapter = _FakeHeyoungAdapter();
       final scheduler = _FakeReminderScheduler();
-      final controller = _FakeHomeController(
-        const HomeState(isLoggedIn: false),
+      final controller = _FakeSessionController(
+        const SessionState(isLoggedIn: false),
       );
 
       await tester.pumpWidget(
@@ -848,8 +848,8 @@ void main() {
         final seatStore = _InMemorySeatAssignmentStore();
         final scheduler = _FakeReminderScheduler();
         final adapter = _FakeHeyoungAdapter();
-        final controller = _FakeHomeController(
-          const HomeState(isLoggedIn: true, userId: 'B123456'),
+        final controller = _FakeSessionController(
+          const SessionState(isLoggedIn: true, userId: 'B123456'),
         );
 
         await tester.pumpWidget(
@@ -940,8 +940,8 @@ void main() {
           ..reminders['B123456'] = true;
         final scheduler = _FakeReminderScheduler();
         final adapter = _FakeHeyoungAdapter();
-        final controller = _FakeHomeController(
-          const HomeState(isLoggedIn: true, userId: 'B123456'),
+        final controller = _FakeSessionController(
+          const SessionState(isLoggedIn: true, userId: 'B123456'),
         );
 
         await tester.pumpWidget(
@@ -979,8 +979,8 @@ void main() {
           ..acceptedUsers.add('B123456');
         final scheduler = _FakeReminderScheduler();
         final adapter = _FakeHeyoungAdapter();
-        final controller = _FakeHomeController(
-          const HomeState(isLoggedIn: true, userId: 'B123456'),
+        final controller = _FakeSessionController(
+          const SessionState(isLoggedIn: true, userId: 'B123456'),
         );
 
         await tester.pumpWidget(
@@ -1035,8 +1035,8 @@ void main() {
           ..reminders['B123456'] = true;
         final scheduler = _FakeReminderScheduler();
         final adapter = _FakeHeyoungAdapter();
-        final controller = _FakeHomeController(
-          const HomeState(isLoggedIn: true, userId: 'B123456'),
+        final controller = _FakeSessionController(
+          const SessionState(isLoggedIn: true, userId: 'B123456'),
         );
 
         await tester.pumpWidget(
@@ -1081,8 +1081,8 @@ void main() {
         final seatStore = _InMemorySeatAssignmentStore()
           ..acceptedUsers.add('B123456');
         final adapter = _FakeHeyoungAdapter();
-        final controller = _FakeHomeController(
-          const HomeState(isLoggedIn: true, userId: 'B123456'),
+        final controller = _FakeSessionController(
+          const SessionState(isLoggedIn: true, userId: 'B123456'),
         );
 
         await tester.pumpWidget(
@@ -1121,8 +1121,8 @@ void main() {
       final deviceStore = _InMemoryDeviceStore()..acceptedUsers.add('B123456');
       await tester.pumpWidget(
         wrap(
-          controller: _FakeHomeController(
-            const HomeState(isLoggedIn: true, userId: 'B123456'),
+          controller: _FakeSessionController(
+            const SessionState(isLoggedIn: true, userId: 'B123456'),
           ),
           deviceStore: deviceStore,
           seatStore: _InMemorySeatAssignmentStore()
@@ -1157,8 +1157,8 @@ void main() {
       var clock = activeNow;
       await tester.pumpWidget(
         wrap(
-          controller: _FakeHomeController(
-            const HomeState(isLoggedIn: true, userId: 'B123456'),
+          controller: _FakeSessionController(
+            const SessionState(isLoggedIn: true, userId: 'B123456'),
           ),
           deviceStore: deviceStore,
           seatStore: _InMemorySeatAssignmentStore()
@@ -1241,8 +1241,8 @@ void main() {
       final seatStore = _InMemorySeatAssignmentStore()
         ..acceptedUsers.add('B123456');
       final adapter = _FakeHeyoungAdapter();
-      final controller = _FakeHomeController(
-        const HomeState(isLoggedIn: true, userId: 'B123456'),
+      final controller = _FakeSessionController(
+        const SessionState(isLoggedIn: true, userId: 'B123456'),
       );
 
       await tester.pumpWidget(
@@ -1288,8 +1288,8 @@ void main() {
           ..acceptedUsers.add('B123456');
         final scheduler = _FakeReminderScheduler();
         final adapter = _FakeHeyoungAdapter();
-        final controller = _FakeHomeController(
-          const HomeState(isLoggedIn: true, userId: 'B123456'),
+        final controller = _FakeSessionController(
+          const SessionState(isLoggedIn: true, userId: 'B123456'),
         );
 
         await tester.pumpWidget(
@@ -1343,8 +1343,8 @@ void main() {
         final adapterOff = _FakeHeyoungAdapter();
         await tester.pumpWidget(
           wrap(
-            controller: _FakeHomeController(
-              const HomeState(isLoggedIn: true, userId: 'B123456'),
+            controller: _FakeSessionController(
+              const SessionState(isLoggedIn: true, userId: 'B123456'),
             ),
             deviceStore: deviceStore,
             seatStore: seatStoreOff,
@@ -1364,8 +1364,8 @@ void main() {
         final adapterUnaccepted = _FakeHeyoungAdapter();
         await tester.pumpWidget(
           wrap(
-            controller: _FakeHomeController(
-              const HomeState(isLoggedIn: true, userId: 'B123456'),
+            controller: _FakeSessionController(
+              const SessionState(isLoggedIn: true, userId: 'B123456'),
             ),
             deviceStore: deviceStore,
             seatStore: seatStoreOn,
@@ -1396,8 +1396,8 @@ void main() {
         );
         await tester.pumpWidget(
           wrap(
-            controller: _FakeHomeController(
-              const HomeState(
+            controller: _FakeSessionController(
+              const SessionState(
                 isLoggedIn: true,
                 userId: 'B123456',
                 rememberMe: true,

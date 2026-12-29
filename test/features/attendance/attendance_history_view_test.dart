@@ -16,7 +16,7 @@ import 'package:hongik_ingan/features/attendance/application/attendance_history_
 import 'package:hongik_ingan/features/attendance/data/attendance_history_repository.dart';
 import 'package:hongik_ingan/features/attendance/domain/attendance_request_record.dart';
 import 'package:hongik_ingan/features/attendance/presentation/attendance_history_view.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 
 import '../../support/load_app_fonts.dart';
 import '../../support/dismiss_attendance_records.dart';
@@ -322,8 +322,9 @@ void main() {
           find.byKey(const ValueKey('attendance-history-button')),
         );
         await tester.pumpAndSettle();
-        final home = container.read(homeControllerProvider.notifier) as _Home;
-        home.show(HomeState(isLoggedIn: !logout, userId: 'other'));
+        final session =
+            container.read(sessionControllerProvider.notifier) as _Session;
+        session.show(SessionState(isLoggedIn: !logout, userId: 'other'));
         await tester.pumpAndSettle();
         expect(find.byType(AttendanceHistoryView), findsNothing);
         repository.pending!.complete([_record('이전 계정의 수업')]);
@@ -342,7 +343,7 @@ Widget _subject(
 }) => ProviderScope(
   overrides: [
     attendanceHistoryRepositoryProvider.overrideWithValue(repository),
-    homeControllerProvider.overrideWith(_Home.new),
+    sessionControllerProvider.overrideWith(_Session.new),
   ],
   child: MaterialApp(
     debugShowCheckedModeBanner: false,
@@ -390,8 +391,9 @@ class _Repository extends AttendanceHistoryRepository {
   }
 }
 
-class _Home extends HomeController {
+class _Session extends SessionController {
   @override
-  HomeState build() => const HomeState(isLoggedIn: true, userId: 'student');
-  void show(HomeState value) => state = value;
+  SessionState build() =>
+      const SessionState(isLoggedIn: true, userId: 'student');
+  void show(SessionState value) => state = value;
 }

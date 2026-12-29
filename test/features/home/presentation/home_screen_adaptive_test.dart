@@ -35,8 +35,8 @@ import 'package:hongik_ingan/features/attendance/application/attendance_history_
 import 'package:hongik_ingan/features/attendance/domain/attendance_request_record.dart';
 import 'package:hongik_ingan/features/attendance/domain/lecture.dart';
 import 'package:hongik_ingan/features/attendance/domain/attendance_submission_result.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
-import 'package:hongik_ingan/features/home/domain/session_recovery_result.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
+import 'package:hongik_ingan/features/auth/domain/session_recovery_result.dart';
 import 'package:hongik_ingan/features/home/presentation/home_screen.dart';
 import 'package:hongik_ingan/features/home/presentation/home_splash_messages.dart';
 import 'package:hongik_ingan/features/home/presentation/widgets/home_splash_brand.dart';
@@ -65,21 +65,24 @@ void main() {
   ) async {
     final initialInput = Completer<(String?, String?)>();
     await tester.pumpWidget(
-      _subject(homeState: const HomeState(), initialInput: initialInput.future),
+      _subject(
+        sessionState: const SessionState(),
+        initialInput: initialInput.future,
+      ),
     );
     await tester.pump();
     final container = ProviderScope.containerOf(
       tester.element(find.byType(HomeScreen)),
     );
-    final home = container.read(
-      homeControllerProvider.notifier,
-    ) as _PreviewHomeController;
-    expect(home.loginPagePreparations, 0);
+    final session = container.read(
+      sessionControllerProvider.notifier,
+    ) as _PreviewSessionController;
+    expect(session.loginPagePreparations, 0);
 
     initialInput.complete((null, null));
     await tester.pumpAndSettle();
     expect(find.text('통합 로그인'), findsOneWidget);
-    expect(home.loginPagePreparations, 1);
+    expect(session.loginPagePreparations, 1);
   });
 
   testWidgets('security code opens in a separate dialog and can be cancelled', (
@@ -93,7 +96,7 @@ void main() {
     addTearDown(tester.view.resetViewInsets);
     await tester.pumpWidget(
       _subject(
-        homeState: const HomeState(
+        sessionState: const SessionState(
           loginStatus: LoginStatus.securityCodeRequired,
         ),
       ),
@@ -102,9 +105,9 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(HomeScreen)),
     );
-    final home = container.read(
-      homeControllerProvider.notifier,
-    ) as _PreviewHomeController;
+    final session = container.read(
+      sessionControllerProvider.notifier,
+    ) as _PreviewSessionController;
     final dialog = find.byType(Dialog);
     final code = find.widgetWithText(TextField, '보안코드 6자리');
     expect(find.descendant(of: dialog, matching: code), findsOneWidget);
@@ -125,11 +128,15 @@ void main() {
     );
     expect(editable.buildTextSpan().toPlainText(), '•••••4');
 
-    home.show(const HomeState(loginStatus: LoginStatus.verifyingSecurityCode));
+    session.show(
+      const SessionState(loginStatus: LoginStatus.verifyingSecurityCode),
+    );
     await tester.pump();
     expect(tester.widget<TextField>(code).readOnly, isTrue);
     expect(tester.widget<TextField>(code).controller!.text, '001234');
-    home.show(const HomeState(loginStatus: LoginStatus.securityCodeRequired));
+    session.show(
+      const SessionState(loginStatus: LoginStatus.securityCodeRequired),
+    );
     await tester.pump();
     expect(tester.widget<TextField>(code).controller!.text, '001234');
 
@@ -137,14 +144,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(code, findsNothing);
     expect(
-      container.read(homeControllerProvider).loginStatus,
+      container.read(sessionControllerProvider).loginStatus,
       LoginStatus.required,
     );
 
-    home.show(const HomeState(loginStatus: LoginStatus.securityCodeRequired));
+    session.show(
+      const SessionState(loginStatus: LoginStatus.securityCodeRequired),
+    );
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(code).controller!.text, isEmpty);
-    home.show(const HomeState(loginStatus: LoginStatus.required));
+    session.show(const SessionState(loginStatus: LoginStatus.required));
     await tester.pumpAndSettle();
     expect(code, findsNothing);
   });
@@ -154,7 +163,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       _subject(
-        homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+        sessionState: const SessionState(isLoggedIn: true, userId: 'student'),
         attendanceState: AttendanceState(
           hasCheckedLecture: true,
           currentLecture: Lecture(
@@ -202,7 +211,7 @@ void main() {
       });
       await tester.pumpWidget(
         _subject(
-          homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+          sessionState: const SessionState(isLoggedIn: true, userId: 'student'),
           attendanceState: const AttendanceState(hasCheckedLecture: true),
         ),
       );
@@ -289,7 +298,10 @@ void main() {
           addTearDown(tester.view.resetDevicePixelRatio);
           await tester.pumpWidget(
             _subject(
-              homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+              sessionState: const SessionState(
+                isLoggedIn: true,
+                userId: 'student',
+              ),
               attendanceState: AttendanceState(
                 currentLecture: Lecture(
                   name: 'Saved course',
@@ -306,14 +318,14 @@ void main() {
           final container = ProviderScope.containerOf(
             tester.element(find.byType(HomeScreen)),
           );
-          final home = container.read(
-            homeControllerProvider.notifier,
-          ) as _PreviewHomeController;
+          final session = container.read(
+            sessionControllerProvider.notifier,
+          ) as _PreviewSessionController;
           for (final phase in SessionRecoveryPhase.values.where(
             (phase) => phase != SessionRecoveryPhase.idle,
           )) {
-            home.show(
-              HomeState(
+            session.show(
+              SessionState(
                 isLoggedIn: true,
                 userId: 'student',
                 loginStatus:
@@ -358,7 +370,7 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         await tester.pumpWidget(
           _subject(
-            homeState: const HomeState(
+            sessionState: const SessionState(
               loginStatus: LoginStatus.checkingSession,
               userId: 'student',
             ),
@@ -373,11 +385,11 @@ void main() {
         final container = ProviderScope.containerOf(
           tester.element(find.byType(HomeScreen)),
         );
-        final home = container.read(
-          homeControllerProvider.notifier,
-        ) as _PreviewHomeController;
-        home.show(
-          const HomeState(
+        final session = container.read(
+          sessionControllerProvider.notifier,
+        ) as _PreviewSessionController;
+        session.show(
+          const SessionState(
             loginStatus: LoginStatus.automaticLogin,
             userId: 'student',
           ),
@@ -403,7 +415,10 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
         await tester.pumpWidget(
-          _subject(homeState: const HomeState(), splashMessages: messages),
+          _subject(
+            sessionState: const SessionState(),
+            splashMessages: messages,
+          ),
         );
         await tester.pumpAndSettle();
 
@@ -445,7 +460,7 @@ void main() {
           addTearDown(tester.view.resetDevicePixelRatio);
           await tester.pumpWidget(
             _subject(
-              homeState: HomeState(
+              sessionState: SessionState(
                 isLoggedIn: loggedIn,
                 userId: loggedIn ? 'student' : null,
               ),
@@ -545,7 +560,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpWidget(
         _subject(
-          homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+          sessionState: const SessionState(isLoggedIn: true, userId: 'student'),
           attendanceState: AttendanceState(
             hasCheckedLecture: true,
             currentLecture: Lecture(
@@ -603,7 +618,10 @@ void main() {
         );
         await tester.pumpWidget(
           _subject(
-            homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+            sessionState: const SessionState(
+              isLoggedIn: true,
+              userId: 'student',
+            ),
             attendanceState: ready,
             textScale: size.width == 320 ? 2 : 1,
           ),
@@ -711,7 +729,10 @@ void main() {
             key: boundaryKey,
             child: _subject(
               showDebugBanner: false,
-              homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+              sessionState: const SessionState(
+                isLoggedIn: true,
+                userId: 'student',
+              ),
               attendanceState: AttendanceState(
                 hasCheckedLecture: true,
                 currentLecture: Lecture(
@@ -888,7 +909,7 @@ void main() {
           await tester.pumpWidget(
             _subject(
               splashMessages: [message],
-              homeState: const HomeState(),
+              sessionState: const SessionState(),
               attendanceState: const AttendanceState(),
               textScale: viewport.scale,
               populated: true,
@@ -942,7 +963,7 @@ void main() {
       await tester.pumpWidget(
         _subject(
           splashMessages: [message],
-          homeState: const HomeState(),
+          sessionState: const SessionState(),
           attendanceState: const AttendanceState(),
         ),
       );
@@ -986,7 +1007,7 @@ void main() {
           _subject(
             populated: true,
             textScale: viewport.scale,
-            homeState: const HomeState(),
+            sessionState: const SessionState(),
             attendanceState: const AttendanceState(),
             splashMessages: const ['엘베 대기 보스전!'],
           ),
@@ -1028,7 +1049,7 @@ void main() {
           for (final textScale in [1.0, scale, 1.0]) {
             await tester.pumpWidget(
               _subject(
-                homeState: const HomeState(),
+                sessionState: const SessionState(),
                 attendanceState: const AttendanceState(),
                 splashMessages: const [message],
                 textScale: textScale,
@@ -1067,7 +1088,10 @@ void main() {
           _subject(
             themeMode: theme,
             textScale: viewport.scale,
-            homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+            sessionState: const SessionState(
+              isLoggedIn: true,
+              userId: 'student',
+            ),
             attendanceState: AttendanceState(
               currentLecture: Lecture(
                 name: 'Previous course',
@@ -1232,7 +1256,7 @@ void main() {
       (tester) async {
         await tester.pumpWidget(
           _subject(
-            homeState: HomeState(
+            sessionState: SessionState(
               isLoggedIn: existingSession,
               userId: existingSession ? 'student' : null,
             ),
@@ -1242,12 +1266,14 @@ void main() {
         await tester.pumpAndSettle();
         final controller = ProviderScope.containerOf(
           tester.element(find.byType(HomeScreen)),
-        ).read(homeControllerProvider.notifier) as _PreviewHomeController;
+        ).read(sessionControllerProvider.notifier) as _PreviewSessionController;
         if (!existingSession) {
-          controller.show(const HomeState(isLoggedIn: true, userId: 'student'));
+          controller.show(
+            const SessionState(isLoggedIn: true, userId: 'student'),
+          );
           await tester.pumpAndSettle();
         }
-        controller.show(const HomeState());
+        controller.show(const SessionState());
         await tester.pump();
         expect(find.text('로그아웃'), findsNothing);
         expect(find.byType(TextField), findsNWidgets(2));
@@ -1273,7 +1299,7 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         await tester.pumpWidget(
           _subject(
-            homeState: const HomeState(),
+            sessionState: const SessionState(),
             populated: true,
             themeMode: mode,
           ),
@@ -1341,7 +1367,10 @@ void main() {
     (tester) async {
       final first = Completer<(String?, String?)>();
       await tester.pumpWidget(
-        _subject(homeState: const HomeState(), initialInput: first.future),
+        _subject(
+          sessionState: const SessionState(),
+          initialInput: first.future,
+        ),
       );
       await tester.pump();
       final fields = find.byType(TextField);
@@ -1369,7 +1398,10 @@ void main() {
       final second = Completer<(String?, String?)>();
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpWidget(
-        _subject(homeState: const HomeState(), initialInput: second.future),
+        _subject(
+          sessionState: const SessionState(),
+          initialInput: second.future,
+        ),
       );
       await tester.pump();
       await tester.pumpWidget(const SizedBox.shrink());
@@ -1378,7 +1410,10 @@ void main() {
       expect(tester.takeException(), isNull);
       final third = Completer<(String?, String?)>();
       await tester.pumpWidget(
-        _subject(homeState: const HomeState(), initialInput: third.future),
+        _subject(
+          sessionState: const SessionState(),
+          initialInput: third.future,
+        ),
       );
       await tester.pump();
       expect(fields, findsNothing);
@@ -1441,9 +1476,9 @@ void main() {
               textScale: scenario.scale,
               themeMode: mode,
               showDebugBanner: false,
-              homeState: stage == 'login'
-                  ? const HomeState()
-                  : const HomeState(isLoggedIn: true, userId: 'student'),
+              sessionState: stage == 'login'
+                  ? const SessionState()
+                  : const SessionState(isLoggedIn: true, userId: 'student'),
               attendanceState: AttendanceState(
                 hasCheckedLecture: true,
                 currentLecture: stage == 'lecture'
@@ -1650,9 +1685,9 @@ void main() {
                 ? DateTime(2026, 10, 4, 12)
                 : null,
             showDebugBanner: false,
-            homeState: preview.stage == 'login'
-                ? const HomeState()
-                : const HomeState(isLoggedIn: true, userId: 'student'),
+            sessionState: preview.stage == 'login'
+                ? const SessionState()
+                : const SessionState(isLoggedIn: true, userId: 'student'),
             attendanceState: AttendanceState(
               hasCheckedLecture: true,
               currentLecture: preview.stage == 'lecture'
@@ -1735,7 +1770,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(
-        _subject(homeState: const HomeState(), populated: true),
+        _subject(sessionState: const SessionState(), populated: true),
       );
       await tester.pumpAndSettle();
       final page = find
@@ -1782,7 +1817,10 @@ void main() {
             populated: true,
             themeMode: mode,
             campusTime: DateTime(2026, 10, 4, 12),
-            homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+            sessionState: const SessionState(
+              isLoggedIn: true,
+              userId: 'student',
+            ),
             attendanceState: const AttendanceState(hasCheckedLecture: true),
           ),
         );
@@ -1883,7 +1921,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(_subject(homeState: const HomeState()));
+    await tester.pumpWidget(_subject(sessionState: const SessionState()));
     await tester.pumpAndSettle();
     final page = find
         .descendant(
@@ -1922,7 +1960,7 @@ void main() {
       final lectureName = List.filled(4, '긴 수업명과 시간 정보를 모두 확인하는 수업').join(' ');
       await tester.pumpWidget(
         _subject(
-          homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+          sessionState: const SessionState(isLoggedIn: true, userId: 'student'),
           attendanceState: AttendanceState(
             hasCheckedLecture: true,
             currentLecture: Lecture(
@@ -1974,7 +2012,10 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         addTearDown(tester.view.resetViewInsets);
         await tester.pumpWidget(
-          _subject(homeState: const HomeState(), textScale: scenario.scale),
+          _subject(
+            sessionState: const SessionState(),
+            textScale: scenario.scale,
+          ),
         );
         await tester.pumpAndSettle();
         final action = find.widgetWithText(ElevatedButton, '통합 로그인');
@@ -2007,18 +2048,21 @@ void main() {
         final container = ProviderScope.containerOf(
           tester.element(find.byType(HomeScreen)),
         );
-        final home = container.read(
-          homeControllerProvider.notifier,
-        ) as _PreviewHomeController;
-        home.show(const HomeState(loginStatus: LoginStatus.loggingIn));
+        final session = container.read(
+          sessionControllerProvider.notifier,
+        ) as _PreviewSessionController;
+        session.show(const SessionState(loginStatus: LoginStatus.loggingIn));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 600));
         final longError = List.generate(
           12,
           (i) => '서버 응답 $i: 로그인을 확인하지 못했어요.',
         ).join('\n');
-        home.show(
-          HomeState(loginStatus: LoginStatus.failed, statusMessage: longError),
+        session.show(
+          SessionState(
+            loginStatus: LoginStatus.failed,
+            statusMessage: longError,
+          ),
         );
         await tester.pumpAndSettle();
         expect(find.text(longError), findsOneWidget);
@@ -2061,8 +2105,8 @@ void main() {
           tester.getRect(action).height,
           closeTo(actionBefore.height, 0.001),
         );
-        home.show(
-          const HomeState(
+        session.show(
+          const SessionState(
             loginStatus: LoginStatus.failed,
             statusMessage: '입력 정보를 다시 확인해 주세요.',
           ),
@@ -2091,7 +2135,7 @@ void main() {
       );
       await tester.pumpWidget(
         _subject(
-          homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+          sessionState: const SessionState(isLoggedIn: true, userId: 'student'),
           attendanceState: AttendanceState(
             hasCheckedLecture: true,
             currentLecture: lecture,
@@ -2147,7 +2191,7 @@ void main() {
                 data: MediaQueryData(size: size, disableAnimations: reduced),
                 child: _subject(
                   textScale: scale,
-                  homeState: const HomeState(
+                  sessionState: const SessionState(
                     isLoggedIn: true,
                     userId: 'student',
                   ),
@@ -2232,7 +2276,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(
         _subject(
-          homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+          sessionState: const SessionState(isLoggedIn: true, userId: 'student'),
           attendanceState: const AttendanceState(hasCheckedLecture: true),
         ),
       );
@@ -2284,7 +2328,7 @@ void main() {
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
-        await tester.pumpWidget(_subject(homeState: const HomeState()));
+        await tester.pumpWidget(_subject(sessionState: const SessionState()));
         await tester.pumpAndSettle();
         final slot = find.byKey(const ValueKey('login-status-message'));
         final before = tester.getRect(slot);
@@ -2293,18 +2337,18 @@ void main() {
         final container = ProviderScope.containerOf(
           tester.element(find.byType(HomeScreen)),
         );
-        final home = container.read(
-          homeControllerProvider.notifier,
-        ) as _PreviewHomeController;
+        final session = container.read(
+          sessionControllerProvider.notifier,
+        ) as _PreviewSessionController;
         for (final state in [
-          const HomeState(loginStatus: LoginStatus.loggingIn),
-          const HomeState(
+          const SessionState(loginStatus: LoginStatus.loggingIn),
+          const SessionState(
             loginStatus: LoginStatus.failed,
             statusMessage: '정보를 확인해 주세요.',
           ),
-          const HomeState(),
+          const SessionState(),
         ]) {
-          home.show(state);
+          session.show(state);
           // Login can show a continuously animating progress indicator. Pump
           // real frames through measurement and the ensuing layout transition.
           for (var frame = 0; frame < 40; frame++) {
@@ -2321,8 +2365,8 @@ void main() {
             actionBefore,
           );
         }
-        home.show(
-          const HomeState(
+        session.show(
+          const SessionState(
             userId: 'student',
             loginStatus: LoginStatus.recoveringSession,
           ),
@@ -2337,8 +2381,8 @@ void main() {
               .onPressed,
           isNull,
         );
-        home.show(
-          const HomeState(
+        session.show(
+          const SessionState(
             loginStatus: LoginStatus.failed,
             statusMessage: '복구 실패',
           ),
@@ -2361,7 +2405,7 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         await tester.pumpWidget(
           _subject(
-            homeState: const HomeState(
+            sessionState: const SessionState(
               isLoggedIn: true,
               userId: 'student',
               statusMessage: '세션이 만료됐지만 다시 로그인했어요.',
@@ -2389,9 +2433,9 @@ void main() {
         expect(find.text('세션이 만료됐지만 다시 로그인했어요.'), findsNothing);
 
         (container.read(
-          homeControllerProvider.notifier,
-        ) as _PreviewHomeController).show(
-          const HomeState(
+          sessionControllerProvider.notifier,
+        ) as _PreviewSessionController).show(
+          const SessionState(
             loginStatus: LoginStatus.expired,
             statusMessage: '세션이 만료되어 로그아웃됐어요.',
           ),
@@ -2414,7 +2458,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(
         _subject(
-          homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+          sessionState: const SessionState(isLoggedIn: true, userId: 'student'),
           attendanceState: AttendanceState(
             hasCheckedLecture: true,
             currentLecture: Lecture(
@@ -2490,7 +2534,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       _subject(
-        homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+        sessionState: const SessionState(isLoggedIn: true, userId: 'student'),
         attendanceState: const AttendanceState(hasCheckedLecture: true),
       ),
     );
@@ -2522,7 +2566,10 @@ void main() {
             key: boundaryKey,
             child: _subject(
               populated: true,
-              homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+              sessionState: const SessionState(
+                isLoggedIn: true,
+                userId: 'student',
+              ),
               attendanceState: const AttendanceState(hasCheckedLecture: true),
               showDebugBanner: false,
             ),
@@ -2598,7 +2645,10 @@ void main() {
         MediaQuery(
           data: MediaQueryData(disableAnimations: scenario.reduced),
           child: _subject(
-            homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+            sessionState: const SessionState(
+              isLoggedIn: true,
+              userId: 'student',
+            ),
             attendanceState: const AttendanceState(hasCheckedLecture: true),
           ),
         ),
@@ -2713,12 +2763,12 @@ void main() {
       await verifyTransition('attendance', () {});
       await verifyTransition('lecture returns', () => showLecture(true));
       await verifyTransition('logout', () {
-        container.read(homeControllerProvider.notifier).logout();
+        container.read(sessionControllerProvider.notifier).logout();
       });
       await verifyTransition('login', () {
-        (container.read(homeControllerProvider.notifier)
-                as _PreviewHomeController)
-            .show(const HomeState(isLoggedIn: true, userId: 'student'));
+        (container.read(sessionControllerProvider.notifier)
+                as _PreviewSessionController)
+            .show(const SessionState(isLoggedIn: true, userId: 'student'));
       });
       await verifyTransition('keyboard opens', () {
         tester.view.viewInsets = const FakeViewPadding(bottom: 240);
@@ -2744,7 +2794,10 @@ void main() {
         RepaintBoundary(
           key: boundaryKey,
           child: _subject(
-            homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+            sessionState: const SessionState(
+              isLoggedIn: true,
+              userId: 'student',
+            ),
             attendanceState: const AttendanceState(hasCheckedLecture: true),
           ),
         ),
@@ -2918,7 +2971,10 @@ void main() {
           MediaQuery(
             data: MediaQueryData(disableAnimations: reducedMotion),
             child: _subject(
-              homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+              sessionState: const SessionState(
+                isLoggedIn: true,
+                userId: 'student',
+              ),
               attendanceState: const AttendanceState(hasCheckedLecture: true),
             ),
           ),
@@ -3024,8 +3080,8 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 40));
         expect(button, findsOneWidget);
-        container.read(homeControllerProvider.notifier).state =
-            const HomeState();
+        container.read(sessionControllerProvider.notifier).state =
+            const SessionState();
         await tester.pumpAndSettle();
         expect(button, findsNothing);
         expect(tester.takeException(), isNull);
@@ -3043,7 +3099,7 @@ void main() {
       await tester.pumpWidget(
         KeyedSubtree(
           key: ValueKey(status),
-          child: _subject(homeState: HomeState(loginStatus: status)),
+          child: _subject(sessionState: SessionState(loginStatus: status)),
         ),
       );
       await tester.pumpAndSettle();
@@ -3066,7 +3122,10 @@ void main() {
           key: boundaryKey,
           child: _subject(
             textScale: scale,
-            homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+            sessionState: const SessionState(
+              isLoggedIn: true,
+              userId: 'student',
+            ),
             attendanceState: const AttendanceState(hasCheckedLecture: true),
           ),
         ),
@@ -3137,10 +3196,8 @@ void main() {
         });
       }
       // Switching accounts must not retain the previous account's preview.
-      container.read(homeControllerProvider.notifier).state = const HomeState(
-        isLoggedIn: true,
-        userId: 'other',
-      );
+      container.read(sessionControllerProvider.notifier).state =
+          const SessionState(isLoggedIn: true, userId: 'other');
       await tester.pumpAndSettle();
       expect(find.text('검증 수업 2'), findsNothing);
       expect(find.text('최근 출결 요청'), findsOneWidget);
@@ -3191,7 +3248,7 @@ void main() {
           RepaintBoundary(
             key: boundaryKey,
             child: _subject(
-              homeState: const HomeState(),
+              sessionState: const SessionState(),
               textScale: scenario.scale,
               showDebugBanner: false,
             ),
@@ -3277,7 +3334,10 @@ void main() {
             key: boundaryKey,
             child: _subject(
               populated: true,
-              homeState: const HomeState(isLoggedIn: true, userId: 'C211136'),
+              sessionState: const SessionState(
+                isLoggedIn: true,
+                userId: 'C211136',
+              ),
               attendanceState: AttendanceState(
                 hasCheckedLecture: true,
                 currentLecture: scenario.lecture
@@ -3356,7 +3416,10 @@ void main() {
           RepaintBoundary(
             key: boundaryKey,
             child: _subject(
-              homeState: const HomeState(isLoggedIn: true, userId: '20241234'),
+              sessionState: const SessionState(
+                isLoggedIn: true,
+                userId: '20241234',
+              ),
               attendanceState: const AttendanceState(hasCheckedLecture: true),
               populated: true,
               themeMode: demo.mode,
@@ -3428,7 +3491,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(
       _subject(
-        homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+        sessionState: const SessionState(isLoggedIn: true, userId: 'student'),
         attendanceState: const AttendanceState(hasCheckedLecture: true),
       ),
     );
@@ -3507,7 +3570,10 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         await tester.pumpWidget(
           _subject(
-            homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+            sessionState: const SessionState(
+              isLoggedIn: true,
+              userId: 'student',
+            ),
             attendanceState: AttendanceState(
               hasCheckedLecture: true,
               currentLecture: Lecture(
@@ -3574,7 +3640,7 @@ void main() {
       var requests = 0;
       await tester.pumpWidget(
         _subject(
-          homeState: const HomeState(),
+          sessionState: const SessionState(),
           updateChecker: () => ++requests == 1 ? first.future : second.future,
         ),
       );
@@ -3628,7 +3694,7 @@ void main() {
           });
           await tester.pumpWidget(
             _subject(
-              homeState: HomeState(
+              sessionState: SessionState(
                 isLoggedIn: true,
                 userId: 'B123456',
                 updateCheck: hasUpdate
@@ -3727,7 +3793,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetViewInsets);
     await tester.pumpWidget(
-      _subject(populated: true, homeState: const HomeState()),
+      _subject(populated: true, sessionState: const SessionState()),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('학식 메뉴'));
@@ -3760,7 +3826,7 @@ void main() {
 
       await tester.pumpWidget(
         _subject(
-          homeState: const HomeState(),
+          sessionState: const SessionState(),
           themeMode: scenario.mode,
           textScale: scenario.scale,
         ),
@@ -3778,10 +3844,10 @@ void main() {
         tester.element(find.byType(HomeScreen)),
       );
       final controller = container.read(
-        homeControllerProvider.notifier,
-      ) as _PreviewHomeController;
+        sessionControllerProvider.notifier,
+      ) as _PreviewSessionController;
       controller.show(
-        const HomeState(
+        const SessionState(
           updateCheck: UpdateCheckResult.available(
             UpdateInfo(
               currentVersion: '1.3.1',
@@ -3874,7 +3940,7 @@ void main() {
         RepaintBoundary(
           key: boundaryKey,
           child: _subject(
-            homeState: const HomeState(),
+            sessionState: const SessionState(),
             attendanceState: const AttendanceState(hasCheckedLecture: true),
           ),
         ),
@@ -3922,9 +3988,9 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(HomeScreen)),
       );
-      (container.read(homeControllerProvider.notifier)
-              as _PreviewHomeController)
-          .show(const HomeState(isLoggedIn: true, userId: 'student'));
+      (container.read(sessionControllerProvider.notifier)
+              as _PreviewSessionController)
+          .show(const SessionState(isLoggedIn: true, userId: 'student'));
       await tester.pump();
       expect(tester.element(find.byType(TextField).first), same(fields));
       expect(tester.element(heading), same(headingElement));
@@ -3998,7 +4064,7 @@ void main() {
           child: _subject(
             showDebugBanner: false,
             textScale: size.width == 320 ? 2 : null,
-            homeState: const HomeState(),
+            sessionState: const SessionState(),
             attendanceState: const AttendanceState(hasCheckedLecture: true),
           ),
         ),
@@ -4028,8 +4094,8 @@ void main() {
         tester.element(find.byType(HomeScreen)),
       );
       final controller = container.read(
-        homeControllerProvider.notifier,
-      ) as _PreviewHomeController;
+        sessionControllerProvider.notifier,
+      ) as _PreviewSessionController;
       final heading = find.text('전자출결');
       final headingElement = tester.element(heading);
       final panel = find.byKey(const ValueKey('home-service-attendance'));
@@ -4044,8 +4110,8 @@ void main() {
         final beforePanel = tester.getRect(panel);
         controller.show(
           loggedIn
-              ? const HomeState(isLoggedIn: true, userId: 'student')
-              : const HomeState(),
+              ? const SessionState(isLoggedIn: true, userId: 'student')
+              : const SessionState(),
         );
         await tester.pump();
         expect(tester.element(heading), same(headingElement));
@@ -4136,7 +4202,7 @@ void main() {
         MediaQuery(
           data: const MediaQueryData(disableAnimations: true),
           child: _subject(
-            homeState: const HomeState(),
+            sessionState: const SessionState(),
             attendanceState: const AttendanceState(hasCheckedLecture: true),
           ),
         ),
@@ -4145,9 +4211,9 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(HomeScreen)),
       );
-      (container.read(homeControllerProvider.notifier)
-              as _PreviewHomeController)
-          .show(const HomeState(isLoggedIn: true, userId: 'student'));
+      (container.read(sessionControllerProvider.notifier)
+              as _PreviewSessionController)
+          .show(const SessionState(isLoggedIn: true, userId: 'student'));
       await tester.pump();
       expect(find.byType(TextField), findsNothing);
       final incoming = find.byKey(const ValueKey('home-login-incoming'));
@@ -4227,7 +4293,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(
         _subject(
-          homeState: const HomeState(isLoggedIn: true, userId: 'C211136'),
+          sessionState: const SessionState(isLoggedIn: true, userId: 'C211136'),
           attendanceState: const AttendanceState(hasCheckedLecture: true),
         ),
       );
@@ -4270,9 +4336,9 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(HomeScreen)),
       );
-      (container.read(homeControllerProvider.notifier)
-              as _PreviewHomeController)
-          .show(const HomeState(isLoggedIn: true, userId: 'C211136'));
+      (container.read(sessionControllerProvider.notifier)
+              as _PreviewSessionController)
+          .show(const SessionState(isLoggedIn: true, userId: 'C211136'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('debug-tools-toggle')));
       await tester.pumpAndSettle();
@@ -4302,7 +4368,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(_subject(homeState: const HomeState()));
+      await tester.pumpWidget(_subject(sessionState: const SessionState()));
       await tester.pumpAndSettle();
       final button = find.widgetWithText(ElevatedButton, '통합 로그인');
       final before = tester.getRect(button);
@@ -4318,10 +4384,10 @@ void main() {
         tester.element(find.byType(HomeScreen)),
       );
       final controller = container.read(
-        homeControllerProvider.notifier,
-      ) as _PreviewHomeController;
+        sessionControllerProvider.notifier,
+      ) as _PreviewSessionController;
       controller.show(
-        const HomeState(
+        const SessionState(
           loginStatus: LoginStatus.loggingIn,
           statusMessage: '로그인하고 있어요.',
         ),
@@ -4336,10 +4402,10 @@ void main() {
         isNull,
       );
       // A long failure stays readable without moving the desktop action.
-      controller.show(const HomeState(isLoggedIn: true));
+      controller.show(const SessionState(isLoggedIn: true));
       await tester.pumpAndSettle();
       controller.show(
-        HomeState(
+        SessionState(
           loginStatus: LoginStatus.failed,
           statusMessage: List.filled(16, '서버 연결을 확인하고 있어요.').join('\n'),
         ),
@@ -4357,7 +4423,7 @@ void main() {
         tester.getRect(information).right,
         lessThan(tester.getRect(button).left),
       );
-      controller.show(const HomeState());
+      controller.show(const SessionState());
       await tester.pumpAndSettle();
       expect(tester.getRect(button), before);
       expect(tester.takeException(), isNull);
@@ -4380,7 +4446,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetViewInsets);
       await tester.pumpWidget(
-        _subject(homeState: const HomeState(), textScale: scenario.scale),
+        _subject(sessionState: const SessionState(), textScale: scenario.scale),
       );
       await tester.pumpAndSettle();
       final id = find.byType(TextField).first;
@@ -4454,7 +4520,7 @@ void main() {
       addTearDown(tester.view.resetViewInsets);
       await tester.pumpWidget(
         _subject(
-          homeState: const HomeState(isLoggedIn: true, userId: 'C211136'),
+          sessionState: const SessionState(isLoggedIn: true, userId: 'C211136'),
           attendanceState: AttendanceState(
             hasCheckedLecture: true,
             currentLecture: Lecture(
@@ -4501,7 +4567,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       _subject(
-        homeState: const HomeState(isLoggedIn: true, userId: 'C211136'),
+        sessionState: const SessionState(isLoggedIn: true, userId: 'C211136'),
         attendanceState: AttendanceState(
           hasCheckedLecture: true,
           currentLecture: Lecture(
@@ -4566,7 +4632,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(
         _subject(
-          homeState: const HomeState(),
+          sessionState: const SessionState(),
           attendanceState: const AttendanceState(),
         ),
       );
@@ -4618,9 +4684,9 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(HomeScreen)),
       );
-      (container.read(homeControllerProvider.notifier)
-              as _PreviewHomeController)
-          .show(const HomeState(isLoggedIn: true, userId: 'test-student'));
+      (container.read(sessionControllerProvider.notifier)
+              as _PreviewSessionController)
+          .show(const SessionState(isLoggedIn: true, userId: 'test-student'));
       final attendance = container.read(
         attendanceProvider.notifier,
       ) as _PreviewAttendanceController;
@@ -4813,7 +4879,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(_subject(homeState: const HomeState()));
+    await tester.pumpWidget(_subject(sessionState: const SessionState()));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'test-student');
     await tester.enterText(find.byType(TextField).last, 'test-password');
@@ -4912,7 +4978,7 @@ void main() {
     await tester.pumpWidget(
       MediaQuery(
         data: const MediaQueryData(textScaler: TextScaler.linear(2)),
-        child: _subject(homeState: const HomeState()),
+        child: _subject(sessionState: const SessionState()),
       ),
     );
     await tester.pumpAndSettle();
@@ -4934,7 +5000,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(_subject(homeState: const HomeState()));
+    await tester.pumpWidget(_subject(sessionState: const SessionState()));
     await tester.pumpAndSettle();
 
     final attendance = tester.getRect(
@@ -4995,7 +5061,7 @@ void main() {
       MediaQuery(
         data: const MediaQueryData(textScaler: TextScaler.linear(2)),
         child: _subject(
-          homeState: const HomeState(isLoggedIn: true, userId: 'C211136'),
+          sessionState: const SessionState(isLoggedIn: true, userId: 'C211136'),
           attendanceState: const AttendanceState(hasCheckedLecture: true),
         ),
       ),
@@ -5022,7 +5088,7 @@ void main() {
 
     await tester.pumpWidget(
       _subject(
-        homeState: const HomeState(isLoggedIn: true, userId: 'C211136'),
+        sessionState: const SessionState(isLoggedIn: true, userId: 'C211136'),
         attendanceState: const AttendanceState(hasCheckedLecture: true),
       ),
     );
@@ -5060,7 +5126,7 @@ void main() {
 
     await tester.pumpWidget(
       _subject(
-        homeState: const HomeState(isLoggedIn: true, userId: 'C211136'),
+        sessionState: const SessionState(isLoggedIn: true, userId: 'C211136'),
         attendanceState: const AttendanceState(hasCheckedLecture: true),
       ),
     );
@@ -5090,7 +5156,7 @@ void main() {
         child: _subject(
           themeMode: ThemeMode.dark,
           showDebugBanner: false,
-          homeState: const HomeState(isLoggedIn: true, userId: 'C211136'),
+          sessionState: const SessionState(isLoggedIn: true, userId: 'C211136'),
           attendanceState: const AttendanceState(hasCheckedLecture: true),
         ),
       ),
@@ -5174,7 +5240,10 @@ void main() {
           await tester.pumpWidget(
             _subject(
               textScale: scale,
-              homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+              sessionState: const SessionState(
+                isLoggedIn: true,
+                userId: 'student',
+              ),
               attendanceState: const AttendanceState(hasCheckedLecture: true),
             ),
           );
@@ -5236,7 +5305,10 @@ void main() {
             key: boundaryKey,
             child: _subject(
               showDebugBanner: false,
-              homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+              sessionState: const SessionState(
+                isLoggedIn: true,
+                userId: 'student',
+              ),
               attendanceState: const AttendanceState(hasCheckedLecture: true),
             ),
           ),
@@ -5320,7 +5392,7 @@ void main() {
     await tester.pumpWidget(
       _subject(
         showDebugBanner: false,
-        homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+        sessionState: const SessionState(isLoggedIn: true, userId: 'student'),
         attendanceState: const AttendanceState(hasCheckedLecture: true),
       ),
     );
@@ -5377,7 +5449,7 @@ void main() {
       await tester.pumpWidget(
         _subject(
           themeMode: ThemeMode.dark,
-          homeState: HomeState(
+          sessionState: SessionState(
             isLoggedIn: !['login', 'recovering'].contains(stage),
             loginStatus: stage == 'recovering'
                 ? LoginStatus.recoveringSession
@@ -5476,7 +5548,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(
         _subject(
-          homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+          sessionState: const SessionState(isLoggedIn: true, userId: 'student'),
           attendanceState: const AttendanceState(hasCheckedLecture: true),
         ),
       );
@@ -5557,7 +5629,10 @@ void main() {
         await tester.pumpWidget(
           _subject(
             textScale: scale,
-            homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+            sessionState: const SessionState(
+              isLoggedIn: true,
+              userId: 'student',
+            ),
             attendanceState: AttendanceState(
               hasCheckedLecture: true,
               currentLecture: Lecture(
@@ -5606,7 +5681,7 @@ void main() {
 
     await tester.pumpWidget(
       _subject(
-        homeState: const HomeState(isLoggedIn: true, userId: 'C211136'),
+        sessionState: const SessionState(isLoggedIn: true, userId: 'C211136'),
         attendanceState: const AttendanceState(hasCheckedLecture: true),
       ),
     );
@@ -5908,7 +5983,10 @@ void main() {
                 textScale: scale,
                 themeMode: mode,
                 showDebugBanner: false,
-                homeState: const HomeState(isLoggedIn: true, userId: 'student'),
+                sessionState: const SessionState(
+                  isLoggedIn: true,
+                  userId: 'student',
+                ),
                 attendanceState: const AttendanceState(hasCheckedLecture: true),
               ),
             ),
@@ -6058,7 +6136,7 @@ void expectInside(WidgetTester tester, Finder inner, Finder outer) {
 }
 
 Widget _subject({
-  HomeState? homeState,
+  SessionState? sessionState,
   AttendanceState? attendanceState,
   bool populated = false,
   double? textScale,
@@ -6097,9 +6175,13 @@ Widget _subject({
       cafeteriaMenuControllerProvider.overrideWith(
         () => _PreviewCafeteriaMenuController(populated),
       ),
-      if (homeState != null)
-        homeControllerProvider.overrideWith(
-          () => _PreviewHomeController(homeState, initialInput, updateChecker),
+      if (sessionState != null)
+        sessionControllerProvider.overrideWith(
+          () => _PreviewSessionController(
+            sessionState,
+            initialInput,
+            updateChecker,
+          ),
         ),
       if (attendanceState != null)
         attendanceProvider.overrideWith(
@@ -6127,19 +6209,19 @@ Widget _subject({
   );
 }
 
-class _PreviewHomeController extends HomeController {
-  _PreviewHomeController(
+class _PreviewSessionController extends SessionController {
+  _PreviewSessionController(
     this.initial, [
     this.initialInput,
     Future<UpdateCheckResult> Function()? updateChecker,
   ]) : super(updateChecker: updateChecker);
-  final HomeState initial;
+  final SessionState initial;
   final Future<(String?, String?)>? initialInput;
   int loginPagePreparations = 0;
-  void show(HomeState value) => state = value;
+  void show(SessionState value) => state = value;
 
   @override
-  HomeState build() => initial;
+  SessionState build() => initial;
 
   @override
   Future<void> prepareLoginPage({bool Function()? canContinue}) async =>

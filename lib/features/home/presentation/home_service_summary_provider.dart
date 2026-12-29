@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hongik_ingan/features/attendance/application/timetable_provider.dart';
 import 'package:hongik_ingan/features/attendance/domain/class_period.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/application/cafeteria_menu_controller.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/application/meal_choice_controller.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
@@ -19,8 +19,8 @@ final homeServiceSummaryProvider = Provider.autoDispose
     .family<HomeServiceSummaryData, HomeService>((summaryRef, service) {
       switch (service) {
         case HomeService.attendance:
-          final home = summaryRef.watch(
-            homeControllerProvider.select(
+          final session = summaryRef.watch(
+            sessionControllerProvider.select(
               (state) => (
                 isLoggedIn: state.isLoggedIn,
                 isLoading: state.isLoading,
@@ -30,13 +30,14 @@ final homeServiceSummaryProvider = Provider.autoDispose
               ),
             ),
           );
-          if (!home.isLoggedIn) {
+          if (!session.isLoggedIn) {
             return HomeServiceSummaryData(
-              status: home.isLoading ? '로그인 확인 중' : '로그인 필요',
+              status: session.isLoading ? '로그인 확인 중' : '로그인 필요',
               // 직접 로그인할 때의 안내는 위 상태와 같은 말이다.
               secondary:
-                  home.isLoading && home.loginStatus != LoginStatus.loggingIn
-                  ? home.statusMessage
+                  session.isLoading &&
+                      session.loginStatus != LoginStatus.loggingIn
+                  ? session.statusMessage
                   : null,
             );
           }
@@ -61,7 +62,7 @@ final homeServiceSummaryProvider = Provider.autoDispose
               secondary: result.isUnconfirmed ? null : result.message,
             );
           }
-          if (home.recoveryPhase.message case final message?) {
+          if (session.recoveryPhase.message case final message?) {
             return HomeServiceSummaryData(
               status: message,
               secondary: attendance.currentLecture != null ? '이전 조회 정보' : null,

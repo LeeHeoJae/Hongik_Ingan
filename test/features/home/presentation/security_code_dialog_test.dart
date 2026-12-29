@@ -5,14 +5,14 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
-import 'package:hongik_ingan/features/home/domain/login_result.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
+import 'package:hongik_ingan/features/auth/domain/login_result.dart';
 import 'package:hongik_ingan/features/home/presentation/widgets/security_code_dialog.dart';
 
-class _HomeController extends HomeController {
+class _SessionController extends SessionController {
   @override
-  HomeState build() =>
-      const HomeState(loginStatus: LoginStatus.securityCodeRequired);
+  SessionState build() =>
+      const SessionState(loginStatus: LoginStatus.securityCodeRequired);
 }
 
 void main() {
@@ -29,7 +29,9 @@ void main() {
     final submitted = <String>[];
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [homeControllerProvider.overrideWith(_HomeController.new)],
+        overrides: [
+          sessionControllerProvider.overrideWith(_SessionController.new),
+        ],
         child: MaterialApp(
           theme: darkThemeData,
           builder: (context, child) => MediaQuery(

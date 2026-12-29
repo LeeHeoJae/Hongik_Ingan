@@ -12,8 +12,8 @@ import 'package:hongik_ingan/core/user_dao.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_data_source.dart';
 import 'package:hongik_ingan/features/attendance/debug/attendance_test_environment.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
-import 'package:hongik_ingan/features/home/domain/login_result.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
+import 'package:hongik_ingan/features/auth/domain/login_result.dart';
 import 'package:hongik_ingan/features/update/domain/update_check_result.dart';
 
 void main() {
@@ -28,10 +28,12 @@ void main() {
         _ControlledUserDao(),
         transport: transport,
       );
-      final home = container.read(homeControllerProvider.notifier);
-      final logout = home.logout();
+      final session = container.read(sessionControllerProvider.notifier);
+      final logout = session.logout();
       var formVisible = true;
-      final preparation = home.prepareLoginPage(canContinue: () => formVisible);
+      final preparation = session.prepareLoginPage(
+        canContinue: () => formVisible,
+      );
       formVisible = false;
       transport.clearGate!.complete();
       await logout;
@@ -49,15 +51,15 @@ void main() {
         _ControlledUserDao(),
         transport: transport,
       );
-      final home = container.read(homeControllerProvider.notifier);
-      final logout = home.logout();
-      final preparation = home.prepareLoginPage();
+      final session = container.read(sessionControllerProvider.notifier);
+      final logout = session.logout();
+      final preparation = session.prepareLoginPage();
       expect(transport.getRequests, isEmpty);
       transport.clearGate!.complete();
       await logout;
       await preparation;
       expect(transport.getRequests.single, endsWith('/my/login.do'));
-      await home.login('STUDENT', 'password');
+      await session.login('STUDENT', 'password');
       expect(
         transport.getRequests.where((url) => url.endsWith('/my/login.do')),
         hasLength(1),
@@ -83,13 +85,13 @@ void main() {
       final sample = source.transport as AttendanceTestTransport;
       expect(sample.lectureRequests, 0);
       expect(transport.getRequests, isEmpty);
-      expect(container.read(homeControllerProvider).isLoggedIn, isFalse);
+      expect(container.read(sessionControllerProvider).isLoggedIn, isFalse);
       expect(container.read(attendanceProvider).currentLecture, isNull);
 
-      final home = container.read(homeControllerProvider.notifier);
-      final failure = await home.login('NEW', 'password');
+      final session = container.read(sessionControllerProvider.notifier);
+      final failure = await session.login('NEW', 'password');
       expect(failure.isFailure, isTrue);
-      expect(container.read(homeControllerProvider).isLoggedIn, isFalse);
+      expect(container.read(sessionControllerProvider).isLoggedIn, isFalse);
       expect(
         container.read(attendanceDataSourceOverrideProvider),
         same(source),
@@ -97,11 +99,11 @@ void main() {
       expect(sample.lectureRequests, 0);
 
       transport.acceptLogin = true;
-      final result = await home.login('NEW', 'password');
+      final result = await session.login('NEW', 'password');
       await container.read(attendanceProvider.notifier).fetchLecture();
       expect(result.isSuccess, isTrue);
-      expect(container.read(homeControllerProvider).userId, 'NEW');
-      expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+      expect(container.read(sessionControllerProvider).userId, 'NEW');
+      expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
       expect(
         container.read(attendanceDataSourceOverrideProvider),
         same(source),
@@ -126,16 +128,16 @@ void main() {
       final config = _MemoryConfig(rememberMe: true)
         ..initGate = Completer<void>();
       final container = _container(config, _ControlledUserDao());
-      final controller = container.read(homeControllerProvider.notifier);
+      final controller = container.read(sessionControllerProvider.notifier);
       final initialized = controller.initializeApp();
       config.initGate!.complete();
       expect(await initialized, ('STUDENT', 'password'));
-      expect(container.read(homeControllerProvider).rememberMe, isTrue);
+      expect(container.read(sessionControllerProvider).rememberMe, isTrue);
 
       final lateConfig = _MemoryConfig()..initGate = Completer<void>();
       final lateContainer = _container(lateConfig, _ControlledUserDao());
       final pending = lateContainer
-          .read(homeControllerProvider.notifier)
+          .read(sessionControllerProvider.notifier)
           .initializeApp();
       lateContainer.dispose();
       lateConfig.initGate!.complete();
@@ -150,8 +152,8 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           schoolTransportProvider.overrideWithValue(_LoginTransport()),
-          homeControllerProvider.overrideWith(
-            () => HomeController(
+          sessionControllerProvider.overrideWith(
+            () => SessionController(
               appConfig: _MemoryConfig(),
               userDao: _ControlledUserDao(),
               updateChecker: () => result.future,
@@ -160,7 +162,7 @@ void main() {
         ],
       );
       final pending = container
-          .read(homeControllerProvider.notifier)
+          .read(sessionControllerProvider.notifier)
           .fetchUpdateInfo();
       container.dispose();
       result.complete(const UpdateCheckResult.upToDate());
@@ -183,9 +185,9 @@ void main() {
               : Future.value(const UpdateCheckResult.upToDate());
         },
       );
-      final controller = container.read(homeControllerProvider.notifier);
+      final controller = container.read(sessionControllerProvider.notifier);
       expect(
-        container.read(homeControllerProvider).updateCheck.status,
+        container.read(sessionControllerProvider).updateCheck.status,
         UpdateCheckStatus.idle,
       );
       controller.scheduleUpdateCheck(delay: Duration.zero);
@@ -193,19 +195,19 @@ void main() {
       await controller.fetchUpdateInfo(userInitiated: true);
       expect(calls, 1);
       expect(
-        container.read(homeControllerProvider).updateCheck.status,
+        container.read(sessionControllerProvider).updateCheck.status,
         UpdateCheckStatus.checking,
       );
       first.complete(const UpdateCheckResult.failed());
       await pending;
       expect(
-        container.read(homeControllerProvider).updateCheck.status,
+        container.read(sessionControllerProvider).updateCheck.status,
         UpdateCheckStatus.failed,
       );
       await controller.fetchUpdateInfo(userInitiated: true);
       expect(calls, 2);
       expect(
-        container.read(homeControllerProvider).updateCheck.status,
+        container.read(sessionControllerProvider).updateCheck.status,
         UpdateCheckStatus.upToDate,
       );
     },
@@ -218,10 +220,10 @@ void main() {
       updateChecker: () async => throw StateError('connection failed'),
     );
     await container
-        .read(homeControllerProvider.notifier)
+        .read(sessionControllerProvider.notifier)
         .fetchUpdateInfo(userInitiated: true);
     expect(
-      container.read(homeControllerProvider).updateCheck.status,
+      container.read(sessionControllerProvider).updateCheck.status,
       UpdateCheckStatus.failed,
     );
   });
@@ -232,12 +234,12 @@ void main() {
       final dao = _ControlledUserDao();
       final container = _container(_MemoryConfig(), dao);
       final result = await container
-          .read(homeControllerProvider.notifier)
+          .read(sessionControllerProvider.notifier)
           .login('', '');
       expect(result.failureKind, LoginFailureKind.invalidInput);
       expect(result.displayMessage, '학번과 비밀번호를 모두 입력해 주세요.');
       expect(dao.saves, 0);
-      expect(container.read(homeControllerProvider).isLoading, isFalse);
+      expect(container.read(sessionControllerProvider).isLoading, isFalse);
     },
   );
 
@@ -246,16 +248,16 @@ void main() {
     final transport = _LoginTransport()..securityCodeRequired = true;
     final container = _container(_MemoryConfig(), dao, transport: transport);
     final result = await container
-        .read(homeControllerProvider.notifier)
+        .read(sessionControllerProvider.notifier)
         .login('student', 'password');
 
     expect(result.needsSecurityCode, isTrue);
     expect(
-      container.read(homeControllerProvider).loginStatus,
+      container.read(sessionControllerProvider).loginStatus,
       LoginStatus.securityCodeRequired,
     );
-    expect(container.read(homeControllerProvider).isLoggedIn, isFalse);
-    expect(container.read(homeControllerProvider).isLoading, isFalse);
+    expect(container.read(sessionControllerProvider).isLoggedIn, isFalse);
+    expect(container.read(sessionControllerProvider).isLoading, isFalse);
     expect(dao.saves, 0);
   });
 
@@ -268,7 +270,7 @@ void main() {
         _ControlledUserDao(),
         transport: transport,
       );
-      final controller = container.read(homeControllerProvider.notifier);
+      final controller = container.read(sessionControllerProvider.notifier);
       await controller.login('student', 'password');
       transport.loginPageGate = Completer<void>();
       transport.portalFailure = true;
@@ -279,23 +281,23 @@ void main() {
       );
 
       expect(
-        container.read(homeControllerProvider).loginStatus,
+        container.read(sessionControllerProvider).loginStatus,
         LoginStatus.verifyingSecurityCode,
       );
       expect(
-        container.read(homeControllerProvider).isSecurityCodeStage,
+        container.read(sessionControllerProvider).isSecurityCodeStage,
         isTrue,
       );
-      expect(container.read(homeControllerProvider).isLoading, isTrue);
+      expect(container.read(sessionControllerProvider).isLoading, isTrue);
       transport.loginPageGate!.complete();
       final result = await pending;
       expect(result.failureKind, LoginFailureKind.connection);
       expect(
-        container.read(homeControllerProvider).loginStatus,
+        container.read(sessionControllerProvider).loginStatus,
         LoginStatus.securityCodeRequired,
       );
       expect(
-        container.read(homeControllerProvider).isSecurityCodeStage,
+        container.read(sessionControllerProvider).isSecurityCodeStage,
         isTrue,
       );
     },
@@ -310,15 +312,15 @@ void main() {
         _ControlledUserDao(),
         transport: transport,
       );
-      final controller = container.read(homeControllerProvider.notifier);
+      final controller = container.read(sessionControllerProvider.notifier);
       await controller.login('student', 'password');
       controller.invalidateSecurityCodeChallenge();
       expect(
-        container.read(homeControllerProvider).loginStatus,
+        container.read(sessionControllerProvider).loginStatus,
         LoginStatus.required,
       );
       expect(
-        container.read(homeControllerProvider).isSecurityCodeStage,
+        container.read(sessionControllerProvider).isSecurityCodeStage,
         isFalse,
       );
     },
@@ -331,7 +333,7 @@ void main() {
       _ControlledUserDao(),
       transport: transport,
     );
-    final controller = container.read(homeControllerProvider.notifier);
+    final controller = container.read(sessionControllerProvider.notifier);
     await controller.login('student', 'password');
     transport.loginPageGate = Completer<void>();
     final pending = controller.login(
@@ -343,8 +345,11 @@ void main() {
     transport.loginPageGate!.complete();
 
     expect((await pending).isCancelled, isTrue);
-    expect(container.read(homeControllerProvider).isLoggedIn, isFalse);
-    expect(container.read(homeControllerProvider).isSecurityCodeStage, isFalse);
+    expect(container.read(sessionControllerProvider).isLoggedIn, isFalse);
+    expect(
+      container.read(sessionControllerProvider).isSecurityCodeStage,
+      isFalse,
+    );
     expect(
       transport.postRequests.where(
         (path) => path.endsWith('/app/login/LoginExec.jsp'),
@@ -363,11 +368,11 @@ void main() {
       dao,
       transport: transport,
     );
-    final controller = container.read(homeControllerProvider.notifier);
+    final controller = container.read(sessionControllerProvider.notifier);
     await controller.initializeApp();
     await controller.restoreInitialSession('STUDENT', 'password');
 
-    final state = container.read(homeControllerProvider);
+    final state = container.read(sessionControllerProvider);
     expect(state.loginStatus, LoginStatus.securityCodeRequired);
     expect(state.isLoggedIn, isFalse);
     expect(state.isLoading, isFalse);
@@ -383,7 +388,7 @@ void main() {
       _ControlledUserDao(),
       transport: transport,
     );
-    final controller = container.read(homeControllerProvider.notifier);
+    final controller = container.read(sessionControllerProvider.notifier);
     expect(controller.initialRestore, isNull);
 
     controller.beginInitialRestore();
@@ -392,7 +397,7 @@ void main() {
     expect(controller.initialRestore, same(restore));
     await restore;
 
-    final state = container.read(homeControllerProvider);
+    final state = container.read(sessionControllerProvider);
     expect(state.userId, 'STUDENT');
     expect(state.loginStatus, LoginStatus.securityCodeRequired);
     expect(
@@ -411,14 +416,14 @@ void main() {
       dao,
       transport: transport,
     );
-    final controller = container.read(homeControllerProvider.notifier);
+    final controller = container.read(sessionControllerProvider.notifier);
     controller.beginInitialRestore();
     await controller.initialRestore;
-    expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+    expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
 
     transport.expireAttendance = true;
     await controller.revalidateSessionOnResume('STUDENT', '');
-    expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+    expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
     expect(
       transport.postRequests.where(
         (path) => path.endsWith('LoginCheck_SSO.php'),
@@ -437,7 +442,7 @@ void main() {
       dao,
       transport: transport,
     );
-    final controller = container.read(homeControllerProvider.notifier);
+    final controller = container.read(sessionControllerProvider.notifier);
     controller.beginInitialRestore();
     await controller.initialRestore;
 
@@ -446,7 +451,7 @@ void main() {
       ..securityCodeRequired = true;
     await controller.revalidateSessionOnResume('STUDENT', '');
     expect(
-      container.read(homeControllerProvider).loginStatus,
+      container.read(sessionControllerProvider).loginStatus,
       LoginStatus.securityCodeRequired,
     );
 
@@ -459,7 +464,7 @@ void main() {
       securityCode: '123456',
     );
     expect(loginResult.isSuccess, isTrue);
-    expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+    expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
   });
 
   test(
@@ -468,13 +473,13 @@ void main() {
       final config = _MemoryConfig(rememberMe: true, autoLogin: true);
       final dao = _ControlledUserDao()..saveGate = Completer<void>();
       final container = _container(config, dao);
-      final controller = container.read(homeControllerProvider.notifier);
+      final controller = container.read(sessionControllerProvider.notifier);
 
       final login = controller.login('student', 'password');
       await dao.saveStarted.future;
       final forgotten = controller.onRememberMeChanged(false);
-      expect(container.read(homeControllerProvider).rememberMe, isFalse);
-      expect(container.read(homeControllerProvider).autoLogin, isFalse);
+      expect(container.read(sessionControllerProvider).rememberMe, isFalse);
+      expect(container.read(sessionControllerProvider).autoLogin, isFalse);
       expect(config.savedId, isNull);
       expect(dao.deletes, 0);
       dao.saveGate!.complete();
@@ -485,7 +490,7 @@ void main() {
       expect(dao.events, ['save-id:STUDENT', 'save-password', 'delete']);
       expect(config.rememberMe, isFalse);
       expect(config.autoLogin, isFalse);
-      expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+      expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
     },
   );
 
@@ -493,11 +498,11 @@ void main() {
     final dao = _ControlledUserDao();
     final container = _container(_MemoryConfig(rememberMe: true), dao);
     final login = await container
-        .read(homeControllerProvider.notifier)
+        .read(sessionControllerProvider.notifier)
         .login(' student ', 'password');
 
     expect(login.isSuccess, isTrue);
-    expect(container.read(homeControllerProvider).userId, 'student');
+    expect(container.read(sessionControllerProvider).userId, 'student');
     expect(await dao.load(), ('STUDENT', 'password'));
   });
 
@@ -505,7 +510,7 @@ void main() {
     final config = _MemoryConfig()..settingsGate = Completer<void>();
     final dao = _ControlledUserDao();
     final container = _container(config, dao);
-    final controller = container.read(homeControllerProvider.notifier);
+    final controller = container.read(sessionControllerProvider.notifier);
 
     final first = controller.onAutoLoginChanged(true);
     await config.settingsStarted.future;
@@ -524,8 +529,8 @@ void main() {
     ]);
     expect(config.rememberMe, isTrue);
     expect(config.autoLogin, isTrue);
-    expect(container.read(homeControllerProvider).rememberMe, isTrue);
-    expect(container.read(homeControllerProvider).autoLogin, isTrue);
+    expect(container.read(sessionControllerProvider).rememberMe, isTrue);
+    expect(container.read(sessionControllerProvider).autoLogin, isTrue);
     expect(dao.deletes, 1);
   });
 
@@ -534,7 +539,7 @@ void main() {
     final dao = _ControlledUserDao();
     final transport = _LoginTransport();
     final container = _container(config, dao, transport: transport);
-    final controller = container.read(homeControllerProvider.notifier);
+    final controller = container.read(sessionControllerProvider.notifier);
 
     final remembered = controller.onRememberMeChanged(true);
     await config.settingsStarted.future;
@@ -555,16 +560,16 @@ void main() {
       final config = _MemoryConfig(rememberMe: true);
       final dao = _ControlledUserDao()..failSaveOnce = true;
       final container = _container(config, dao);
-      final controller = container.read(homeControllerProvider.notifier);
+      final controller = container.read(sessionControllerProvider.notifier);
 
       expect(
         (await controller.login('first', 'first-password')).isSuccess,
         isTrue,
       );
-      expect(container.read(homeControllerProvider).isLoading, isFalse);
-      expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+      expect(container.read(sessionControllerProvider).isLoading, isFalse);
+      expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
       expect(
-        container.read(homeControllerProvider).statusMessage,
+        container.read(sessionControllerProvider).statusMessage,
         contains('저장에 실패'),
       );
       expect(await dao.load(), (null, null));
@@ -586,13 +591,13 @@ void main() {
       ..id = 'STUDENT'
       ..password = 'password';
     final container = _container(config, dao);
-    final controller = container.read(homeControllerProvider.notifier);
+    final controller = container.read(sessionControllerProvider.notifier);
 
     await controller.onRememberMeChanged(false);
     expect(dao.deletes, 1);
     expect(await dao.load(), (null, null));
     expect(
-      container.read(homeControllerProvider).statusMessage,
+      container.read(sessionControllerProvider).statusMessage,
       contains('저장하지 못'),
     );
 
@@ -607,11 +612,11 @@ void main() {
       final config = _MemoryConfig(rememberMe: true);
       final dao = _ControlledUserDao()..failDeleteOnce = true;
       final container = _container(config, dao);
-      final controller = container.read(homeControllerProvider.notifier);
+      final controller = container.read(sessionControllerProvider.notifier);
 
       await controller.onRememberMeChanged(false);
       expect(
-        container.read(homeControllerProvider).statusMessage,
+        container.read(sessionControllerProvider).statusMessage,
         contains('저장하지 못'),
       );
       await controller.onAutoLoginChanged(true);
@@ -628,7 +633,7 @@ void main() {
         ..failRememberOnce = true;
       final dao = _ControlledUserDao();
       final container = _container(config, dao);
-      final controller = container.read(homeControllerProvider.notifier);
+      final controller = container.read(sessionControllerProvider.notifier);
 
       final first = controller.onRememberMeChanged(true);
       await config.settingsStarted.future;
@@ -638,10 +643,10 @@ void main() {
 
       expect(config.rememberMe, isTrue);
       expect(config.autoLogin, isTrue);
-      expect(container.read(homeControllerProvider).rememberMe, isTrue);
-      expect(container.read(homeControllerProvider).autoLogin, isTrue);
+      expect(container.read(sessionControllerProvider).rememberMe, isTrue);
+      expect(container.read(sessionControllerProvider).autoLogin, isTrue);
       expect(
-        container.read(homeControllerProvider).statusMessage,
+        container.read(sessionControllerProvider).statusMessage,
         isNot(contains('저장하지 못')),
       );
     },
@@ -653,7 +658,7 @@ void main() {
       final config = _MemoryConfig(rememberMe: true, autoLogin: true);
       final dao = _ControlledUserDao()..saveGate = Completer<void>();
       final container = _container(config, dao);
-      final controller = container.read(homeControllerProvider.notifier);
+      final controller = container.read(sessionControllerProvider.notifier);
 
       final oldLogin = controller.login('old', 'old-password');
       await dao.saveStarted.future;
@@ -666,8 +671,8 @@ void main() {
 
       expect(await dao.load(), ('NEW', 'new-password'));
       expect(config.autoLogin, isFalse);
-      expect(container.read(homeControllerProvider).userId, 'new');
-      expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+      expect(container.read(sessionControllerProvider).userId, 'new');
+      expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
     },
   );
 }
@@ -682,8 +687,8 @@ ProviderContainer _container(
   return ProviderContainer.test(
     overrides: [
       schoolTransportProvider.overrideWithValue(transport ?? _LoginTransport()),
-      homeControllerProvider.overrideWith(
-        () => HomeController(
+      sessionControllerProvider.overrideWith(
+        () => SessionController(
           appConfig: config,
           userDao: dao,
           updateChecker: updateChecker,

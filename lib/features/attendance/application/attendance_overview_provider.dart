@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'attendance_data_source.dart';
 
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 
 import '../data/attendance_overview_service.dart';
 import '../domain/attendance_overview.dart';
@@ -67,7 +67,7 @@ class AttendanceOverviewController extends Notifier<AttendanceOverviewState> {
   @override
   AttendanceOverviewState build() {
     _userId = ref.watch(
-      homeControllerProvider.select(
+      sessionControllerProvider.select(
         (session) => session.isLoggedIn ? session.userId : null,
       ),
     );
@@ -103,7 +103,7 @@ class AttendanceOverviewController extends Notifier<AttendanceOverviewState> {
   Future<T> _fetch<T>(Future<T> Function() request, int generation) async {
     final attendance = ref.read(attendanceProvider.notifier);
     if (attendance.hasActiveSubmission ||
-        ref.read(homeControllerProvider).isLoading) {
+        ref.read(sessionControllerProvider).isLoading) {
       throw const AttendanceOverviewException('출결 진행이 끝난 뒤 다시 확인해 주세요.');
     }
     try {
@@ -115,7 +115,7 @@ class AttendanceOverviewController extends Notifier<AttendanceOverviewState> {
         rethrow;
       }
       final recovered = await ref
-          .read(homeControllerProvider.notifier)
+          .read(sessionControllerProvider.notifier)
           .recoverAttendanceSession();
       if (!_isCurrent(generation) ||
           !recovered.isRestored ||

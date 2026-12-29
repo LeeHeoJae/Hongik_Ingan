@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:hongik_ingan/features/home/domain/session_recovery_result.dart';
+import 'package:hongik_ingan/features/auth/domain/session_recovery_result.dart';
 
 import 'dart:convert';
 
@@ -19,8 +19,8 @@ import 'package:hongik_ingan/features/attendance/application/attendance_history_
 import 'package:hongik_ingan/features/attendance/data/attendance_history_repository.dart';
 import 'package:hongik_ingan/features/attendance/debug/attendance_test_environment.dart';
 import 'package:hongik_ingan/features/attendance/domain/attendance_request_record.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
-import 'package:hongik_ingan/features/home/domain/login_result.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
+import 'package:hongik_ingan/features/auth/domain/login_result.dart';
 import 'package:hongik_ingan/features/home/presentation/home_splash_messages.dart';
 import 'package:hongik_ingan/features/home/presentation/widgets/home_splash_brand.dart';
 
@@ -33,8 +33,8 @@ class AttendanceTestHost {
           realHistory,
         ),
         attendanceTestLatencyProvider.overrideWithValue(latency),
-        homeControllerProvider.overrideWith(
-          () => TestHomeController(loggedIn: loggedIn),
+        sessionControllerProvider.overrideWith(
+          () => TestSessionController(loggedIn: loggedIn),
         ),
         appInstallControllerProvider.overrideWith(_InstallController.new),
         campusClockProvider.overrideWithValue(() => sampleTime),
@@ -72,16 +72,16 @@ class AttendanceTestHost {
   void dispose() => container.dispose();
 }
 
-class TestHomeController extends HomeController {
-  TestHomeController({this.loggedIn = true});
+class TestSessionController extends SessionController {
+  TestSessionController({this.loggedIn = true});
 
   final bool loggedIn;
   Completer<void>? loginGate;
 
   @override
-  HomeState build() => loggedIn
-      ? const HomeState(isLoggedIn: true, userId: AttendanceTestHost.userId)
-      : const HomeState();
+  SessionState build() => loggedIn
+      ? const SessionState(isLoggedIn: true, userId: AttendanceTestHost.userId)
+      : const SessionState();
 
   void updateLoginOptions() => state = state.copyWith(rememberMe: true);
   @override
@@ -122,12 +122,12 @@ class TestHomeController extends HomeController {
   @override
   Future<void> logout() async {
     ref.read(attendanceProvider.notifier).resetSession();
-    state = const HomeState();
+    state = const SessionState();
   }
 
   void switchAccount() {
     ref.read(attendanceProvider.notifier).resetSession();
-    state = const HomeState(isLoggedIn: true, userId: 'OTHER_USER');
+    state = const SessionState(isLoggedIn: true, userId: 'OTHER_USER');
   }
 }
 

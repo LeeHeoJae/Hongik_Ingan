@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:hongik_ingan/features/home/domain/session_recovery_result.dart';
+import 'package:hongik_ingan/features/auth/domain/session_recovery_result.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,7 +11,7 @@ import 'package:hongik_ingan/features/attendance/application/attendance_overview
 import 'package:hongik_ingan/features/attendance/data/attendance_overview_service.dart';
 import 'package:hongik_ingan/features/attendance/domain/attendance_overview.dart';
 import 'package:hongik_ingan/features/attendance/domain/attendance_request_record.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 
 // Structure observed on stud04/stud05; names and results are test data.
 const courseListHtml = '''
@@ -237,11 +237,11 @@ void main() {
     'session recovery retries a read once and stops on repeated expiration',
     () async {
       final service = _Service()..expire = true;
-      final home = _Home();
-      final container = _container(service, home: home);
+      final session = _Session();
+      final container = _container(service, session: session);
       container.listen(attendanceOverviewProvider, (_, _) {});
       await container.read(attendanceOverviewProvider.notifier).loadCourses();
-      expect(home.recoveries, 1);
+      expect(session.recoveries, 1);
       expect(
         (container.read(attendanceProvider.notifier) as _Attendance).fetchCalls,
         1,
@@ -254,13 +254,13 @@ void main() {
   test('late response is discarded after account switch', () async {
     final pending = Completer<List<AttendanceCourse>>();
     final service = _Service()..pending = pending;
-    final home = _Home();
-    final container = _container(service, home: home);
+    final session = _Session();
+    final container = _container(service, session: session);
     container.listen(attendanceOverviewProvider, (_, _) {});
     final oldRequest = container
         .read(attendanceOverviewProvider.notifier)
         .loadCourses();
-    home.show(const HomeState());
+    session.show(const SessionState());
     await container.pump();
     pending.complete([testCourse]);
     await oldRequest;
@@ -271,8 +271,8 @@ void main() {
     'attendance entry blocks school reads until the submission ends',
     () async {
       final service = _Service();
-      final home = _Home();
-      final container = _container(service, home: home);
+      final session = _Session();
+      final container = _container(service, session: session);
       final attendance =
           container.read(attendanceProvider.notifier) as _Attendance;
       attendance.show(
@@ -282,7 +282,7 @@ void main() {
       final controller = container.read(attendanceOverviewProvider.notifier);
       await controller.loadCourses();
       expect(service.courseReads, 0);
-      expect(home.recoveries, 0);
+      expect(session.recoveries, 0);
       expect(container.read(attendanceOverviewProvider).courses.hasError, true);
 
       attendance.show(const AttendanceState());
@@ -297,19 +297,19 @@ void main() {
     () async {
       final pending = Completer<List<AttendanceCourse>>();
       final service = _Service()..pending = pending;
-      final home = _Home();
-      final container = _container(service, home: home);
+      final session = _Session();
+      final container = _container(service, session: session);
       container.listen(attendanceOverviewProvider, (_, _) {});
       final request = container
           .read(attendanceOverviewProvider.notifier)
           .loadCourses();
-      home.show(const HomeState());
+      session.show(const SessionState());
       await container.pump();
       pending.completeError(
         const AttendanceOverviewException('expired', sessionExpired: true),
       );
       await request;
-      expect(home.recoveries, 0);
+      expect(session.recoveries, 0);
       expect(
         container.read(attendanceOverviewProvider).courses.hasValue,
         false,
@@ -506,14 +506,14 @@ void main() {
     'failed session recovery stops automatic reads for remaining courses',
     () async {
       final service = _ExpiredDetailsService();
-      final home = _Home();
-      final container = _container(service, home: home);
+      final session = _Session();
+      final container = _container(service, session: session);
       container.listen(attendanceOverviewProvider, (_, _) {});
       await container.read(attendanceOverviewProvider.notifier).loadCourses();
       await Future<void>.delayed(Duration.zero);
       final state = container.read(attendanceOverviewProvider);
       expect(service.detailReads, 2);
-      expect(home.recoveries, 1);
+      expect(session.recoveries, 1);
       for (final course in [testCourse, secondCourse, thirdCourse]) {
         expect(state.details[course.key.id]!.hasError, isTrue);
       }
@@ -521,20 +521,21 @@ void main() {
   );
 }
 
-ProviderContainer _container(_Service service, {_Home? home}) =>
+ProviderContainer _container(_Service service, {_Session? session}) =>
     ProviderContainer.test(
       overrides: [
-        homeControllerProvider.overrideWith(() => home ?? _Home()),
+        sessionControllerProvider.overrideWith(() => session ?? _Session()),
         attendanceProvider.overrideWith(_Attendance.new),
         attendanceOverviewServiceProvider.overrideWithValue(service),
       ],
     );
 
-class _Home extends HomeController {
+class _Session extends SessionController {
   int recoveries = 0;
   @override
-  HomeState build() => const HomeState(isLoggedIn: true, userId: 'student');
-  void show(HomeState value) => state = value;
+  SessionState build() =>
+      const SessionState(isLoggedIn: true, userId: 'student');
+  void show(SessionState value) => state = value;
   @override
   Future<SessionRecoveryResult> recoverAttendanceSession({
     void Function(String)? onAttendancePage,

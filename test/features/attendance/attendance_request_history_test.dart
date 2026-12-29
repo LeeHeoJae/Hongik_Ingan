@@ -23,7 +23,7 @@ import 'package:hongik_ingan/features/attendance/domain/attendance_submission_re
 import 'package:hongik_ingan/features/attendance/presentation/attendance_section.dart';
 import 'package:hongik_ingan/features/attendance/presentation/attendance_history_view.dart';
 import 'package:hongik_ingan/features/attendance/presentation/attendance_result_dialog.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -322,7 +322,7 @@ void main() {
     await _submitThroughUi(tester, '0123');
     await tester.tap(find.widgetWithText(ElevatedButton, '다시 입력'));
     await tester.pumpAndSettle();
-    (h.container.read(homeControllerProvider.notifier) as _FlowHome)
+    (h.container.read(sessionControllerProvider.notifier) as _FlowSession)
         .endSession();
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsNothing);
@@ -749,7 +749,7 @@ void main() {
       find.byKey(const ValueKey('attendance-retry-confirmation')),
       findsOneWidget,
     );
-    (h.container.read(homeControllerProvider.notifier) as _FlowHome)
+    (h.container.read(sessionControllerProvider.notifier) as _FlowSession)
         .endSession();
     h.controller.resetSession();
     await tester.pumpAndSettle();
@@ -809,10 +809,11 @@ Widget _flowSubject(ProviderContainer container, {double scale = 1}) =>
       ),
     );
 
-class _FlowHome extends HomeController {
+class _FlowSession extends SessionController {
   void endSession() => state = state.copyWith(isLoggedIn: false);
   @override
-  HomeState build() => const HomeState(isLoggedIn: true, userId: 'student');
+  SessionState build() =>
+      const SessionState(isLoggedIn: true, userId: 'student');
 }
 
 AttendanceRequestRecord _record(int index) => AttendanceRequestRecord(
@@ -838,7 +839,7 @@ _harness({
   final container = ProviderContainer.test(
     overrides: [
       schoolTransportProvider.overrideWithValue(transport),
-      homeControllerProvider.overrideWith(_FlowHome.new),
+      sessionControllerProvider.overrideWith(_FlowSession.new),
       timetableProvider.overrideWithBuild((_, _) => const []),
       attendanceHistoryRepositoryProvider.overrideWithValue(history),
       attendanceProvider.overrideWith(

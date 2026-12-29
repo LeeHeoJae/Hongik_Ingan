@@ -6,9 +6,9 @@ import 'package:hongik_ingan/core/network/school_transport_provider.dart';
 import 'package:hongik_ingan/core/user_dao.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_data_source.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 import 'package:hongik_ingan/features/demo/demo_mode.dart';
 import 'package:hongik_ingan/features/demo/demo_student_card_client.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
 import 'package:hongik_ingan/features/seat/application/seat_assignment_provider.dart';
 import 'package:hongik_ingan/features/student_card/application/student_card_provider.dart';
 import 'package:hongik_ingan/features/update/domain/update_check_result.dart';
@@ -23,8 +23,8 @@ void main() {
     final container = ProviderContainer.test(
       overrides: [
         schoolTransportProvider.overrideWithValue(transport),
-        homeControllerProvider.overrideWith(
-          () => HomeController(
+        sessionControllerProvider.overrideWith(
+          () => SessionController(
             appConfig: AppConfig(
               loadPreferences: SharedPreferences.getInstance,
             ),
@@ -34,31 +34,31 @@ void main() {
         ),
       ],
     );
-    final home = container.read(homeControllerProvider.notifier);
+    final session = container.read(sessionControllerProvider.notifier);
 
-    final result = await home.login(' Demo ', demoPassword);
+    final result = await session.login(' Demo ', demoPassword);
     await container.read(attendanceProvider.notifier).fetchLecture();
 
     expect(result.isSuccess, isTrue);
-    expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
-    expect(container.read(homeControllerProvider).userId, demoId);
+    expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
+    expect(container.read(sessionControllerProvider).userId, demoId);
     expect(
       container.read(attendanceProvider).currentLecture?.name,
       '모바일 앱 프로그래밍',
     );
-    expect(await home.resolveCurrentCredentials(), (demoId, demoPassword));
+    expect(await session.resolveCurrentCredentials(), (demoId, demoPassword));
     final card = container.read(studentCardClientProvider);
     expect(card, isA<DemoStudentCardClient>());
     final seat = await container
         .read(seatAssignmentServiceProvider)
         .fetchAssignment(studentId: demoId, password: demoPassword);
     expect(seat.current?.seatNumber, '12');
-    await home.revalidateSessionOnResume(demoId, demoPassword);
+    await session.revalidateSessionOnResume(demoId, demoPassword);
 
-    await home.logout();
+    await session.logout();
 
     expect(container.read(demoModeProvider), isFalse);
-    expect(container.read(homeControllerProvider).isLoggedIn, isFalse);
+    expect(container.read(sessionControllerProvider).isLoggedIn, isFalse);
     expect(container.read(attendanceDataSourceOverrideProvider), isNull);
     expect(
       container.read(studentCardClientProvider),

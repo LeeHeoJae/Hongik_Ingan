@@ -16,8 +16,8 @@ import 'package:hongik_ingan/features/attendance/presentation/attendance_code_fo
 import 'package:hongik_ingan/features/attendance/presentation/attendance_result_dialog.dart';
 import 'package:hongik_ingan/features/attendance/presentation/attendance_records_view.dart';
 import 'package:hongik_ingan/features/attendance/presentation/attendance_section.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/application/cafeteria_menu_controller.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
 import 'package:hongik_ingan/features/home/presentation/home_screen.dart';
 import 'package:hongik_ingan/features/seat/application/seat_controller.dart';
 
@@ -79,12 +79,12 @@ void main() {
         await tester.pumpAndSettle();
         await tester.pump(const Duration(milliseconds: 800));
         await tester.pumpAndSettle();
-        final homeState = tester.state(find.byType(HomeScreen));
+        final sessionState = tester.state(find.byType(HomeScreen));
         final attendanceState = scenario.loggedIn
             ? tester.state(find.byType(AttendanceSection))
             : null;
         final controller = container.read(attendanceProvider.notifier);
-        var session = container.read(homeControllerProvider);
+        var session = container.read(sessionControllerProvider);
         final menuState = container.read(cafeteriaMenuControllerProvider);
         final seatState = container.read(seatControllerProvider);
         expect(
@@ -117,19 +117,19 @@ void main() {
                 .map((field) => field.controller!.text),
             ['SAVED_ID', 'saved-password'],
           );
-          expect(container.read(homeControllerProvider), same(session));
+          expect(container.read(sessionControllerProvider), same(session));
           expect(transport.lectureRequests, 0);
-          final home = container.read(
-            homeControllerProvider.notifier,
-          ) as TestHomeController;
+          final sessionController = container.read(
+            sessionControllerProvider.notifier,
+          ) as TestSessionController;
           final loginGate = Completer<void>();
-          home.loginGate = loginGate;
+          sessionController.loginGate = loginGate;
           final loginButton = find.widgetWithText(ElevatedButton, '통합 로그인');
           await tester.ensureVisible(loginButton);
           await tester.pumpAndSettle();
           await tester.tap(loginButton);
           await tester.pump();
-          expect(container.read(homeControllerProvider).isLoading, isTrue);
+          expect(container.read(sessionControllerProvider).isLoading, isTrue);
           expect(find.byType(AttendanceSection), findsNothing);
           expect(transport.lectureRequests, 0);
           await container
@@ -141,7 +141,7 @@ void main() {
           );
           loginGate.complete();
           await tester.pumpAndSettle();
-          session = container.read(homeControllerProvider);
+          session = container.read(sessionControllerProvider);
           expect(session.isLoggedIn, isTrue);
           expect(session.userId, 'SAVED_ID');
           expect(find.byType(AttendanceSection), findsOneWidget);
@@ -153,7 +153,7 @@ void main() {
         }
         void expectSameHome() {
           expect(find.byType(HomeScreen), findsOneWidget);
-          expect(tester.state(find.byType(HomeScreen)), same(homeState));
+          expect(tester.state(find.byType(HomeScreen)), same(sessionState));
           if (attendanceState != null) {
             expect(
               tester.state(find.byType(AttendanceSection)),
@@ -165,7 +165,7 @@ void main() {
             same(container),
           );
           expect(container.read(attendanceProvider.notifier), same(controller));
-          expect(container.read(homeControllerProvider), same(session));
+          expect(container.read(sessionControllerProvider), same(session));
           expect(
             container.read(cafeteriaMenuControllerProvider),
             same(menuState),

@@ -1,4 +1,4 @@
-part of 'home_controller.dart';
+part of 'session_controller.dart';
 
 enum LoginStatus {
   required,
@@ -14,8 +14,8 @@ enum LoginStatus {
 }
 
 @immutable
-class HomeState {
-  const HomeState({
+class SessionState {
+  const SessionState({
     this.isLoggedIn = false,
     this.loginStatus = LoginStatus.required,
     this.statusMessage = '서비스를 이용하려면 로그인해 주세요.',
@@ -48,7 +48,7 @@ class HomeState {
   final SessionRecoveryPhase recoveryPhase;
   final UpdateCheckResult updateCheck;
 
-  HomeState copyWith({
+  SessionState copyWith({
     bool? isLoggedIn,
     LoginStatus? loginStatus,
     String? statusMessage,
@@ -58,7 +58,7 @@ class HomeState {
     SessionRecoveryPhase? recoveryPhase,
     UpdateCheckResult? updateCheck,
   }) {
-    return HomeState(
+    return SessionState(
       isLoggedIn: isLoggedIn ?? this.isLoggedIn,
       loginStatus: loginStatus ?? this.loginStatus,
       statusMessage: statusMessage ?? this.statusMessage,
@@ -73,7 +73,7 @@ class HomeState {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is HomeState &&
+      other is SessionState &&
           isLoggedIn == other.isLoggedIn &&
           loginStatus == other.loginStatus &&
           statusMessage == other.statusMessage &&

@@ -19,8 +19,8 @@ import 'package:hongik_ingan/features/attendance/domain/attendance_submission_re
 import 'package:hongik_ingan/features/attendance/domain/lecture.dart';
 import 'package:hongik_ingan/features/attendance/presentation/location_permission_dialog.dart';
 import 'package:hongik_ingan/features/attendance/presentation/location_status.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
-import 'package:hongik_ingan/features/home/domain/session_recovery_result.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
+import 'package:hongik_ingan/features/auth/domain/session_recovery_result.dart';
 
 import 'attendance_auto_refresh.dart';
 import 'attendance_code_form.dart';
@@ -605,12 +605,12 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
     _holdBackdrop();
     setState(() => _interactionError = null);
     final controller = ref.read(attendanceProvider.notifier);
-    final session = ref.read(homeControllerProvider);
+    final session = ref.read(sessionControllerProvider);
     var sessionChanged = false;
     int? submissionRevision;
     var retrySignal = Completer<void>();
     var submitted = false;
-    final subscription = ref.listenManual(homeControllerProvider, (_, next) {
+    final subscription = ref.listenManual(sessionControllerProvider, (_, next) {
       if (!next.isLoggedIn || next.userId != session.userId) {
         sessionChanged = true;
         if (mounted) _finishCodeEntry(null);

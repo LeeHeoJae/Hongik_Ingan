@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:hongik_ingan/core/network/school_request_options.dart';
 import 'package:hongik_ingan/core/network/school_transport.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 
 import '../application/attendance_controller.dart';
 import '../application/attendance_data_source.dart';
@@ -36,7 +36,7 @@ enum AttendanceTestScenario {
 class AttendanceTestController extends Notifier<AttendanceTestScenario?> {
   @override
   AttendanceTestScenario? build() {
-    ref.listen(homeControllerProvider, (previous, next) {
+    ref.listen(sessionControllerProvider, (previous, next) {
       if (state != null &&
           previous?.isLoggedIn == true &&
           (!next.isLoggedIn || previous?.userId != next.userId)) {
@@ -48,7 +48,7 @@ class AttendanceTestController extends Notifier<AttendanceTestScenario?> {
 
   bool get _canChange =>
       kDebugMode &&
-      !ref.read(homeControllerProvider).isLoading &&
+      !ref.read(sessionControllerProvider).isLoading &&
       !ref.read(attendanceProvider).isBusy;
 
   Future<void> enable([
@@ -63,7 +63,7 @@ class AttendanceTestController extends Notifier<AttendanceTestScenario?> {
     ref.read(attendanceDataSourceOverrideProvider.notifier).setSource(source);
     state = scenario;
     ref.invalidate(attendanceOverviewProvider);
-    if (ref.read(homeControllerProvider).isLoggedIn) await _refresh();
+    if (ref.read(sessionControllerProvider).isLoggedIn) await _refresh();
   }
 
   Future<void> changeScenario(AttendanceTestScenario scenario) async {
@@ -71,13 +71,13 @@ class AttendanceTestController extends Notifier<AttendanceTestScenario?> {
     final source = ref.read(attendanceDataSourceOverrideProvider)!;
     (source.transport as AttendanceTestTransport).changeScenario(scenario);
     state = scenario;
-    if (ref.read(homeControllerProvider).isLoggedIn) await _refresh();
+    if (ref.read(sessionControllerProvider).isLoggedIn) await _refresh();
   }
 
   Future<void> disable() async {
     if (!_canChange || state == null) return;
     _clear();
-    if (ref.read(homeControllerProvider).isLoggedIn) {
+    if (ref.read(sessionControllerProvider).isLoggedIn) {
       await ref
           .read(attendanceProvider.notifier)
           .fetchLecture(forceRefresh: true);

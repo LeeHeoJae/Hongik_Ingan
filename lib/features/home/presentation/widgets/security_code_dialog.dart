@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hongik_ingan/core/presentation/widgets/code_entry_controls.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
-import 'package:hongik_ingan/features/home/domain/login_result.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
+import 'package:hongik_ingan/features/auth/domain/login_result.dart';
 
 class _SecurityCodeController extends TextEditingController {
   @override
@@ -75,12 +75,12 @@ class _SecurityCodeDialogState extends ConsumerState<SecurityCodeDialog> {
   @override
   Widget build(BuildContext context) {
     final verifying = ref.watch(
-      homeControllerProvider.select(
+      sessionControllerProvider.select(
         (state) => state.loginStatus == LoginStatus.verifyingSecurityCode,
       ),
     );
     final busy = _submitting || verifying;
-    ref.listen(homeControllerProvider, (previous, next) {
+    ref.listen(sessionControllerProvider, (previous, next) {
       if (previous?.isSecurityCodeStage == true &&
           !next.isSecurityCodeStage &&
           ModalRoute.of(context)?.isCurrent == true) {

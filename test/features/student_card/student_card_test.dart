@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 import 'package:hongik_ingan/features/student_card/data/heyoung_password_cipher.dart';
 import 'package:hongik_ingan/features/student_card/data/heyoung_student_card_client.dart';
 import 'package:hongik_ingan/features/student_card/data/student_card_device_store.dart';
@@ -113,13 +113,13 @@ class _FakeHeyoungAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-class _FakeHomeController extends HomeController {
-  _FakeHomeController(this.initialState);
+class _FakeSessionController extends SessionController {
+  _FakeSessionController(this.initialState);
 
-  final HomeState initialState;
+  final SessionState initialState;
 
   @override
-  HomeState build() => initialState;
+  SessionState build() => initialState;
 
   void signOutNow() {
     state = state.copyWith(isLoggedIn: false);
@@ -374,12 +374,12 @@ void main() {
 
     Widget wrap({
       required Widget child,
-      required _FakeHomeController controller,
+      required _FakeSessionController controller,
       ThemeData? theme,
       double textScale = 1.0,
     }) {
       return ProviderScope(
-        overrides: [homeControllerProvider.overrideWith(() => controller)],
+        overrides: [sessionControllerProvider.overrideWith(() => controller)],
         child: MaterialApp(
           theme: theme ?? themeData,
           builder: (context, content) => MediaQuery(
@@ -398,8 +398,8 @@ void main() {
         final adapter = _FakeHeyoungAdapter()..timerSeconds = '20';
         final store = _InMemoryDeviceStore();
         final brightnessEvents = <bool>[];
-        final controller = _FakeHomeController(
-          const HomeState(isLoggedIn: true, userId: 'B123456'),
+        final controller = _FakeSessionController(
+          const SessionState(isLoggedIn: true, userId: 'B123456'),
         );
 
         await tester.pumpWidget(
@@ -437,8 +437,8 @@ void main() {
     testWidgets('centers the QR code in the wide dialog', (tester) async {
       final adapter = _FakeHeyoungAdapter()..timerSeconds = '20';
       final store = _InMemoryDeviceStore()..acceptedUsers.add('B123456');
-      final controller = _FakeHomeController(
-        const HomeState(isLoggedIn: true, userId: 'B123456'),
+      final controller = _FakeSessionController(
+        const SessionState(isLoggedIn: true, userId: 'B123456'),
       );
 
       await tester.pumpWidget(
@@ -470,8 +470,8 @@ void main() {
       final adapter = _FakeHeyoungAdapter()..timerSeconds = '20';
       final store = _InMemoryDeviceStore()..acceptedUsers.add('B123456');
       final brightnessEvents = <bool>[];
-      final controller = _FakeHomeController(
-        const HomeState(isLoggedIn: true, userId: 'B123456'),
+      final controller = _FakeSessionController(
+        const SessionState(isLoggedIn: true, userId: 'B123456'),
       );
 
       await tester.pumpWidget(
@@ -517,8 +517,8 @@ void main() {
       final adapter = _FakeHeyoungAdapter()..timerSeconds = '5';
       final store = _InMemoryDeviceStore()..acceptedUsers.add('B123456');
       var clock = DateTime(2026, 12, 22, 13, 0, 0);
-      final controller = _FakeHomeController(
-        const HomeState(isLoggedIn: true, userId: 'B123456'),
+      final controller = _FakeSessionController(
+        const SessionState(isLoggedIn: true, userId: 'B123456'),
       );
 
       await tester.pumpWidget(
@@ -552,8 +552,8 @@ void main() {
       (tester) async {
         final adapter = _FakeHeyoungAdapter()..throwNetworkErrorOnQr = true;
         final store = _InMemoryDeviceStore()..acceptedUsers.add('B123456');
-        final controller = _FakeHomeController(
-          const HomeState(isLoggedIn: true, userId: 'B123456'),
+        final controller = _FakeSessionController(
+          const SessionState(isLoggedIn: true, userId: 'B123456'),
         );
 
         await tester.pumpWidget(
@@ -598,8 +598,8 @@ void main() {
     testWidgets('closes modal immediately on logout', (tester) async {
       final adapter = _FakeHeyoungAdapter();
       final store = _InMemoryDeviceStore()..acceptedUsers.add('B123456');
-      final controller = _FakeHomeController(
-        const HomeState(isLoggedIn: true, userId: 'B123456'),
+      final controller = _FakeSessionController(
+        const SessionState(isLoggedIn: true, userId: 'B123456'),
       );
 
       await tester.pumpWidget(
@@ -645,8 +645,8 @@ void main() {
 
       final adapter = _FakeHeyoungAdapter();
       final store = _InMemoryDeviceStore()..acceptedUsers.add('B123456');
-      final controller = _FakeHomeController(
-        const HomeState(isLoggedIn: true, userId: 'B123456'),
+      final controller = _FakeSessionController(
+        const SessionState(isLoggedIn: true, userId: 'B123456'),
       );
 
       await tester.pumpWidget(

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:hongik_ingan/features/attendance/domain/class_period.dart';
 import 'package:hongik_ingan/features/attendance/application/timetable_provider.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
-import 'package:hongik_ingan/features/home/domain/session_recovery_result.dart';
+import 'package:hongik_ingan/features/auth/domain/session_recovery_result.dart';
 
 import 'dart:io' show HttpDate;
 
@@ -19,7 +19,7 @@ import 'package:hongik_ingan/core/network/school_transport.dart';
 import 'package:hongik_ingan/core/network/school_transport_provider.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/presentation/attendance_auto_refresh.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 
 void main() {
   testWidgets('waits five seconds after an eight-second response', (
@@ -63,14 +63,14 @@ void main() {
     expect(h.transport.requests, hasLength(3));
   });
 
-  testWidgets('unrelated home updates do not postpone the next request', (
+  testWidgets('unrelated session updates do not postpone the next request', (
     tester,
   ) async {
     final h = await _mount(tester);
     h.transport.complete(_empty);
     await tester.pump();
     await tester.pump(const Duration(seconds: 3));
-    h.home.setStatus('session checked');
+    h.session.setStatus('session checked');
     await tester.pump(const Duration(seconds: 2));
     expect(h.transport.requests, hasLength(2));
   });
@@ -190,13 +190,13 @@ void main() {
     await h.render(tester, visible: true);
     await tester.pump(const Duration(seconds: 5));
     expect(h.transport.requests, hasLength(3));
-    h.home.setLoggedIn(false);
+    h.session.setLoggedIn(false);
     h.controller.resetSession();
     h.transport.complete(_lecture);
     await tester.pump(const Duration(seconds: 30));
     expect(h.transport.requests, hasLength(3));
     expect(h.container.read(attendanceProvider).currentLecture, isNull);
-    h.home.setLoggedIn(true);
+    h.session.setLoggedIn(true);
     final fresh = h.controller.fetchLecture(forceRefresh: true);
     h.transport.complete(_empty);
     await fresh;
@@ -209,12 +209,12 @@ void main() {
     'unverified expiry retains the screen and retries after cooldown',
     (tester) async {
       final h = await _mount(tester);
-      h.home.recoveryResult = SessionRecoveryResult.loginRequired;
+      h.session.recoveryResult = SessionRecoveryResult.loginRequired;
       h.transport.complete('<form><input name="USER_ID"></form>');
       await tester.pump();
       expect(h.container.read(attendanceProvider).sessionExpired, isFalse);
       expect(h.container.read(attendanceProvider).isLectureStale, isTrue);
-      expect(h.container.read(homeControllerProvider).isLoggedIn, isTrue);
+      expect(h.container.read(sessionControllerProvider).isLoggedIn, isTrue);
       await tester.pump(const Duration(seconds: 29));
       expect(h.transport.requests, hasLength(1));
       await tester.pump(const Duration(seconds: 1));
@@ -493,7 +493,7 @@ void main() {
     tester,
   ) async {
     final h = await _mount(tester);
-    h.home.recoveryGate = Completer<SessionRecoveryResult>();
+    h.session.recoveryGate = Completer<SessionRecoveryResult>();
     h.transport.complete('SSO 시스템 연동 오류');
     await tester.pump();
     expect(
@@ -507,7 +507,9 @@ void main() {
       AttendanceController.connectionDelayMessage,
     );
     expect(h.transport.requests, hasLength(1));
-    h.home.recoveryGate!.complete(SessionRecoveryResult.temporarilyUnavailable);
+    h.session.recoveryGate!.complete(
+      SessionRecoveryResult.temporarilyUnavailable,
+    );
     await tester.pump();
     expect(
       h.container.read(attendanceProvider).error,
@@ -566,11 +568,11 @@ Future<_Harness> _mount(
 }) async {
   tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   final transport = _Transport();
-  final home = _Home();
+  final session = _Session();
   final container = ProviderContainer.test(
     overrides: [
       schoolTransportProvider.overrideWithValue(transport),
-      homeControllerProvider.overrideWith(() => home),
+      sessionControllerProvider.overrideWith(() => session),
       timetableProvider.overrideWith(() => _Timetable(timetable)),
       if (campusNow != null) campusClockProvider.overrideWithValue(campusNow),
       attendanceProvider.overrideWith(
@@ -592,7 +594,7 @@ Future<_Harness> _mount(
       ),
     ],
   );
-  final harness = _Harness(container, transport, home);
+  final harness = _Harness(container, transport, session);
   addTearDown(() async {
     await tester.pumpWidget(const SizedBox());
     container.dispose();
@@ -603,10 +605,10 @@ Future<_Harness> _mount(
 }
 
 class _Harness {
-  _Harness(this.container, this.transport, this.home);
+  _Harness(this.container, this.transport, this.session);
   final ProviderContainer container;
   final _Transport transport;
-  final _Home home;
+  final _Session session;
   AttendanceController get controller =>
       container.read(attendanceProvider.notifier);
   Future<void> render(WidgetTester tester, {bool visible = true}) =>
@@ -623,12 +625,13 @@ class _Harness {
       );
 }
 
-class _Home extends HomeController {
+class _Session extends SessionController {
   Completer<SessionRecoveryResult>? recoveryGate;
   SessionRecoveryResult recoveryResult =
       SessionRecoveryResult.temporarilyUnavailable;
   @override
-  HomeState build() => const HomeState(isLoggedIn: true, userId: 'student');
+  SessionState build() =>
+      const SessionState(isLoggedIn: true, userId: 'student');
   @override
   Future<SessionRecoveryResult> recoverAttendanceSession({
     void Function(String)? onAttendancePage,

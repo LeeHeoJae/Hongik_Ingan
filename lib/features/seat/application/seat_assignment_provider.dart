@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hongik_ingan/core/logging/logger.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
 
-import '../../home/application/home_controller.dart';
+import '../../auth/application/session_controller.dart';
 import '../../student_card/application/student_card_provider.dart';
 import '../data/seat_assignment_service.dart';
 import '../data/seat_assignment_store.dart';
@@ -85,13 +85,14 @@ class SeatAssignmentNotifier extends Notifier<SeatAssignmentState> {
 
   @override
   SeatAssignmentState build() {
-    ref.listen(homeControllerProvider, (previous, next) {
+    ref.listen(sessionControllerProvider, (previous, next) {
       final previousId = previous?.userId?.toUpperCase();
       final nextId = next.userId?.toUpperCase();
       if (!next.isLoggedIn || previousId != nextId) {
         _generation++;
         _lastAutoCheckAt = null;
-        // Session expiry keeps the reminder; HomeController.logout cancels it.
+        // Session expiry keeps the reminder;
+        // SessionController.logout cancels it.
         // Loading the saved ID on startup is not a user switch.
         final switchedUser =
             previousId != nextId && (previousId != null || next.isLoggedIn);
@@ -111,10 +112,10 @@ class SeatAssignmentNotifier extends Notifier<SeatAssignmentState> {
     Duration cooldown = autoCheckCooldown,
   }) async {
     if (state.isLoading) return;
-    final homeState = ref.read(homeControllerProvider);
-    final userId = homeState.userId;
-    if (!homeState.isLoggedIn ||
-        !homeState.rememberMe ||
+    final sessionState = ref.read(sessionControllerProvider);
+    final userId = sessionState.userId;
+    if (!sessionState.isLoggedIn ||
+        !sessionState.rememberMe ||
         userId == null ||
         userId.isEmpty) {
       return;
@@ -158,9 +159,9 @@ class SeatAssignmentNotifier extends Notifier<SeatAssignmentState> {
 
   Future<void> fetchAssignment() async {
     if (state.isLoading) return;
-    final homeState = ref.read(homeControllerProvider);
-    final userId = homeState.userId;
-    if (!homeState.isLoggedIn || userId == null || userId.isEmpty) {
+    final sessionState = ref.read(sessionControllerProvider);
+    final userId = sessionState.userId;
+    if (!sessionState.isLoggedIn || userId == null || userId.isEmpty) {
       state = const SeatAssignmentState();
       return;
     }
@@ -180,7 +181,7 @@ class SeatAssignmentNotifier extends Notifier<SeatAssignmentState> {
       if (!ref.mounted || generation != _generation) return;
 
       final credentials = await ref
-          .read(homeControllerProvider.notifier)
+          .read(sessionControllerProvider.notifier)
           .resolveCurrentCredentials();
       if (!ref.mounted || generation != _generation) return;
 
@@ -300,9 +301,9 @@ class SeatAssignmentNotifier extends Notifier<SeatAssignmentState> {
   }
 
   Future<void> setReminderEnabled(bool enabled) async {
-    final homeState = ref.read(homeControllerProvider);
-    final userId = homeState.userId;
-    if (!homeState.isLoggedIn || userId == null || userId.isEmpty) return;
+    final sessionState = ref.read(sessionControllerProvider);
+    final userId = sessionState.userId;
+    if (!sessionState.isLoggedIn || userId == null || userId.isEmpty) return;
 
     final store = ref.read(seatAssignmentStoreProvider);
     final scheduler = ref.read(seatReminderSchedulerProvider);
@@ -363,10 +364,10 @@ class SeatAssignmentNotifier extends Notifier<SeatAssignmentState> {
   }
 
   Future<void> markReturned() async {
-    final homeState = ref.read(homeControllerProvider);
-    final userId = homeState.userId;
+    final sessionState = ref.read(sessionControllerProvider);
+    final userId = sessionState.userId;
     final current = state.assignment?.current;
-    if (!homeState.isLoggedIn ||
+    if (!sessionState.isLoggedIn ||
         userId == null ||
         userId.isEmpty ||
         current == null) {
@@ -391,9 +392,9 @@ class SeatAssignmentNotifier extends Notifier<SeatAssignmentState> {
   }
 
   Future<void> undoMarkReturned() async {
-    final homeState = ref.read(homeControllerProvider);
-    final userId = homeState.userId;
-    if (!homeState.isLoggedIn || userId == null || userId.isEmpty) {
+    final sessionState = ref.read(sessionControllerProvider);
+    final userId = sessionState.userId;
+    if (!sessionState.isLoggedIn || userId == null || userId.isEmpty) {
       return;
     }
 
@@ -445,8 +446,8 @@ class SeatAssignmentNotifier extends Notifier<SeatAssignmentState> {
   /// live library assignment notification.
   Future<void> debugLoadPreviewAssignment() async {
     if (!kDebugMode) return;
-    final homeState = ref.read(homeControllerProvider);
-    final userId = homeState.userId;
+    final sessionState = ref.read(sessionControllerProvider);
+    final userId = sessionState.userId;
     final reminderEnabled = userId != null && userId.isNotEmpty
         ? await ref.read(seatAssignmentStoreProvider).isReminderEnabled(userId)
         : state.reminderEnabled;

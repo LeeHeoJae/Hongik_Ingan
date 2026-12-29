@@ -26,7 +26,7 @@ import 'package:hongik_ingan/features/attendance/domain/attendance_request_recor
 import 'package:hongik_ingan/features/attendance/presentation/attendance_records_view.dart';
 import 'package:hongik_ingan/features/attendance/presentation/attendance_history_view.dart';
 import 'package:hongik_ingan/features/attendance/presentation/school_attendance_table.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 
 import '../../support/load_app_fonts.dart';
 import 'attendance_overview_test.dart' show testCourse, publishedHtml;
@@ -727,7 +727,7 @@ void main() {
             overrides: [
               attendanceOverviewServiceProvider.overrideWithValue(_Service()),
               attendanceHistoryRepositoryProvider.overrideWithValue(_History()),
-              homeControllerProvider.overrideWith(_Home.new),
+              sessionControllerProvider.overrideWith(_Session.new),
               attendanceProvider.overrideWith(_Attendance.new),
             ],
             child: MaterialApp.router(
@@ -755,11 +755,11 @@ void main() {
     tester,
   ) async {
     final service = _Service();
-    final home = _Home();
-    await tester.pumpWidget(_subject(service, home: home));
+    final session = _Session();
+    await tester.pumpWidget(_subject(service, session: session));
     await tester.tap(find.byKey(const ValueKey('attendance-history-button')));
     await tester.pumpAndSettle();
-    home.show(const HomeState(isLoggedIn: true, userId: 'other'));
+    session.show(const SessionState(isLoggedIn: true, userId: 'other'));
     await tester.pumpAndSettle();
     expect(find.byType(AttendanceRecordsView), findsNothing);
     expect(find.text('테스트 과목'), findsNothing);
@@ -772,8 +772,8 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final home = _Home();
-    await tester.pumpWidget(_subject(_Service(), home: home, scale: 2));
+    final session = _Session();
+    await tester.pumpWidget(_subject(_Service(), session: session, scale: 2));
     await tester.tap(find.byKey(const ValueKey('attendance-history-button')));
     await tester.pumpAndSettle();
     await tester.tap(
@@ -784,7 +784,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.byType(SchoolAttendanceTable), findsOneWidget);
-    home.show(const HomeState(isLoggedIn: true, userId: 'other'));
+    session.show(const SessionState(isLoggedIn: true, userId: 'other'));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.byType(AttendanceRecordsView), findsNothing);
@@ -840,7 +840,7 @@ Widget _subject(
   double scale = 1,
   bool dark = false,
   bool reducedMotion = false,
-  _Home? home,
+  _Session? session,
   AttendanceRecordsTab initialTab = AttendanceRecordsTab.school,
   AttendanceHistoryRepository? history,
 }) => RepaintBoundary(
@@ -854,7 +854,7 @@ Widget _subject(
       attendanceHistoryRepositoryProvider.overrideWithValue(
         history ?? _History(),
       ),
-      homeControllerProvider.overrideWith(() => home ?? _Home()),
+      sessionControllerProvider.overrideWith(() => session ?? _Session()),
       attendanceProvider.overrideWith(_Attendance.new),
     ],
     child: MaterialApp(
@@ -888,10 +888,11 @@ Widget _subject(
   ),
 );
 
-class _Home extends HomeController {
+class _Session extends SessionController {
   @override
-  HomeState build() => const HomeState(isLoggedIn: true, userId: 'student');
-  void show(HomeState value) => state = value;
+  SessionState build() =>
+      const SessionState(isLoggedIn: true, userId: 'student');
+  void show(SessionState value) => state = value;
 }
 
 class _Attendance extends AttendanceController {

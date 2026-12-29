@@ -10,7 +10,7 @@ import 'package:hongik_ingan/features/attendance/application/timetable_provider.
 import 'package:hongik_ingan/features/attendance/data/timetable_service.dart';
 import 'package:hongik_ingan/features/attendance/domain/class_period.dart';
 import 'package:hongik_ingan/features/attendance/domain/timetable_term.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _saved = ClassPeriod(
@@ -32,7 +32,7 @@ void main() {
       final container = ProviderContainer.test(
         overrides: [
           schoolTransportProvider.overrideWithValue(transport),
-          homeControllerProvider.overrideWith(_Home.new),
+          sessionControllerProvider.overrideWith(_Session.new),
           attendanceProvider.overrideWithBuild(
             (_, _) => const AttendanceState(hasCheckedLecture: true),
           ),
@@ -58,7 +58,7 @@ void main() {
       final container = ProviderContainer.test(
         overrides: [
           schoolTransportProvider.overrideWithValue(_Transport()),
-          homeControllerProvider.overrideWith(_Home.new),
+          sessionControllerProvider.overrideWith(_Session.new),
           attendanceProvider.overrideWithBuild(
             (_, _) => const AttendanceState(),
           ),
@@ -74,9 +74,10 @@ void main() {
   }
 }
 
-class _Home extends HomeController {
+class _Session extends SessionController {
   @override
-  HomeState build() => const HomeState(isLoggedIn: true, userId: 'student');
+  SessionState build() =>
+      const SessionState(isLoggedIn: true, userId: 'student');
 }
 
 class _Transport implements SchoolTransport {

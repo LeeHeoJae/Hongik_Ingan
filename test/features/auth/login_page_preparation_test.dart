@@ -5,8 +5,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hongik_ingan/core/network/school_request_options.dart';
 import 'package:hongik_ingan/core/network/school_transport.dart';
-import 'package:hongik_ingan/features/home/data/auth_service.dart';
-import 'package:hongik_ingan/features/home/domain/login_result.dart';
+import 'package:hongik_ingan/features/auth/data/auth_service.dart';
+import 'package:hongik_ingan/features/auth/domain/login_result.dart';
 
 void main() {
   test('a completed preparation is used once', () async {

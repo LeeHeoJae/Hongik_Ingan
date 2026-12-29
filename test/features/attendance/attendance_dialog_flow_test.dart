@@ -12,14 +12,14 @@ import 'package:hongik_ingan/features/attendance/domain/lecture.dart';
 import 'package:hongik_ingan/features/attendance/presentation/attendance_code_form.dart';
 import 'package:hongik_ingan/features/attendance/presentation/attendance_result_dialog.dart';
 import 'package:hongik_ingan/features/attendance/presentation/attendance_section.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 
 void main() {
   testWidgets('opens cached lecture input without a forced refresh', (
     tester,
   ) async {
     final controller = _Attendance();
-    await tester.pumpWidget(_subject(controller, _Home(), []));
+    await tester.pumpWidget(_subject(controller, _Session(), []));
     await tester.pumpAndSettle();
     expect(controller.fetches, [false]);
     controller.fetches.clear();
@@ -41,7 +41,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final controller = _Attendance();
-    await tester.pumpWidget(_subject(controller, _Home(), []));
+    await tester.pumpWidget(_subject(controller, _Session(), []));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ElevatedButton, '출결 번호 입력'));
     await tester.pumpAndSettle();
@@ -131,7 +131,7 @@ void main() {
         messenger.setMockMethodCallHandler(SystemChannels.platform, null);
       });
       final controller = _Attendance();
-      await tester.pumpWidget(_subject(controller, _Home(), []));
+      await tester.pumpWidget(_subject(controller, _Session(), []));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ElevatedButton, '출결 번호 입력'));
       await tester.pumpAndSettle();
@@ -179,9 +179,9 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
         final controller = _Attendance();
-        final home = _Home();
+        final session = _Session();
         final holds = <bool>[];
-        await tester.pumpWidget(_subject(controller, home, holds));
+        await tester.pumpWidget(_subject(controller, session, holds));
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(ElevatedButton, '출결 번호 입력'));
         await tester.pumpAndSettle();
@@ -290,7 +290,7 @@ void main() {
     ) async {
       final controller = _Attendance();
       final holds = <bool>[];
-      await tester.pumpWidget(_subject(controller, _Home(), holds));
+      await tester.pumpWidget(_subject(controller, _Session(), holds));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ElevatedButton, '출결 번호 입력'));
       await tester.pumpAndSettle();
@@ -343,9 +343,9 @@ void main() {
     'cancel and account changes do not leave a pending attendance window',
     (tester) async {
       final controller = _Attendance();
-      final home = _Home();
+      final session = _Session();
       final holds = <bool>[];
-      await tester.pumpWidget(_subject(controller, home, holds));
+      await tester.pumpWidget(_subject(controller, session, holds));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ElevatedButton, '출결 번호 입력'));
       await tester.pumpAndSettle();
@@ -359,7 +359,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.widgetWithText(ElevatedButton, '제출'));
       await tester.pump(const Duration(milliseconds: 240));
-      home.signOut();
+      session.signOut();
       await tester.pumpAndSettle();
       expect(find.byType(AttendanceCodeDialog), findsNothing);
       controller.location.complete();
@@ -379,7 +379,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final controller = _Attendance();
     await tester.pumpWidget(
-      _subject(controller, _Home(), [], reduceMotion: true, textScale: 2),
+      _subject(controller, _Session(), [], reduceMotion: true, textScale: 2),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ElevatedButton, '출결 번호 입력'));
@@ -405,14 +405,14 @@ void main() {
 
 Widget _subject(
   _Attendance attendance,
-  _Home home,
+  _Session session,
   List<bool> holds, {
   bool reduceMotion = false,
   double textScale = 1,
 }) => ProviderScope(
   overrides: [
     attendanceProvider.overrideWith(() => attendance),
-    homeControllerProvider.overrideWith(() => home),
+    sessionControllerProvider.overrideWith(() => session),
   ],
   child: MaterialApp(
     theme: themeData,
@@ -436,10 +436,11 @@ Widget _subject(
   ),
 );
 
-class _Home extends HomeController {
+class _Session extends SessionController {
   @override
-  HomeState build() => const HomeState(isLoggedIn: true, userId: 'student');
-  void signOut() => state = const HomeState();
+  SessionState build() =>
+      const SessionState(isLoggedIn: true, userId: 'student');
+  void signOut() => state = const SessionState();
 }
 
 class _Attendance extends AttendanceController {

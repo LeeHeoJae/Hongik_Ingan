@@ -13,10 +13,10 @@ import 'package:hongik_ingan/core/network/school_transport_provider.dart';
 import 'package:hongik_ingan/core/network/school_transport_web.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/domain/attendance_submission_result.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
-import 'package:hongik_ingan/features/home/data/auth_service.dart';
-import 'package:hongik_ingan/features/home/domain/session_status.dart';
-import 'package:hongik_ingan/features/home/domain/login_result.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
+import 'package:hongik_ingan/features/auth/data/auth_service.dart';
+import 'package:hongik_ingan/features/auth/domain/session_status.dart';
+import 'package:hongik_ingan/features/auth/domain/login_result.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _table = '<table><tbody></tbody></table>';
@@ -204,7 +204,7 @@ void main() {
 
     expect(
       (await container
-              .read(homeControllerProvider.notifier)
+              .read(sessionControllerProvider.notifier)
               .login('student', 'test-password'))
           .isSuccess,
       isTrue,
@@ -221,12 +221,12 @@ void main() {
         final h = _Harness(sso: true, attendance: true);
         final container = _attendanceContainer(h);
         h.server.indexFixtures.add((200, _lecture));
-        final home = container.read(homeControllerProvider.notifier);
+        final session = container.read(sessionControllerProvider.notifier);
 
         if (startingUp) {
-          await home.restoreSessionOrLogin('student', 'test-password');
+          await session.restoreSessionOrLogin('student', 'test-password');
         } else {
-          await home.revalidateSessionOnResume('student', 'test-password');
+          await session.revalidateSessionOnResume('student', 'test-password');
         }
         await container.read(attendanceProvider.notifier).fetchLecture();
         expect(h.server.indexCalls, 1);
@@ -246,7 +246,7 @@ void main() {
       h.server.indexFixtures.addAll([(200, 'valid session'), (200, _lecture)]);
 
       await container
-          .read(homeControllerProvider.notifier)
+          .read(sessionControllerProvider.notifier)
           .revalidateSessionOnResume('student', 'test-password');
       await container.read(attendanceProvider.notifier).fetchLecture();
       expect(h.server.indexCalls, 2);
@@ -560,21 +560,21 @@ void main() {
           final container = ProviderContainer.test(
             overrides: [
               schoolTransportProvider.overrideWithValue(h.transport),
-              homeControllerProvider.overrideWith(_Home.new),
+              sessionControllerProvider.overrideWith(_Session.new),
             ],
           );
-          final home = container.read(homeControllerProvider.notifier);
+          final session = container.read(sessionControllerProvider.notifier);
           switch (trigger) {
             case 'startup':
-              await home.restoreSessionOrLogin('', '');
+              await session.restoreSessionOrLogin('', '');
             case 'resume':
-              await home.revalidateSessionOnResume('', '');
+              await session.revalidateSessionOnResume('', '');
             case 'lecture':
               await container.read(attendanceProvider.notifier).fetchLecture();
           }
           final remainsLoggedIn = trigger != 'startup' || ssoWorks;
           expect(
-            container.read(homeControllerProvider).isLoggedIn,
+            container.read(sessionControllerProvider).isLoggedIn,
             remainsLoggedIn,
           );
           expect(h.transport.clears, 0);
@@ -599,21 +599,21 @@ void main() {
         final container = ProviderContainer.test(
           overrides: [
             schoolTransportProvider.overrideWithValue(h.transport),
-            homeControllerProvider.overrideWith(_Home.new),
+            sessionControllerProvider.overrideWith(_Session.new),
           ],
         );
-        final home = container.read(homeControllerProvider.notifier);
+        final session = container.read(sessionControllerProvider.notifier);
         if (trigger == 'startup') {
-          await home.restoreSessionOrLogin('', '');
+          await session.restoreSessionOrLogin('', '');
         } else {
-          await home.revalidateSessionOnResume('', '');
+          await session.revalidateSessionOnResume('', '');
         }
         expect(
-          container.read(homeControllerProvider).isLoggedIn,
+          container.read(sessionControllerProvider).isLoggedIn,
           trigger == 'resume',
         );
         expect(
-          container.read(homeControllerProvider).loginStatus,
+          container.read(sessionControllerProvider).loginStatus,
           trigger == 'startup'
               ? LoginStatus.verificationFailed
               : LoginStatus.required,
@@ -637,12 +637,12 @@ void main() {
       h.server.gateIndexCall = 3;
       h.server.postGate = Completer<void>();
       final resume = container
-          .read(homeControllerProvider.notifier)
+          .read(sessionControllerProvider.notifier)
           .revalidateSessionOnResume('', '');
       await h.server.indexGateStarted.future;
       final submission = controller.performAttendance(
         requestAuthCode: () async => '1234',
-        canContinue: () => container.read(homeControllerProvider).isLoggedIn,
+        canContinue: () => container.read(sessionControllerProvider).isLoggedIn,
       );
       await Future<void>.delayed(Duration.zero);
       expect(
@@ -653,7 +653,7 @@ void main() {
       h.server.indexGate.complete();
       await h.server.postStarted.future;
       await resume;
-      expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+      expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
       expect(h.transport.clears, 0);
       h.server.postGate!.complete();
       expect((await submission)?.message, 'Attendance accepted');
@@ -675,13 +675,13 @@ void main() {
       await controller.fetchLecture();
       h.server.gateIndexCall = 2;
       final resume = container
-          .read(homeControllerProvider.notifier)
+          .read(sessionControllerProvider.notifier)
           .revalidateSessionOnResume('', '');
       await h.server.indexGateStarted.future;
       final code = Completer<String?>();
       final submission = controller.performAttendance(
         requestAuthCode: () => code.future,
-        canContinue: () => container.read(homeControllerProvider).isLoggedIn,
+        canContinue: () => container.read(sessionControllerProvider).isLoggedIn,
       );
       expect(
         container.read(attendanceProvider).phase,
@@ -689,7 +689,7 @@ void main() {
       );
       h.server.indexGate.complete();
       await resume;
-      expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+      expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
       code.complete('1234');
       final result = await submission;
       await controller.fetchLecture();
@@ -770,7 +770,7 @@ void main() {
               ? AttendanceSubmissionStatus.sessionExpired
               : AttendanceSubmissionStatus.ssoIntegrationError,
         );
-        expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+        expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
         expect(h.server.posts, 1);
         expect(
           h.server.paths.where((path) => path == '/login.jsp'),
@@ -833,7 +833,7 @@ void main() {
     );
     await h.server.postStarted.future;
     await container
-        .read(homeControllerProvider.notifier)
+        .read(sessionControllerProvider.notifier)
         .revalidateSessionOnResume('', '');
     expect(h.server.indexCalls, 1);
     h.server.postGate!.complete();
@@ -850,13 +850,13 @@ void main() {
     await controller.fetchLecture();
     h.server.activationGate = Completer<void>();
     final resume = container
-        .read(homeControllerProvider.notifier)
+        .read(sessionControllerProvider.notifier)
         .revalidateSessionOnResume('', '');
     await h.server.activationStarted.future;
     final code = Completer<String?>();
     final submission = controller.performAttendance(
       requestAuthCode: () => code.future,
-      canContinue: () => container.read(homeControllerProvider).isLoggedIn,
+      canContinue: () => container.read(sessionControllerProvider).isLoggedIn,
     );
     expect(await submission, isNull);
     expect(h.server.posts, 0);
@@ -866,7 +866,7 @@ void main() {
     await controller.fetchLecture();
     final retry = controller.performAttendance(
       requestAuthCode: () => code.future,
-      canContinue: () => container.read(homeControllerProvider).isLoggedIn,
+      canContinue: () => container.read(sessionControllerProvider).isLoggedIn,
     );
     expect(
       container.read(attendanceProvider).phase,
@@ -889,7 +889,7 @@ void main() {
       await controller.fetchLecture();
       h.server.gateIndexCall = 2;
       final resume = container
-          .read(homeControllerProvider.notifier)
+          .read(sessionControllerProvider.notifier)
           .revalidateSessionOnResume('', '');
       await h.server.indexGateStarted.future;
       await controller.performAttendance(
@@ -899,7 +899,7 @@ void main() {
       expect(controller.hasActiveSubmission, isFalse);
       h.server.indexGate.complete();
       await resume;
-      expect(container.read(homeControllerProvider).isLoggedIn, isTrue);
+      expect(container.read(sessionControllerProvider).isLoggedIn, isTrue);
       expect(container.read(attendanceProvider).currentLecture, isNotNull);
       expect(h.transport.clears, 0);
       expect(h.server.posts, 0);
@@ -997,7 +997,7 @@ ProviderContainer _attendanceContainer(
 }) => ProviderContainer.test(
   overrides: [
     schoolTransportProvider.overrideWithValue(h.transport),
-    homeControllerProvider.overrideWith(_Home.new),
+    sessionControllerProvider.overrideWith(_Session.new),
     attendanceProvider.overrideWith(
       () => AttendanceController(
         now: now,
@@ -1016,13 +1016,13 @@ ProviderContainer _attendanceContainer(
       ),
     ),
   ],
-)..read(homeControllerProvider);
+)..read(sessionControllerProvider);
 
-class _Home extends HomeController {
+class _Session extends SessionController {
   @override
-  HomeState build() {
+  SessionState build() {
     super.build();
-    return const HomeState(isLoggedIn: true, userId: 'student');
+    return const SessionState(isLoggedIn: true, userId: 'student');
   }
 }
 

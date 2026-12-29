@@ -19,7 +19,7 @@ import 'package:hongik_ingan/features/cafeteria_menu/presentation/widgets/cafete
 import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/presentation/widgets/meal_choice_controls.dart';
 import 'package:hongik_ingan/features/home/presentation/home_service_summary_provider.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 import 'package:hongik_ingan/features/home/presentation/layouts/home_service_workspace.dart';
 
 const _meals = [
@@ -182,8 +182,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          homeControllerProvider.overrideWithValue(
-            HomeState(isLoggedIn: account != null, userId: account),
+          sessionControllerProvider.overrideWithValue(
+            SessionState(isLoggedIn: account != null, userId: account),
           ),
           mealChoiceServiceProvider.overrideWithValue(service),
           campusClockProvider.overrideWithValue(clock ?? () => today),

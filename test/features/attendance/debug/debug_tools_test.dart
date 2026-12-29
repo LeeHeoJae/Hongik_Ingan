@@ -6,7 +6,7 @@ import 'package:hongik_ingan/features/attendance/application/attendance_controll
 import 'package:hongik_ingan/features/attendance/application/timetable_provider.dart';
 import 'package:hongik_ingan/features/attendance/debug/debug_tools.dart';
 import 'package:hongik_ingan/features/attendance/domain/timetable_term.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 import 'package:hongik_ingan/features/seat/application/seat_assignment_provider.dart';
 import 'package:hongik_ingan/features/seat/data/seat_assignment_store.dart';
 import 'package:hongik_ingan/features/student_card/application/student_card_provider.dart';
@@ -15,12 +15,12 @@ import 'package:hongik_ingan/features/update/presentation/update_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class _StubHomeController extends HomeController {
-  _StubHomeController(this._initial);
-  final HomeState _initial;
+class _StubSessionController extends SessionController {
+  _StubSessionController(this._initial);
+  final SessionState _initial;
 
   @override
-  HomeState build() => _initial;
+  SessionState build() => _initial;
 }
 
 class _StubAttendanceController extends AttendanceController {
@@ -45,9 +45,9 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
-          homeControllerProvider.overrideWith(
-            () => _StubHomeController(
-              const HomeState(isLoggedIn: true, userId: 'C211136'),
+          sessionControllerProvider.overrideWith(
+            () => _StubSessionController(
+              const SessionState(isLoggedIn: true, userId: 'C211136'),
             ),
           ),
           attendanceProvider.overrideWith(_StubAttendanceController.new),

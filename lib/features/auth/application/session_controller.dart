@@ -10,13 +10,13 @@ import 'package:hongik_ingan/core/user_dao.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_data_source.dart';
 import 'package:hongik_ingan/features/attendance/debug/attendance_test_environment.dart';
-import 'package:hongik_ingan/features/home/application/automatic_relogin_policy.dart';
-import 'package:hongik_ingan/features/home/application/credential_operation_queue.dart';
+import 'package:hongik_ingan/features/auth/application/automatic_relogin_policy.dart';
+import 'package:hongik_ingan/features/auth/application/credential_operation_queue.dart';
 import 'package:hongik_ingan/features/demo/demo_mode.dart';
-import 'package:hongik_ingan/features/home/data/auth_service.dart';
-import 'package:hongik_ingan/features/home/domain/session_status.dart';
-import 'package:hongik_ingan/features/home/domain/login_result.dart';
-import 'package:hongik_ingan/features/home/domain/session_recovery_result.dart';
+import 'package:hongik_ingan/features/auth/data/auth_service.dart';
+import 'package:hongik_ingan/features/auth/domain/session_status.dart';
+import 'package:hongik_ingan/features/auth/domain/login_result.dart';
+import 'package:hongik_ingan/features/auth/domain/session_recovery_result.dart';
 import 'package:hongik_ingan/features/seat/application/seat_assignment_provider.dart';
 import 'package:hongik_ingan/features/student_card/application/student_card_provider.dart';
 import 'package:hongik_ingan/features/update/check_update.dart';
@@ -24,12 +24,12 @@ import 'package:hongik_ingan/features/update/application/update_check_coordinato
 import 'package:hongik_ingan/features/update/domain/update_check_result.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-part 'home_controller.g.dart';
-part 'home_state.dart';
+part 'session_controller.g.dart';
+part 'session_state.dart';
 
 @Riverpod(keepAlive: true)
-class HomeController extends _$HomeController {
-  HomeController({
+class SessionController extends _$SessionController {
+  SessionController({
     AppConfig? appConfig,
     UserDao? userDao,
     Future<UpdateCheckResult> Function()? updateChecker,
@@ -66,7 +66,7 @@ class HomeController extends _$HomeController {
   void _resetAutomaticRelogin() => _relogin.reset();
 
   @override
-  HomeState build() {
+  SessionState build() {
     _transport = ref.watch(schoolTransportProvider);
     _authService = AuthService(_transport, now: _now, reloginAttempts: 3);
     ref.onDispose(() {
@@ -93,7 +93,7 @@ class HomeController extends _$HomeController {
       }
     });
 
-    return HomeState(
+    return SessionState(
       rememberMe: _appConfig.rememberMe,
       autoLogin: _appConfig.autoLogin,
       userId: _appConfig.savedId,

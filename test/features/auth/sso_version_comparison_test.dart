@@ -4,8 +4,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hongik_ingan/core/network/school_request_options.dart';
 import 'package:hongik_ingan/core/network/school_transport.dart';
-import 'package:hongik_ingan/features/home/data/auth_service.dart';
-import 'package:hongik_ingan/features/home/domain/session_status.dart';
+import 'package:hongik_ingan/features/auth/data/auth_service.dart';
+import 'package:hongik_ingan/features/auth/domain/session_status.dart';
 
 const _legacy = bool.fromEnvironment('SSO_LEGACY');
 
@@ -37,9 +37,8 @@ void main() {
         stage == 'index' ? '' : '<table><tbody></tbody></table>',
         emptyLogin: stage == 'login',
       );
-      final result = await AuthService(
-        transport,
-      ).login('student', 'test-password');
+      final result = await AuthService(transport)
+          .login('student', 'test-password');
       expect(result.isSuccess, _legacy);
     });
   }

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hongik_ingan/core/logging/logger.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 
 import '../data/timetable_service.dart';
 import '../debug/sample_timetable.dart';
@@ -39,7 +39,7 @@ class TimetableController extends Notifier<List<ClassPeriod>> {
   @override
   List<ClassPeriod> build() {
     final userId = ref.watch(
-      homeControllerProvider.select(
+      sessionControllerProvider.select(
         (session) => session.isLoggedIn ? session.userId : null,
       ),
     );

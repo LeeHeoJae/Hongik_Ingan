@@ -14,7 +14,7 @@ import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/presentation/widgets/press_scale.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 
 import '../../seat/application/seat_assignment_provider.dart';
 import '../application/student_card_provider.dart';
@@ -95,7 +95,7 @@ class _HeyoungLoginNotice extends StatelessWidget {
 
 Future<void> showStudentCardModal(BuildContext context, String userId) async {
   final container = ProviderScope.containerOf(context, listen: false);
-  final rememberMe = container.read(homeControllerProvider).rememberMe;
+  final rememberMe = container.read(sessionControllerProvider).rememberMe;
   if (rememberMe) {
     final deviceStore = container.read(studentCardDeviceStoreProvider);
     final accepted = await deviceStore.hasAcceptedNotice(userId);
@@ -132,9 +132,9 @@ Future<void> showStudentCardModal(BuildContext context, String userId) async {
     );
   }
 
-  final homeState = container.read(homeControllerProvider);
-  if (homeState.isLoggedIn &&
-      homeState.userId?.toUpperCase() == userId.toUpperCase()) {
+  final sessionState = container.read(sessionControllerProvider);
+  if (sessionState.isLoggedIn &&
+      sessionState.userId?.toUpperCase() == userId.toUpperCase()) {
     unawaited(
       container.read(seatAssignmentProvider.notifier).checkAfterQrClosed(),
     );
@@ -268,7 +268,7 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
       final credentials = await (widget.resolveCredentials != null
           ? widget.resolveCredentials!()
           : ref
-                .read(homeControllerProvider.notifier)
+                .read(sessionControllerProvider.notifier)
                 .resolveCurrentCredentials());
       if (!mounted || token != _requestToken) return;
 
@@ -349,7 +349,7 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(homeControllerProvider, (previous, next) {
+    ref.listen(sessionControllerProvider, (previous, next) {
       final expectedId = widget.userId.toUpperCase();
       final nextId = next.userId?.toUpperCase();
       if (!next.isLoggedIn || nextId != expectedId) {

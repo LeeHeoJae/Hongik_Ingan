@@ -4,29 +4,31 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/debug/attendance_test_environment.dart';
 import 'package:hongik_ingan/features/attendance/domain/attendance_submission_result.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_data_source.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_overview_provider.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_history_provider.dart';
+
 import '../../support/attendance_test_host.dart';
 
 void main() {
   test('로그인 전에는 테스트를 예약하고 취소할 때 수업을 조회하지 않는다', () async {
     final host = AttendanceTestHost(loggedIn: false);
     addTearDown(host.dispose);
-    final home = host.container.read(homeControllerProvider);
+    final session = host.container.read(sessionControllerProvider);
     await host.enable();
-    expect(host.container.read(homeControllerProvider), same(home));
+    expect(host.container.read(sessionControllerProvider), same(session));
     expect(host.container.read(attendanceProvider).currentLecture, isNull);
     expect(host.transport.lectureRequests, 0);
 
-    (host.container.read(homeControllerProvider.notifier) as TestHomeController)
-        .updateLoginOptions();
+    (host.container.read(
+      sessionControllerProvider.notifier,
+    ) as TestSessionController).updateLoginOptions();
     expect(
       host.container.read(attendanceDataSourceOverrideProvider),
       isNotNull,
     );
-    expect(host.container.read(homeControllerProvider).isLoggedIn, isFalse);
+    expect(host.container.read(sessionControllerProvider).isLoggedIn, isFalse);
 
     await host.container
         .read(attendanceTestControllerProvider.notifier)
@@ -43,7 +45,7 @@ void main() {
     await host.enable();
     final source = host.container.read(attendanceDataSourceOverrideProvider);
     await host.container
-        .read(homeControllerProvider.notifier)
+        .read(sessionControllerProvider.notifier)
         .login('OTHER_USER', 'password');
     await host.container.read(attendanceProvider.notifier).fetchLecture();
     expect(
@@ -54,7 +56,7 @@ void main() {
       host.container.read(attendanceTestControllerProvider),
       AttendanceTestScenario.normal,
     );
-    expect(host.container.read(homeControllerProvider).userId, 'OTHER_USER');
+    expect(host.container.read(sessionControllerProvider).userId, 'OTHER_USER');
     expect(
       host.container.read(attendanceProvider).currentLecture?.name,
       '모바일 앱 프로그래밍',
@@ -136,7 +138,7 @@ void main() {
     final sandbox = await environment();
     final container = sandbox.container;
     final controller = container.read(attendanceProvider.notifier);
-    final session = container.read(homeControllerProvider);
+    final session = container.read(sessionControllerProvider);
     await controller.fetchLecture();
     await controller.performAttendance(
       userId: AttendanceTestHost.userId,
@@ -155,7 +157,7 @@ void main() {
     expect(container.read(attendanceProvider).error, isNull);
     expect(sandbox.container, same(container));
     expect(container.read(attendanceProvider.notifier), same(controller));
-    expect(container.read(homeControllerProvider), same(session));
+    expect(container.read(sessionControllerProvider), same(session));
     expect(await sandbox.history.load(AttendanceTestHost.userId), hasLength(1));
     expect(sandbox.transport.submissions, hasLength(1));
   });
@@ -278,9 +280,9 @@ void main() {
     expect(result?.isUnconfirmed, isTrue);
     expect(sandbox.transport.submissions, hasLength(1));
     expect(
-      (await sandbox.history.load(
-        AttendanceTestHost.userId,
-      )).single.isUnconfirmed,
+      (await sandbox.history.load(AttendanceTestHost.userId))
+          .single
+          .isUnconfirmed,
       isTrue,
     );
     await controller.refreshLectureForInput();
@@ -302,9 +304,9 @@ void main() {
       canContinue: () => true,
     );
     await controller.fetchLecture();
-    await first.container.read(homeControllerProvider.notifier).logout();
-    expect(first.container.read(homeControllerProvider).isLoggedIn, isFalse);
-    expect(second.container.read(homeControllerProvider).isLoggedIn, isTrue);
+    await first.container.read(sessionControllerProvider.notifier).logout();
+    expect(first.container.read(sessionControllerProvider).isLoggedIn, isFalse);
+    expect(second.container.read(sessionControllerProvider).isLoggedIn, isTrue);
     expect(second.container.read(attendanceProvider).hasCheckedLecture, isTrue);
     expect(await second.history.load(AttendanceTestHost.userId), isEmpty);
     await expectLater(
@@ -322,7 +324,7 @@ void main() {
     final host = await environment();
     final container = host.container;
     final controller = container.read(attendanceProvider.notifier);
-    final session = container.read(homeControllerProvider);
+    final session = container.read(sessionControllerProvider);
     final source = container.read(attendanceDataSourceOverrideProvider)!;
     await controller.performAttendance(
       userId: AttendanceTestHost.userId,
@@ -339,7 +341,7 @@ void main() {
     await container.read(attendanceTestControllerProvider.notifier).disable();
     expect(container.read(attendanceDataSourceOverrideProvider), isNull);
     expect(container.read(attendanceProvider.notifier), same(controller));
-    expect(container.read(homeControllerProvider), same(session));
+    expect(container.read(sessionControllerProvider), same(session));
     expect(container.read(attendanceProvider).currentLecture?.name, '실제 수업');
     expect(
       container.read(attendanceHistoryRepositoryProvider),
@@ -356,13 +358,13 @@ void main() {
   for (final switchAccount in [false, true]) {
     test('로그아웃·계정 전환은 테스트 소스를 해제한다: $switchAccount', () async {
       final host = await environment();
-      final home =
-          host.container.read(homeControllerProvider.notifier)
-              as TestHomeController;
+      final session = host.container.read(
+        sessionControllerProvider.notifier,
+      ) as TestSessionController;
       if (switchAccount) {
-        home.switchAccount();
+        session.switchAccount();
       } else {
-        await home.logout();
+        await session.logout();
       }
       expect(host.container.read(attendanceDataSourceOverrideProvider), isNull);
       expect(host.container.read(attendanceTestControllerProvider), isNull);
@@ -441,7 +443,7 @@ void main() {
           canContinue: () => true,
         );
     await submitting.future;
-    await host.container.read(homeControllerProvider.notifier).logout();
+    await host.container.read(sessionControllerProvider.notifier).logout();
     expect(await request, isNull);
     expect(host.container.read(attendanceDataSourceOverrideProvider), isNull);
     expect(host.realTransport.requests, isEmpty);

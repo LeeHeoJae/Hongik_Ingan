@@ -3,12 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/application/cafeteria_menu_controller.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/application/meal_choice_controller.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/data/meal_choice_service.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/domain/cafeteria_menu.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/presentation/widgets/meal_choice_controls.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
 import 'package:hongik_ingan/features/home/presentation/home_attendance_presentation.dart';
 import 'package:hongik_ingan/features/home/presentation/layouts/home_page_layout.dart';
 import 'package:hongik_ingan/features/home/presentation/home_splash_messages.dart';
@@ -123,7 +123,7 @@ void main() {
             ),
             cafeteriaMenuControllerProvider.overrideWith(_Menu.new),
             seatControllerProvider.overrideWith(_Seats.new),
-            homeControllerProvider.overrideWithValue(const HomeState()),
+            sessionControllerProvider.overrideWithValue(const SessionState()),
             attendanceProvider.overrideWithValue(const AttendanceState()),
           ],
           child: MaterialApp(

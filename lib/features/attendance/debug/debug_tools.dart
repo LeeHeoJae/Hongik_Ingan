@@ -7,7 +7,7 @@ import 'package:hongik_ingan/core/presentation/widgets/feature_hint_tooltip.dart
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
 import 'package:hongik_ingan/features/app_install/application/app_install_controller.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 import 'package:hongik_ingan/features/seat/application/seat_assignment_provider.dart';
 import 'package:hongik_ingan/features/student_card/application/student_card_provider.dart';
 import 'package:hongik_ingan/features/update/domain/update_check_result.dart';
@@ -199,8 +199,8 @@ class _DebugToolsSheetState extends ConsumerState<_DebugToolsSheet> {
     final testController = ref.read(attendanceTestControllerProvider.notifier);
     final selectedTerm = ref.watch(debugTimetableTermProvider);
     final fixedTime = ref.watch(debugCampusTimeProvider);
-    final home = ref.watch(
-      homeControllerProvider.select(
+    final session = ref.watch(
+      sessionControllerProvider.select(
         (state) => (
           isLoggedIn: state.isLoggedIn,
           isLoading: state.isLoading,
@@ -209,9 +209,9 @@ class _DebugToolsSheetState extends ConsumerState<_DebugToolsSheet> {
       ),
     );
     final busy =
-        home.isLoading ||
+        session.isLoading ||
         ref.watch(attendanceProvider.select((state) => state.isBusy));
-    final userId = home.isLoggedIn ? home.userId : null;
+    final userId = session.isLoggedIn ? session.userId : null;
 
     return SafeArea(
       top: false,

@@ -4,7 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
-import 'package:hongik_ingan/features/home/application/home_controller.dart';
+import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 import 'package:hongik_ingan/features/update/domain/update_check_result.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -231,7 +231,7 @@ class _InfoButton extends StatelessWidget {
             final hasUpdate =
                 !kIsWeb &&
                 ref.watch(
-                  homeControllerProvider.select(
+                  sessionControllerProvider.select(
                     (state) =>
                         state.updateCheck.status == UpdateCheckStatus.available,
                   ),
