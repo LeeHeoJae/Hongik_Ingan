@@ -1,10 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
+import 'package:hongik_ingan/features/seat/application/seat_controller.dart';
+import 'package:hongik_ingan/features/seat/application/seat_history_controller.dart';
+import 'package:hongik_ingan/features/seat/data/seat_history_service.dart';
 import 'package:hongik_ingan/features/seat/domain/seat.dart';
+import 'package:hongik_ingan/features/seat/domain/seat_history.dart';
+import 'package:hongik_ingan/features/seat/presentation/seat_status_content.dart';
 import 'package:hongik_ingan/features/seat/presentation/widgets/seat_history_results.dart';
 import 'package:hongik_ingan/features/seat/presentation/widgets/seat_status_cards.dart';
 
@@ -37,27 +43,7 @@ void main() {
         ],
       },
     };
-    var next = Future.value(history);
-    Widget app(DateTime updatedAt) => MaterialApp(
-      home: Scaffold(
-        body: SeatHistoryResults(
-          location: SeatLocation.tBuilding,
-          rooms: const [
-            Seat(
-              name: '노트북',
-              totalSeats: 80,
-              usedSeats: 48,
-              availableSeats: 32,
-              usageRate: 60,
-            ),
-          ],
-          updatedAt: updatedAt,
-          roomWidth: 300,
-          fetchHistory: (_) => next,
-        ),
-      ),
-    );
-    await tester.pumpWidget(app(now));
+    await tester.pumpWidget(_results((_) async => history));
     await tester.pumpAndSettle();
     expect(find.text('14시 무렵 붐빌 수 있어요'), findsOneWidget);
     await tester.tap(find.text('14시 무렵 붐빌 수 있어요'));
@@ -75,28 +61,13 @@ void main() {
     (tester) async {
       var calls = 0;
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SeatHistoryResults(
-              location: SeatLocation.tBuilding,
-              rooms: const [
-                Seat(
-                  name: '노트북',
-                  totalSeats: 80,
-                  usedSeats: 48,
-                  availableSeats: 32,
-                  usageRate: 60,
-                ),
-              ],
-              updatedAt: DateTime.now(),
-              roomWidth: 300,
-              fetchHistory: (_) async {
-                calls++;
-                if (calls == 1) throw Exception();
-                return {};
-              },
-            ),
-          ),
+        _app(
+          _HistoryFixture((_) async {
+            calls++;
+            if (calls == 1) throw Exception();
+            return {};
+          }),
+          const SeatStatusContent(),
         ),
       );
       await tester.pumpAndSettle();
@@ -116,34 +87,18 @@ void main() {
   ) async {
     final now = DateTime.now().toUtc();
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SeatHistoryResults(
-            location: SeatLocation.tBuilding,
-            rooms: const [
-              Seat(
-                name: '노트북',
-                totalSeats: 80,
-                usedSeats: 48,
-                availableSeats: 32,
-                usageRate: 60,
-              ),
-            ],
-            updatedAt: now,
-            roomWidth: 300,
-            fetchHistory: (_) async => {
-              '노트북': {
-                'observedAt': now
-                    .subtract(const Duration(minutes: 5))
-                    .toIso8601String(),
-                'usual': 'quiet',
-                'forecast': null,
-                'today': const [],
-                'average': const [],
-              },
-            },
-          ),
-        ),
+      _results(
+        (_) async => {
+          '노트북': {
+            'observedAt': now
+                .subtract(const Duration(minutes: 5))
+                .toIso8601String(),
+            'usual': 'quiet',
+            'forecast': null,
+            'today': const [],
+            'average': const [],
+          },
+        },
       ),
     );
     await tester.pumpAndSettle();
@@ -165,28 +120,26 @@ void main() {
           'average': const [],
         },
       };
-      Widget app(SeatLocation location, String roomName) => MaterialApp(
-        home: Scaffold(
-          body: SeatHistoryResults(
-            location: location,
-            rooms: [
-              Seat(
-                name: roomName,
-                totalSeats: 100,
-                usedSeats: 20,
-                availableSeats: 80,
-                usageRate: 20,
-              ),
-            ],
-            updatedAt: now,
-            roomWidth: 300,
-            fetchHistory: (loc) async {
-              calls[loc] = (calls[loc] ?? 0) + 1;
-              return loc == SeatLocation.tBuilding
-                  ? historyFor('제1열람실', 'quiet')
-                  : historyFor('학관열람실', 'busy');
-            },
-          ),
+      final service = _HistoryFixture((loc) async {
+        calls[loc] = (calls[loc] ?? 0) + 1;
+        return loc == SeatLocation.tBuilding
+            ? historyFor('제1열람실', 'quiet')
+            : historyFor('학관열람실', 'busy');
+      });
+      Widget app(SeatLocation location, String roomName) => _app(
+        service,
+        SeatHistoryResults(
+          location: location,
+          rooms: [
+            Seat(
+              name: roomName,
+              totalSeats: 100,
+              usedSeats: 20,
+              availableSeats: 80,
+              usageRate: 20,
+            ),
+          ],
+          roomWidth: 300,
         ),
       );
 
@@ -211,28 +164,26 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SeatHistoryResults(
-            location: SeatLocation.tBuilding,
-            rooms: const [
-              Seat(
-                name: '노트북',
-                totalSeats: 100,
-                usedSeats: 20,
-                availableSeats: 80,
-                usageRate: 20,
-              ),
-            ],
-            updatedAt: DateTime.now(),
-            roomWidth: 300,
-            fetchHistory: (_) async => {
-              '노트북': {
-                'observedAt': DateTime.now().toUtc().toIso8601String(),
-                'forecast': {'full': false, 'fullAt': null, 'relieveAt': null},
-              },
+      _results(
+        (_) async => {
+          '노트북': {
+            'observedAt': DateTime.now().toUtc().toIso8601String(),
+            'forecast': {
+              'seats30': 78,
+              'seats60': 75,
+              'full': false,
+              'fullAt': null,
+              'relieveAt': null,
+              'points': const [],
             },
-          ),
+          },
+        },
+        room: const Seat(
+          name: '노트북',
+          totalSeats: 100,
+          usedSeats: 20,
+          availableSeats: 80,
+          usageRate: 20,
         ),
       ),
     );
@@ -273,27 +224,7 @@ void main() {
         ],
       },
     };
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SeatHistoryResults(
-            location: SeatLocation.tBuilding,
-            rooms: const [
-              Seat(
-                name: '노트북',
-                totalSeats: 80,
-                usedSeats: 48,
-                availableSeats: 32,
-                usageRate: 60,
-              ),
-            ],
-            updatedAt: now,
-            roomWidth: 300,
-            fetchHistory: (_) async => history,
-          ),
-        ),
-      ),
-    );
+    await tester.pumpWidget(_results((_) async => history));
     await tester.pumpAndSettle();
     await tester.tap(find.text('당분간 자리가 있어요'));
     await tester.pumpAndSettle();
@@ -347,23 +278,14 @@ void main() {
     final now = DateTime.now().toUtc();
     final completer = Completer<Map<String, dynamic>>();
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SeatHistoryResults(
-            location: SeatLocation.tBuilding,
-            rooms: const [
-              Seat(
-                name: '3층 제1열람실',
-                totalSeats: 168,
-                usedSeats: 10,
-                availableSeats: 158,
-                usageRate: 6,
-              ),
-            ],
-            updatedAt: now,
-            roomWidth: 300,
-            fetchHistory: (_) => completer.future,
-          ),
+      _results(
+        (_) => completer.future,
+        room: const Seat(
+          name: '3층 제1열람실',
+          totalSeats: 168,
+          usedSeats: 10,
+          availableSeats: 158,
+          usageRate: 6,
         ),
       ),
     );
@@ -424,29 +346,10 @@ void main() {
         },
       };
       await tester.pumpWidget(
-        MaterialApp(
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(textScaler: const TextScaler.linear(2.0)),
-            child: child!,
-          ),
-          home: Scaffold(
-            body: SeatHistoryResults(
-              location: SeatLocation.tBuilding,
-              rooms: const [
-                Seat(
-                  name: '노트북',
-                  totalSeats: 80,
-                  usedSeats: 48,
-                  availableSeats: 32,
-                  usageRate: 60,
-                ),
-              ],
-              updatedAt: now,
-              roomWidth: 288,
-              fetchHistory: (_) async => history,
-            ),
-          ),
+        _results(
+          (_) async => history,
+          roomWidth: 288,
+          textScaler: const TextScaler.linear(2.0),
         ),
       );
       await tester.pumpAndSettle();
@@ -465,6 +368,73 @@ void main() {
       expect(tooltipRect.left, greaterThanOrEqualTo(chartRect.left));
       expect(tooltipRect.right, lessThanOrEqualTo(chartRect.right));
       expect(tester.takeException(), isNull);
+    },
+  );
+}
+
+const _notebook = Seat(
+  name: '노트북',
+  totalSeats: 80,
+  usedSeats: 48,
+  availableSeats: 32,
+  usageRate: 60,
+);
+
+Widget _results(
+  Future<Map<String, dynamic>> Function(SeatLocation) rooms, {
+  Seat room = _notebook,
+  double roomWidth = 300,
+  TextScaler textScaler = TextScaler.noScaling,
+}) => _app(
+  _HistoryFixture(rooms),
+  SeatHistoryResults(
+    location: SeatLocation.tBuilding,
+    rooms: [room],
+    roomWidth: roomWidth,
+  ),
+  textScaler: textScaler,
+);
+
+Widget _app(
+  SeatHistoryService history,
+  Widget body, {
+  TextScaler textScaler = TextScaler.noScaling,
+}) => ProviderScope(
+  overrides: [
+    seatHistoryServiceProvider.overrideWithValue(history),
+    seatControllerProvider.overrideWith(_SeatFixture.new),
+  ],
+  child: MaterialApp(
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+      child: child!,
+    ),
+    home: Scaffold(body: body),
+  ),
+);
+
+class _HistoryFixture implements SeatHistoryService {
+  _HistoryFixture(this._rooms);
+
+  final Future<Map<String, dynamic>> Function(SeatLocation) _rooms;
+
+  @override
+  Future<Map<String, SeatHistory>> fetch(SeatLocation location) async =>
+      parseSeatHistory(await _rooms(location));
+
+  @override
+  void dispose() {}
+}
+
+class _SeatFixture extends SeatController {
+  @override
+  SeatState build() => SeatState(
+    statuses: {
+      SeatLocation.tBuilding: SeatStatus(
+        location: SeatLocation.tBuilding,
+        seats: const [_notebook],
+        updatedAt: DateTime.now(),
+      ),
     },
   );
 }
