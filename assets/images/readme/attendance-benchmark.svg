@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="288" viewBox="0 0 680 288" role="img" aria-label="네트워크 조건별 전자출결 화면 도달 시간 비교">
+  <style>
+    .title { font: 700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; fill: #111827; }
+    .sub { font: 400 12px -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; fill: #6B7280; }
+    .legend { font: 500 12px -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; fill: #1F2937; }
+    .group { font: 600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; fill: #1F2937; }
+    .val { font: 600 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; fill: #374151; }
+    .val-app { font: 700 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; fill: #05014A; }
+    .badge { font: 600 10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; fill: #1D4ED8; }
+    .axis { font: 400 11px -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; fill: #9CA3AF; }
+    .grid { stroke: #F3F4F6; stroke-width: 1; }
+  </style>
+
+  <rect x="0.5" y="0.5" width="679" height="287" rx="12" fill="#FFFFFF" stroke="#E5E7EB"/>
+
+  <!-- Header -->
+  <text x="24" y="34" class="title">네트워크 조건별 전자출결 화면 도달 시간</text>
+  <text x="24" y="52" class="sub">낮을수록 빠름 (단위: 초, 막대 배지는 헤이영 캠퍼스 대비 단축률)</text>
+
+  <!-- Legend -->
+  <g transform="translate(388, 22)">
+    <rect x="0" y="2" width="10" height="10" rx="2" fill="#05014A"/>
+    <text x="15" y="11" class="legend">홍익인간 앱</text>
+    <rect x="92" y="2" width="10" height="10" rx="2" fill="#3B82F6"/>
+    <text x="107" y="11" class="legend">PWA</text>
+    <rect x="148" y="2" width="10" height="10" rx="2" fill="#9CA3AF"/>
+    <text x="163" y="11" class="legend">헤이영 캠퍼스</text>
+  </g>
+
+  <!-- Vertical gridlines: plot x=122..612 (width=490 for 0..14s => 35px/s) -->
+  <line x1="122" y1="72" x2="122" y2="256" stroke="#E5E7EB" stroke-width="1"/>
+  <line x1="192" y1="72" x2="192" y2="256" class="grid"/>
+  <line x1="262" y1="72" x2="262" y2="256" class="grid"/>
+  <line x1="332" y1="72" x2="332" y2="256" class="grid"/>
+  <line x1="402" y1="72" x2="402" y2="256" class="grid"/>
+  <line x1="472" y1="72" x2="472" y2="256" class="grid"/>
+  <line x1="542" y1="72" x2="542" y2="256" class="grid"/>
+  <line x1="612" y1="72" x2="612" y2="256" class="grid"/>
+
+  <!-- X-axis labels -->
+  <text x="122" y="272" text-anchor="middle" class="axis">0</text>
+  <text x="192" y="272" text-anchor="middle" class="axis">2</text>
+  <text x="262" y="272" text-anchor="middle" class="axis">4</text>
+  <text x="332" y="272" text-anchor="middle" class="axis">6</text>
+  <text x="402" y="272" text-anchor="middle" class="axis">8</text>
+  <text x="472" y="272" text-anchor="middle" class="axis">10</text>
+  <text x="542" y="272" text-anchor="middle" class="axis">12</text>
+  <text x="612" y="272" text-anchor="middle" class="axis">14초</text>
+
+  <!-- Group 1: 정상 -->
+  <text x="108" y="103" text-anchor="end" class="group">정상</text>
+  <rect x="122" y="78" width="87.5" height="12" rx="3" fill="#05014A"/>
+  <text x="216" y="88" class="val-app">2.50초</text>
+  <text x="258" y="88" class="badge">-39.6%</text>
+  <rect x="122" y="94" width="114.45" height="12" rx="3" fill="#3B82F6"/>
+  <text x="243" y="104" class="val">3.27초</text>
+  <rect x="122" y="110" width="144.9" height="12" rx="3" fill="#9CA3AF"/>
+  <text x="273" y="120" class="val">4.14초</text>
+
+  <!-- Group 2: 약간 혼잡 -->
+  <text x="108" y="164" text-anchor="end" class="group">약간 혼잡</text>
+  <rect x="122" y="139" width="75.95" height="12" rx="3" fill="#05014A"/>
+  <text x="204" y="149" class="val-app">2.17초</text>
+  <text x="246" y="149" class="badge">-68.9%</text>
+  <rect x="122" y="155" width="204.75" height="12" rx="3" fill="#3B82F6"/>
+  <text x="333" y="165" class="val">5.85초</text>
+  <rect x="122" y="171" width="243.95" height="12" rx="3" fill="#9CA3AF"/>
+  <text x="372" y="181" class="val">6.97초</text>
+
+  <!-- Group 3: 혼잡 -->
+  <text x="108" y="225" text-anchor="end" class="group">혼잡</text>
+  <rect x="122" y="200" width="125.3" height="12" rx="3" fill="#05014A"/>
+  <text x="254" y="210" class="val-app">3.58초</text>
+  <text x="296" y="210" class="badge">-73.5%</text>
+  <rect x="122" y="216" width="207.2" height="12" rx="3" fill="#3B82F6"/>
+  <text x="336" y="226" class="val">5.92초</text>
+  <rect x="122" y="232" width="472.5" height="12" rx="3" fill="#9CA3AF"/>
+  <text x="601" y="242" class="val">13.50초</text>
+</svg>
