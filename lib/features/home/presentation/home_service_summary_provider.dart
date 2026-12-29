@@ -11,6 +11,7 @@ import 'package:hongik_ingan/core/time/campus_clock.dart';
 import 'package:hongik_ingan/features/seat/application/seat_controller.dart';
 import 'package:hongik_ingan/features/seat/domain/seat.dart';
 
+import 'home_campus_time_provider.dart';
 import 'layouts/home_service_workspace.dart';
 import 'widgets/home_campus_summary.dart';
 

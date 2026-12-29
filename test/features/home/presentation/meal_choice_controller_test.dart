@@ -14,7 +14,7 @@ import 'package:hongik_ingan/features/home/presentation/layouts/home_page_layout
 import 'package:hongik_ingan/features/home/presentation/home_splash_messages.dart';
 import 'package:hongik_ingan/features/home/presentation/widgets/home_splash_brand.dart';
 import 'package:hongik_ingan/features/home/presentation/layouts/home_service_workspace.dart';
-import 'package:hongik_ingan/features/home/presentation/widgets/home_campus_summary.dart';
+import 'package:hongik_ingan/features/home/presentation/home_campus_time_provider.dart';
 import 'package:hongik_ingan/features/seat/application/seat_controller.dart';
 import 'package:hongik_ingan/features/seat/domain/seat.dart';
 

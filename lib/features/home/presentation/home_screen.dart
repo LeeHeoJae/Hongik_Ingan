@@ -30,6 +30,7 @@ import 'package:hongik_ingan/features/update/presentation/update_dialog.dart';
 import 'layouts/home_service_workspace.dart';
 import 'layouts/home_page_layout.dart';
 import 'home_attendance_presentation.dart';
+import 'home_campus_time_provider.dart';
 import 'widgets/home_attendance_panel.dart';
 import 'widgets/home_login_panel.dart';
 import 'widgets/security_code_dialog.dart';

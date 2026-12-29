@@ -13,8 +13,8 @@ import 'package:hongik_ingan/features/seat/domain/seat.dart';
 import 'package:hongik_ingan/features/seat/presentation/seat_auto_refresh.dart';
 
 import '../home_attendance_presentation.dart';
+import '../home_campus_time_provider.dart';
 import '../home_service_summary_provider.dart';
-import '../widgets/home_campus_summary.dart';
 import '../widgets/home_splash_space.dart';
 import '../widgets/login_form.dart';
 import 'home_service_workspace.dart';

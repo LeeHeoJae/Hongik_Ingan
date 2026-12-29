@@ -11,6 +11,7 @@ import 'package:hongik_ingan/core/time/campus_clock.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/application/cafeteria_menu_controller.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/data/cafeteria_menu_service.dart';
 import 'package:hongik_ingan/features/cafeteria_menu/domain/cafeteria_menu.dart';
+import 'package:hongik_ingan/features/home/presentation/home_campus_time_provider.dart';
 import 'package:hongik_ingan/features/home/presentation/widgets/home_campus_summary.dart';
 
 void main() {
@@ -136,40 +137,35 @@ void main() {
     expect(transport.cacheDays, everyElement('2027-01-01'));
   });
 
-  test(
-    'proxy fallback menus remain visible and retry until a normal response arrives',
-    () async {
-      DateTime clock() => DateTime(2026, 10, 5, 12);
-      final transport = _MenuTransport(clock)..menuFallback = true;
-      final container = ProviderContainer.test(
-        overrides: [
-          campusClockProvider.overrideWithValue(clock),
-          schoolTransportProvider.overrideWithValue(transport),
-        ],
-      );
-      addTearDown(container.dispose);
-      final controller = container.read(
-        cafeteriaMenuControllerProvider.notifier,
-      );
-      await controller.fetchInitialMenu();
-      final fallback = container.read(cafeteriaMenuControllerProvider);
-      expect(fallback.selectedMenu?.status, MenuDayStatus.loaded);
-      expect(fallback.selectedMenu?.refreshError, isNotNull);
-      expect(fallback.hasSelectedError, isTrue);
-      expect(fallback.fetchedAt, isNull);
-      transport.menuFallback = false;
-      await controller.fetchInitialMenu();
-      final recovered = container.read(cafeteriaMenuControllerProvider);
-      expect(transport.pages, [1, 1]);
-      expect(transport.modes, [
-        NetworkCacheMode.preferCache,
-        NetworkCacheMode.revalidate,
-      ]);
-      expect(recovered.selectedMenu?.refreshError, isNull);
-      expect(recovered.hasSelectedError, isFalse);
-      expect(recovered.fetchedAt, clock());
-    },
-  );
+  test('proxy fallback menus remain visible and retry until a normal response arrives', () async {
+    DateTime clock() => DateTime(2026, 10, 5, 12);
+    final transport = _MenuTransport(clock)..menuFallback = true;
+    final container = ProviderContainer.test(
+      overrides: [
+        campusClockProvider.overrideWithValue(clock),
+        schoolTransportProvider.overrideWithValue(transport),
+      ],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(cafeteriaMenuControllerProvider.notifier);
+    await controller.fetchInitialMenu();
+    final fallback = container.read(cafeteriaMenuControllerProvider);
+    expect(fallback.selectedMenu?.status, MenuDayStatus.loaded);
+    expect(fallback.selectedMenu?.refreshError, isNotNull);
+    expect(fallback.hasSelectedError, isTrue);
+    expect(fallback.fetchedAt, isNull);
+    transport.menuFallback = false;
+    await controller.fetchInitialMenu();
+    final recovered = container.read(cafeteriaMenuControllerProvider);
+    expect(transport.pages, [1, 1]);
+    expect(transport.modes, [
+      NetworkCacheMode.preferCache,
+      NetworkCacheMode.revalidate,
+    ]);
+    expect(recovered.selectedMenu?.refreshError, isNull);
+    expect(recovered.hasSelectedError, isFalse);
+    expect(recovered.fetchedAt, clock());
+  });
 
   for (final weekendDay in [3, 4]) {
     test('다음 주가 미공개이면 이번 주 실제 날짜와 메뉴를 표시한다: $weekendDay', () async {
@@ -335,13 +331,12 @@ class _MenuTransport implements SchoolTransport {
     cacheDays.add(options.cacheDay);
     modes.add(options.cacheMode);
     if (target.endsWith('/sso/APICipher2.jsp')) {
-      final request =
-          jsonDecode(queryParameters!['data'] as String)
-              as Map<String, dynamic>;
+      final request = jsonDecode(
+        queryParameters!['data'] as String,
+      ) as Map<String, dynamic>;
       weekRequests.add(request);
-      final dateParts = RegExp(
-        r'YEAR=(\d+)&MONTH=(\d+)&DAY=',
-      ).firstMatch(request['url2'] as String)!;
+      final dateParts = RegExp(r'YEAR=(\d+)&MONTH=(\d+)&DAY=')
+          .firstMatch(request['url2'] as String)!;
       final requestedMonday = DateTime(
         int.parse(dateParts[1]!),
         int.parse(dateParts[2]!),
@@ -353,67 +348,64 @@ class _MenuTransport implements SchoolTransport {
         throw DioException(requestOptions: RequestOptions(path: target));
       }
       return Response<String>(
-            data: malformedWeekResponse
-                ? '<html>Invalid response</html>'
-                : !nextWeekAvailable && isNextWeek
-                ? jsonEncode({
-                    'result': 'Y',
-                    'RESTINFO': [],
-                    'RESTDATA': [
-                      {
-                        'MENU_DATE': campusDateKey(
-                          requestedMonday,
-                        ).replaceAll('-', ''),
-                        'REST_NO': '4',
-                        'PRICELEVEL': '0',
-                        'REST_NAME': '',
-                        'MENU': Uri.encodeComponent('입력대기중'),
-                      },
-                    ],
-                  })
-                : jsonEncode({
-                    'result': 'Y',
-                    'RESTINFO': [
-                      {
-                        'REST_NO': '3',
-                        'WORK': Uri.encodeComponent('11:30~14:00(중식)'),
-                      },
-                    ],
-                    'RESTDATA': [
-                      for (final date in MenuDateRange.currentWeekdaysFor(
-                        publishedWeekStart ?? requestedMonday,
-                      ))
-                        {
-                          'MENU_DATE': campusDateKey(date).replaceAll('-', ''),
-                          'REST_NO': '3',
-                          'PRICELEVEL': '1',
-                          'REST_NAME': Uri.encodeComponent('제2기숙사'),
-                          'MENU': Uri.encodeComponent(weeklyMenuText),
-                        },
-                    ],
-                  }),
-            statusCode: 200,
-            requestOptions: RequestOptions(path: target),
-          )
-          as Response<T>;
+        data: malformedWeekResponse
+            ? '<html>Invalid response</html>'
+            : !nextWeekAvailable && isNextWeek
+            ? jsonEncode({
+                'result': 'Y',
+                'RESTINFO': [],
+                'RESTDATA': [
+                  {
+                    'MENU_DATE': campusDateKey(requestedMonday)
+                        .replaceAll('-', ''),
+                    'REST_NO': '4',
+                    'PRICELEVEL': '0',
+                    'REST_NAME': '',
+                    'MENU': Uri.encodeComponent('입력대기중'),
+                  },
+                ],
+              })
+            : jsonEncode({
+                'result': 'Y',
+                'RESTINFO': [
+                  {
+                    'REST_NO': '3',
+                    'WORK': Uri.encodeComponent('11:30~14:00(중식)'),
+                  },
+                ],
+                'RESTDATA': [
+                  for (final date in MenuDateRange.currentWeekdaysFor(
+                    publishedWeekStart ?? requestedMonday,
+                  ))
+                    {
+                      'MENU_DATE': campusDateKey(date).replaceAll('-', ''),
+                      'REST_NO': '3',
+                      'PRICELEVEL': '1',
+                      'REST_NAME': Uri.encodeComponent('제2기숙사'),
+                      'MENU': Uri.encodeComponent(weeklyMenuText),
+                    },
+                ],
+              }),
+        statusCode: 200,
+        requestOptions: RequestOptions(path: target),
+      ) as Response<T>;
     }
     final page = int.parse(queryParameters!['p'] as String);
     pages.add(page);
     final date = MenuDateRange.currentWeekdaysFor(clock())[page - 1];
     return Response<String>(
-          headers: Headers.fromMap({
-            'x-proxy-cache': [menuFallback ? 'FALLBACK' : 'MISS'],
-          }),
-          data:
-              '''<table><tbody>
+      headers: Headers.fromMap({
+        'x-proxy-cache': [menuFallback ? 'FALLBACK' : 'MISS'],
+      }),
+      data:
+          '''<table><tbody>
         <tr><td class="title">${date.month}월 ${date.day}일</td></tr>
         <tr><td class="time"><strong>제2기숙사</strong></td></tr>
         <tr><th>중식(11:30~14:00)</th><td>점심 메뉴</td></tr>
         </tbody></table>''',
-          statusCode: 200,
-          requestOptions: RequestOptions(path: target),
-        )
-        as Response<T>;
+      statusCode: 200,
+      requestOptions: RequestOptions(path: target),
+    ) as Response<T>;
   }
 
   @override

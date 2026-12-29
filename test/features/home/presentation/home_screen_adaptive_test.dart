@@ -44,7 +44,7 @@ import 'package:hongik_ingan/features/home/presentation/layouts/home_service_wor
 import 'package:hongik_ingan/features/home/presentation/widgets/home_attendance_density.dart';
 import 'package:hongik_ingan/features/home/presentation/widgets/home_header.dart';
 import 'package:hongik_ingan/features/home/presentation/widgets/app_info_dialog.dart';
-import 'package:hongik_ingan/features/home/presentation/widgets/home_campus_summary.dart';
+import 'package:hongik_ingan/features/home/presentation/home_campus_time_provider.dart';
 import 'package:hongik_ingan/features/attendance/presentation/attendance_code_form.dart';
 import 'package:hongik_ingan/features/attendance/presentation/attendance_records_view.dart';
 import 'package:hongik_ingan/features/update/presentation/update_dialog.dart';

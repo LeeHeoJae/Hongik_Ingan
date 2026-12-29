@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/app_api_client.dart';
 import '../../../core/time/campus_clock.dart';
-import 'widgets/home_campus_summary.dart';
+import 'home_campus_time_provider.dart';
 
 /// 기간은 매년 반복하는 `MM-DD` 또는 한 번만 쓰는 `YYYY-MM-DD`이며 양 끝을 포함한다.
 typedef HomeSplashEvent = ({String from, String to, String text});
