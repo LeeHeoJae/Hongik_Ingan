@@ -26,6 +26,8 @@ Widget _subject({
   bool reduced = false,
   bool dark = false,
   List<String> messages = const ['공강 만세'],
+  String? event,
+  int revision = 0,
   VoidCallback? onInfo,
 }) => ProviderScope(
   overrides: [homeSplashAnimationProvider.overrideWithValue(animate)],
@@ -76,6 +78,8 @@ Widget _subject({
                               const SizedBox(width: 12),
                               HomeSplashBrand(
                                 messages: messages,
+                                event: event,
+                                messageRevision: revision,
                                 hidden: keyboard > 0,
                               ),
                               const Spacer(),
@@ -218,6 +222,53 @@ void _expectAnchor(WidgetTester tester) {
 }
 
 void main() {
+  test('picks the event for the day from yearly and dated ranges', () {
+    const events = <HomeSplashEvent>[
+      (from: '2027-05-12', to: '2027-05-14', text: '대동제'),
+      (from: '12-30', to: '01-02', text: '연말연시'),
+      ...homeSplashEvents,
+    ];
+    for (final (day, expected) in [
+      ('2027-05-11', null),
+      ('2027-05-12', '대동제'),
+      ('2027-05-14', '대동제'),
+      ('2028-05-12', null),
+      ('2026-12-25', '메리 크리스마스!'),
+      ('2026-12-26', null),
+      ('2026-12-31', '연말연시'),
+      ('2027-01-01', '연말연시'),
+      ('2027-01-03', null),
+    ]) {
+      expect(homeSplashEventFor(day, events), expected, reason: day);
+    }
+    expect(homeSplashEventFor('2027-01-01', homeSplashEvents), isNotNull);
+  });
+
+  testWidgets('shows the event first and returns to messages on change', (
+    tester,
+  ) async {
+    await tester.runAsync(loadAppFonts);
+    String? shown() => tester.widget<Text>(find.byKey(_text)).data;
+    await tester.pumpWidget(_subject(event: '성탄'));
+    expect(shown(), '성탄');
+    // Remote messages arriving later keep the phrase on screen.
+    await tester.pumpWidget(
+      _subject(event: '성탄', messages: const ['공강 만세', '추가']),
+    );
+    expect(shown(), '성탄');
+    await tester.pumpWidget(_subject(event: '성탄', revision: 1));
+    expect(shown(), '공강 만세');
+    await tester.pumpWidget(
+      _subject(event: '성탄', revision: 1, messages: const ['추가', '공강 만세']),
+    );
+    expect(shown(), '공강 만세');
+    // An event received after launch replaces the current phrase once.
+    await tester.pumpWidget(_subject(event: '대동제', revision: 1));
+    expect(shown(), '대동제');
+    await tester.pumpWidget(_subject(revision: 1));
+    expect(shown(), '공강 만세');
+  });
+
   for (final slivers in [false, true]) {
     testWidgets(
       'keeps splash visible while internal content scrolls (slivers: $slivers)',

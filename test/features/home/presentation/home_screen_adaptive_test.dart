@@ -6074,6 +6074,9 @@ Widget _subject({
   return ProviderScope(
     overrides: [
       homeSplashAnimationProvider.overrideWithValue(false),
+      homeSplashFeedProvider.overrideWithValue(
+        const AsyncData((events: [], messages: [])),
+      ),
       if (splashMessages != null)
         homeSplashMessagesProvider.overrideWithValue(splashMessages),
       if (campusClock != null)

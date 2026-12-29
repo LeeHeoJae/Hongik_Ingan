@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,12 +16,16 @@ class HomeSplashBrand extends ConsumerStatefulWidget {
     super.key,
     this.titleSize = 27,
     this.messages = homeSplashMessages,
+    this.event,
     this.hidden = false,
     this.messageRevision = 0,
   });
 
   final double titleSize;
   final List<String> messages;
+
+  /// Shown first; changing the phrase returns to [messages].
+  final String? event;
   final bool hidden;
   final int messageRevision;
 
@@ -41,19 +44,25 @@ class _HomeSplashBrandState extends ConsumerState<HomeSplashBrand> {
   @override
   void initState() {
     super.initState();
-    _reset();
+    _selected = widget.event ?? _random();
   }
 
   @override
   void didUpdateWidget(covariant HomeSplashBrand oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!listEquals(oldWidget.messages, widget.messages) ||
-        oldWidget.messageRevision != widget.messageRevision) {
-      _reset();
+    final event = widget.event;
+    if (event != oldWidget.event &&
+        (event != null || _selected == oldWidget.event)) {
+      _selected = event ?? _random();
+    } else if (oldWidget.messageRevision != widget.messageRevision ||
+        // Messages added while a phrase is showing must not replace it.
+        ((event == null || _selected != event) &&
+            !widget.messages.contains(_selected))) {
+      _selected = _random();
     }
   }
 
-  void _reset() {
+  String? _random() {
     final candidates =
         widget.messages
             .where(
@@ -62,7 +71,7 @@ class _HomeSplashBrandState extends ConsumerState<HomeSplashBrand> {
             )
             .toList()
           ..shuffle();
-    _selected = candidates.isEmpty
+    return candidates.isEmpty
         ? null
         : candidates.firstWhere(
             (text) => text != _selected,

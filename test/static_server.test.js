@@ -31,6 +31,7 @@ function server({ statError, readError, missingIndex = false, vanishedAsset = fa
       if (name === '../api/proxy') return () => proxyCalls++;
       if (name === './meal_vote_handler') return { createHandler: () => () => {} };
       if (name === './meal_choice_handler') return { createHandler: () => () => {} };
+      if (name === './splash_handler') return { createHandler: () => () => {} };
       if (name === './seat_history_handler') return { createHandler: () => () => seatHistoryCalls++ };
       if (name === 'http') return {
         createServer(handler) {

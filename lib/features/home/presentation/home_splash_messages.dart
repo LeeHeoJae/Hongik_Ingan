@@ -1,8 +1,94 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-final homeSplashMessagesProvider = Provider<List<String>>(
-  (ref) => homeSplashMessages,
+import '../../../core/time/campus_clock.dart';
+import 'widgets/home_campus_summary.dart';
+
+/// 기간은 매년 반복하는 `MM-DD` 또는 한 번만 쓰는 `YYYY-MM-DD`이며 양 끝을 포함한다.
+typedef HomeSplashEvent = ({String from, String to, String text});
+typedef HomeSplashFeed = ({
+  List<HomeSplashEvent> events,
+  List<String> messages,
+});
+
+/// 배포 없이 추가한 문구. 받지 못하면 앱에 내장된 문구만 쓴다.
+final homeSplashFeedProvider = FutureProvider.autoDispose<HomeSplashFeed>((
+  ref,
+) async {
+  // 켜 둔 앱에도 새 문구가 들어오도록 시각이 바뀔 때마다 다시 받는다.
+  ref.watch(
+    homeCampusTimeProvider.select((now) => (campusDateKey(now), now.hour)),
+  );
+  final dio = Dio(
+    BaseOptions(
+      baseUrl: kIsWeb
+          ? ''
+          : const String.fromEnvironment(
+              'VOTE_API_BASE_URL',
+              defaultValue: 'https://hongik-ingan.vercel.app',
+            ),
+      connectTimeout: const Duration(seconds: 10),
+      receiveTimeout: const Duration(seconds: 15),
+    ),
+  );
+  ref.onDispose(dio.close);
+  final response = await dio.get<Map<String, dynamic>>('/api/splash');
+  return parseHomeSplashFeed(response.data!);
+}, retry: (_, _) => null);
+
+HomeSplashFeed parseHomeSplashFeed(Map<String, dynamic> json) => (
+  events: [
+    for (final event in json['events'] as List)
+      (
+        from: event['from'] as String,
+        to: event['to'] as String,
+        text: event['text'] as String,
+      ),
+  ],
+  messages: (json['messages'] as List).cast<String>(),
 );
+
+final homeSplashMessagesProvider = Provider.autoDispose<List<String>>(
+  (ref) => [
+    ...homeSplashMessages,
+    ...?ref.watch(homeSplashFeedProvider).value?.messages,
+  ],
+);
+
+/// 오늘 먼저 보여 줄 문구. 서버에서 받은 이벤트가 내장 이벤트보다 우선한다.
+final homeSplashEventProvider = Provider.autoDispose<String?>(
+  (ref) => homeSplashEventFor(
+    ref.watch(homeCampusTimeProvider.select(campusDateKey)),
+    [...?ref.watch(homeSplashFeedProvider).value?.events, ...homeSplashEvents],
+  ),
+);
+
+String? homeSplashEventFor(String today, Iterable<HomeSplashEvent> events) {
+  for (final (:from, :to, :text) in events) {
+    final day = from.length == 5 ? today.substring(5) : today;
+    final started = day.compareTo(from) >= 0;
+    final open = day.compareTo(to) <= 0;
+    // `12-30`~`01-02`처럼 해를 넘기는 기간도 허용한다.
+    if (from.compareTo(to) <= 0 ? started && open : started || open) {
+      return text;
+    }
+  }
+  return null;
+}
+
+const homeSplashEvents = <HomeSplashEvent>[
+  (from: '01-01', to: '01-01', text: '새해 복 많이 받으세요!'),
+  (from: '02-14', to: '02-14', text: '초콜릿은 셀프!'),
+  (from: '03-14', to: '03-14', text: '3.141592...'),
+  (from: '04-01', to: '04-01', text: '이 문구는 거짓말입니다!'),
+  (from: '05-05', to: '05-05', text: '마음만은 어린이!'),
+  (from: '10-09', to: '10-09', text: '세종대왕님 감사합니다!'),
+  (from: '10-31', to: '10-31', text: '으스스스스! 오싹!'),
+  (from: '11-11', to: '11-11', text: '빼빼로 1개 획득!'),
+  (from: '12-24', to: '12-25', text: '메리 크리스마스!'),
+  (from: '12-31', to: '12-31', text: '올해도 수고했어!'),
+];
 
 const homeSplashMessages = <String>[
   '과제, 또 왔어?',

@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:hongik_ingan/features/home/domain/session_recovery_result.dart';
+
 import 'dart:convert';
 
 import 'package:cookie_jar/cookie_jar.dart';
@@ -19,6 +21,7 @@ import 'package:hongik_ingan/features/attendance/debug/attendance_test_environme
 import 'package:hongik_ingan/features/attendance/domain/attendance_request_record.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
 import 'package:hongik_ingan/features/home/domain/login_result.dart';
+import 'package:hongik_ingan/features/home/presentation/home_splash_messages.dart';
 import 'package:hongik_ingan/features/home/presentation/widgets/home_splash_brand.dart';
 
 class AttendanceTestHost {
@@ -36,6 +39,9 @@ class AttendanceTestHost {
         appInstallControllerProvider.overrideWith(_InstallController.new),
         campusClockProvider.overrideWithValue(() => sampleTime),
         homeSplashAnimationProvider.overrideWithValue(false),
+        homeSplashFeedProvider.overrideWithValue(
+          const AsyncData((events: [], messages: [])),
+        ),
       ],
     );
   }

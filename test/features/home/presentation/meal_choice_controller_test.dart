@@ -11,6 +11,7 @@ import 'package:hongik_ingan/features/cafeteria_menu/presentation/widgets/meal_c
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
 import 'package:hongik_ingan/features/home/presentation/home_attendance_presentation.dart';
 import 'package:hongik_ingan/features/home/presentation/layouts/home_page_layout.dart';
+import 'package:hongik_ingan/features/home/presentation/home_splash_messages.dart';
 import 'package:hongik_ingan/features/home/presentation/widgets/home_splash_brand.dart';
 import 'package:hongik_ingan/features/home/presentation/layouts/home_service_workspace.dart';
 import 'package:hongik_ingan/features/home/presentation/widgets/home_campus_summary.dart';
@@ -110,6 +111,9 @@ void main() {
         ProviderScope(
           overrides: [
             homeSplashAnimationProvider.overrideWithValue(false),
+            homeSplashFeedProvider.overrideWithValue(
+              const AsyncData((events: [], messages: [])),
+            ),
             mealChoiceServiceProvider.overrideWithValue(service),
             campusClockProvider.overrideWithValue(
               () => DateTime(2026, 10, 26, 12),

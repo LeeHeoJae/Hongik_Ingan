@@ -160,6 +160,7 @@ class _HomeHeaderState extends ConsumerState<HomeHeader> {
               HomeSplashBrand(
                 titleSize: metrics.titleSize,
                 messages: ref.watch(homeSplashMessagesProvider),
+                event: ref.watch(homeSplashEventProvider),
                 messageRevision: _messageRevision,
                 hidden: MediaQuery.viewInsetsOf(context).bottom > 0,
               ),
