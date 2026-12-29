@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/presentation/app_motion.dart';
 import 'package:hongik_ingan/core/presentation/widgets/jump_ripple_attention.dart';
+import 'package:hongik_ingan/core/presentation/widgets/press_scale.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 
 import '../widgets/home_attendance_action_layout.dart';
@@ -188,20 +189,23 @@ class HomeServiceAttentionSurface extends StatelessWidget {
       borderRadius: 20,
       peakScale: 1.022,
       ringOutset: 12,
-      child: Material(
-        key: ValueKey('home-service-$serviceName'),
-        // AnimatedTheme already interpolates surface, outline, and shadow;
-        // Material's own tween would restart each frame and make outlines lag.
-        animationDuration: Duration.zero,
-        color: palette.cardSurface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: palette.cardOutline),
+      child: PressScale.card(
+        enabled: !isPrimary,
+        child: Material(
+          key: ValueKey('home-service-$serviceName'),
+          // AnimatedTheme already interpolates surface, outline, and shadow;
+          // Material's own tween would restart each frame and make outlines lag.
+          animationDuration: Duration.zero,
+          color: palette.cardSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: palette.cardOutline),
+          ),
+          clipBehavior: Clip.antiAlias,
+          shadowColor: palette.cardShadow,
+          elevation: isPrimary ? 1 : 0,
+          child: child,
         ),
-        clipBehavior: Clip.antiAlias,
-        shadowColor: palette.cardShadow,
-        elevation: isPrimary ? 1 : 0,
-        child: child,
       ),
     );
   }

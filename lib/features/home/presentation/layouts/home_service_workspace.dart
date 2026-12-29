@@ -457,6 +457,8 @@ class _HomeServiceWorkspaceState extends ConsumerState<HomeServiceWorkspace> {
         child: InkWell(
           onTap: () => _promote(service),
           enableFeedback: false,
+          // 눌림은 카드 축소와 배경색으로 보여준다.
+          splashFactory: NoSplash.splashFactory,
           child: ExcludeSemantics(
             child: widget.mobile
                 ? OverflowBox(

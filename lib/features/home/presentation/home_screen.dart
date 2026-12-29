@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hongik_ingan/core/app_info.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
+import 'package:hongik_ingan/core/presentation/widgets/press_scale.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
@@ -433,19 +434,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   }
 
   Widget _buildStudentCardButton(BuildContext context, bool isBusy) =>
-      FilledButton.icon(
-        key: const ValueKey('student-card-button'),
-        style: tonalButtonStyle(context),
-        onPressed: isBusy
-            ? null
-            : () => unawaited(
-                showStudentCardModal(
-                  context,
-                  ref.read(homeControllerProvider).userId ?? _idController.text,
+      PressScale(
+        child: FilledButton.icon(
+          key: const ValueKey('student-card-button'),
+          style: tonalButtonStyle(context),
+          onPressed: isBusy
+              ? null
+              : () => unawaited(
+                  showStudentCardModal(
+                    context,
+                    ref.read(homeControllerProvider).userId ??
+                        _idController.text,
+                  ),
                 ),
-              ),
-        icon: const Icon(Icons.qr_code_2_rounded, size: 22),
-        label: const Text('학생증 QR'),
+          icon: const Icon(Icons.qr_code_2_rounded, size: 22),
+          label: const Text('학생증 QR'),
+        ),
       );
 
   Widget _buildServiceDetail(

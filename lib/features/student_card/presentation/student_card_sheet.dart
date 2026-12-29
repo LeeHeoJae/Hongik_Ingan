@@ -11,6 +11,7 @@ import 'package:hongik_ingan/core/presentation/app_motion.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_animated_switcher.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_content_fade.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
+import 'package:hongik_ingan/core/presentation/widgets/press_scale.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/features/home/application/home_controller.dart';
@@ -606,10 +607,12 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
               const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: _loadQr,
-                  icon: const Icon(Icons.refresh_rounded, size: 18),
-                  label: const Text('다시 시도'),
+                child: PressScale(
+                  child: FilledButton.icon(
+                    onPressed: _loadQr,
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: const Text('다시 시도'),
+                  ),
                 ),
               ),
             ],
@@ -618,10 +621,12 @@ class _StudentCardModalViewState extends ConsumerState<StudentCardModalView>
               const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  style: tonalButtonStyle(context),
-                  child: const Text('닫기'),
+                child: PressScale(
+                  child: FilledButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: tonalButtonStyle(context),
+                    child: const Text('닫기'),
+                  ),
                 ),
               ),
             ],

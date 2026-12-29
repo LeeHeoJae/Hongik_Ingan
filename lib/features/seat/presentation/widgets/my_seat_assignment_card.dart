@@ -8,6 +8,7 @@ import 'package:hongik_ingan/core/presentation/app_motion.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_animated_switcher.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/presentation/widgets/feature_hint_tooltip.dart';
+import 'package:hongik_ingan/core/presentation/widgets/press_scale.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/core/time/campus_clock.dart';
@@ -445,35 +446,39 @@ class _MySeatAssignmentCardState extends ConsumerState<MySeatAssignmentCard>
         duration: reduceMotion ? Duration.zero : AppMotion.contentDuration,
         curve: Curves.easeOutCubic,
         alignment: Alignment.centerRight,
-        child: FilledButton.icon(
-          key: const ValueKey('my-seat-assignment-card'),
-          onPressed: auth.isBusy
-              ? null
-              : () => unawaited(_handleOpen(context, ref, userId)),
-          style: tonalButtonStyle(context).copyWith(
-            minimumSize: const WidgetStatePropertyAll(Size(0, 44)),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            padding: const WidgetStatePropertyAll(
-              EdgeInsets.symmetric(horizontal: 14),
-            ),
-            shape: WidgetStatePropertyAll(
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-            textStyle: WidgetStatePropertyAll(
-              theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                fontFeatures: const [FontFeature.tabularFigures()],
+        child: PressScale(
+          child: FilledButton.icon(
+            key: const ValueKey('my-seat-assignment-card'),
+            onPressed: auth.isBusy
+                ? null
+                : () => unawaited(_handleOpen(context, ref, userId)),
+            style: tonalButtonStyle(context).copyWith(
+              minimumSize: const WidgetStatePropertyAll(Size(0, 44)),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding: const WidgetStatePropertyAll(
+                EdgeInsets.symmetric(horizontal: 14),
+              ),
+              shape: WidgetStatePropertyAll(
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              textStyle: WidgetStatePropertyAll(
+                theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
             ),
+            icon: state.isLoading && assignedRecord == null
+                ? const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : null,
+            label: AppAnimatedSwitcher(
+              child: Text(label, key: ValueKey(label)),
+            ),
           ),
-          icon: state.isLoading && assignedRecord == null
-              ? const SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : null,
-          label: AppAnimatedSwitcher(child: Text(label, key: ValueKey(label))),
         ),
       ),
     );

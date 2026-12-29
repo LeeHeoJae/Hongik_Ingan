@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
+import 'package:hongik_ingan/core/presentation/widgets/press_scale.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 
@@ -73,13 +74,15 @@ class ContentStateMessage extends StatelessWidget {
               ),
               if (actionLabel != null && onAction != null) ...[
                 const SizedBox(height: 18),
-                FilledButton.icon(
-                  onPressed: onAction,
-                  icon: Icon(actionIcon),
-                  label: Text(actionLabel!),
-                  style: tone == ContentStateTone.error
-                      ? null
-                      : tonalButtonStyle(context),
+                PressScale(
+                  child: FilledButton.icon(
+                    onPressed: onAction,
+                    icon: Icon(actionIcon),
+                    label: Text(actionLabel!),
+                    style: tone == ContentStateTone.error
+                        ? null
+                        : tonalButtonStyle(context),
+                  ),
                 ),
               ],
             ],
@@ -115,16 +118,18 @@ class CompactContentStateMessage extends StatelessWidget {
         Theme.of(context).extension<HongikPalette>() ?? HongikPalette.light;
     final button = actionLabel == null
         ? null
-        : FilledButton(
-            onPressed: onAction,
-            style:
-                (tone == ContentStateTone.error
-                        ? const ButtonStyle()
-                        : tonalButtonStyle(context))
-                    .copyWith(
-                      minimumSize: const WidgetStatePropertyAll(Size(96, 44)),
-                    ),
-            child: Text(actionLabel!),
+        : PressScale(
+            child: FilledButton(
+              onPressed: onAction,
+              style:
+                  (tone == ContentStateTone.error
+                          ? const ButtonStyle()
+                          : tonalButtonStyle(context))
+                      .copyWith(
+                        minimumSize: const WidgetStatePropertyAll(Size(96, 44)),
+                      ),
+              child: Text(actionLabel!),
+            ),
           );
     // Beside large text the button would leave no room for the message.
     final stacked =

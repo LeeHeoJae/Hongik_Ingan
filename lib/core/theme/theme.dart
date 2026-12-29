@@ -427,7 +427,7 @@ final class _ButtonStyles {
     ),
     elevation: const WidgetStatePropertyAll(0),
     animationDuration: Duration.zero,
-    // Colour alone shows the state, so the ink effects stay out of the way.
+    // Colour, plus PressScale, shows the state without ink effects.
     splashFactory: NoSplash.splashFactory,
     overlayColor: const WidgetStatePropertyAll(Colors.transparent),
     textStyle: const WidgetStatePropertyAll(

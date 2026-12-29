@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'keep_words_text.dart';
+import 'press_scale.dart';
 
 class CodeEntryField extends StatelessWidget {
   const CodeEntryField({
@@ -119,9 +120,11 @@ class CodeEntryAction extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => ElevatedButton(
-    onPressed: onPressed,
-    style: const ButtonStyle(enableFeedback: false),
-    child: Text(label),
+  Widget build(BuildContext context) => PressScale(
+    child: ElevatedButton(
+      onPressed: onPressed,
+      style: const ButtonStyle(enableFeedback: false),
+      child: Text(label),
+    ),
   );
 }

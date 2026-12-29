@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_notice_transition.dart';
 import 'package:hongik_ingan/core/presentation/widgets/compact_warning_icon.dart';
 import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
+import 'package:hongik_ingan/core/presentation/widgets/press_scale.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 
 import '../../application/seat_assignment_provider.dart';
@@ -199,15 +200,22 @@ class SeatAssignmentModalBody extends ConsumerWidget {
           ],
           if (canRetry) ...[
             const SizedBox(height: 16),
-            FilledButton(onPressed: checkCallback, child: const Text('다시 시도')),
+            PressScale(
+              child: FilledButton(
+                onPressed: checkCallback,
+                child: const Text('다시 시도'),
+              ),
+            ),
           ],
         ],
       );
     } else if (assignment == null) {
-      detail = FilledButton(
-        key: const ValueKey('check-my-seat-button'),
-        onPressed: checkCallback,
-        child: const Text('내 좌석 확인'),
+      detail = PressScale(
+        child: FilledButton(
+          key: const ValueKey('check-my-seat-button'),
+          onPressed: checkCallback,
+          child: const Text('내 좌석 확인'),
+        ),
       );
     } else {
       detail = assignment.isAssigned
@@ -313,14 +321,16 @@ class SeatAssignmentModalBody extends ConsumerWidget {
           helperText: helperText,
         ),
         const SizedBox(height: 16),
-        OutlinedButton(
-          key: const ValueKey('mark-seat-returned-button'),
-          onPressed: state.isLoading
-              ? null
-              : () => unawaited(
-                  ref.read(seatAssignmentProvider.notifier).markReturned(),
-                ),
-          child: const Text('반납했어요'),
+        PressScale(
+          child: OutlinedButton(
+            key: const ValueKey('mark-seat-returned-button'),
+            onPressed: state.isLoading
+                ? null
+                : () => unawaited(
+                    ref.read(seatAssignmentProvider.notifier).markReturned(),
+                  ),
+            child: const Text('반납했어요'),
+          ),
         ),
       ],
     );
@@ -385,16 +395,18 @@ class SeatAssignmentModalBody extends ConsumerWidget {
         if (assignment.unassignedReason ==
             SeatUnassignedReason.dismissedByUser) ...[
           const SizedBox(height: 16),
-          OutlinedButton(
-            key: const ValueKey('undo-mark-seat-returned-button'),
-            onPressed: state.isLoading
-                ? null
-                : () => unawaited(
-                    ref
-                        .read(seatAssignmentProvider.notifier)
-                        .undoMarkReturned(),
-                  ),
-            child: const Text('반납 처리 취소'),
+          PressScale(
+            child: OutlinedButton(
+              key: const ValueKey('undo-mark-seat-returned-button'),
+              onPressed: state.isLoading
+                  ? null
+                  : () => unawaited(
+                      ref
+                          .read(seatAssignmentProvider.notifier)
+                          .undoMarkReturned(),
+                    ),
+              child: const Text('반납 처리 취소'),
+            ),
           ),
         ],
       ],

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
+import 'package:hongik_ingan/core/presentation/widgets/press_scale.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 
@@ -396,47 +397,51 @@ class _LoginFormState extends State<LoginForm> {
               3,
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: widget.isLoading ? null : _submitLogin,
-                  style: ElevatedButton.styleFrom(enableFeedback: false),
-                  child: AnimatedSwitcher(
-                    duration: reduceMotion
-                        ? Duration.zero
-                        : const Duration(milliseconds: 200),
-                    child: widget.isLoading
-                        ? Row(
-                            key: const ValueKey('loading'),
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              ExcludeSemantics(
-                                child: SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(
-                                    color:
-                                        Theme.of(context)
-                                            .elevatedButtonTheme
-                                            .style
-                                            ?.foregroundColor
-                                            ?.resolve({WidgetState.disabled}) ??
-                                        colorScheme.onSurface.withValues(
-                                          alpha: 0.38,
-                                        ),
-                                    strokeWidth: 2,
+                child: PressScale(
+                  child: ElevatedButton(
+                    onPressed: widget.isLoading ? null : _submitLogin,
+                    style: ElevatedButton.styleFrom(enableFeedback: false),
+                    child: AnimatedSwitcher(
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 200),
+                      child: widget.isLoading
+                          ? Row(
+                              key: const ValueKey('loading'),
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                ExcludeSemantics(
+                                  child: SizedBox(
+                                    width: 24,
+                                    height: 24,
+                                    child: CircularProgressIndicator(
+                                      color:
+                                          Theme.of(context)
+                                              .elevatedButtonTheme
+                                              .style
+                                              ?.foregroundColor
+                                              ?.resolve({
+                                                WidgetState.disabled,
+                                              }) ??
+                                          colorScheme.onSurface.withValues(
+                                            alpha: 0.38,
+                                          ),
+                                      strokeWidth: 2,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              const Flexible(
-                                child: Text(
-                                  '로그인 중',
-                                  textAlign: TextAlign.center,
+                                const SizedBox(width: 8),
+                                const Flexible(
+                                  child: Text(
+                                    '로그인 중',
+                                    textAlign: TextAlign.center,
+                                  ),
                                 ),
-                              ),
-                            ],
-                          )
-                        : const Text('통합 로그인'),
+                              ],
+                            )
+                          : const Text('통합 로그인'),
+                    ),
                   ),
                 ),
               ),

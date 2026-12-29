@@ -12,6 +12,7 @@ import 'package:hongik_ingan/core/presentation/widgets/app_animated_switcher.dar
 import 'package:hongik_ingan/core/presentation/widgets/app_dialog.dart';
 import 'package:hongik_ingan/core/presentation/widgets/jump_ripple_attention.dart';
 import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
+import 'package:hongik_ingan/core/presentation/widgets/press_scale.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_controller.dart';
 import 'package:hongik_ingan/features/attendance/application/attendance_location_service.dart';
 import 'package:hongik_ingan/features/attendance/domain/attendance_submission_result.dart';
@@ -450,48 +451,50 @@ class _AttendanceSectionState extends ConsumerState<AttendanceSection> {
           borderRadius: 14,
           peakScale: 1.04,
           ringOutset: 10,
-          child: ElevatedButton(
-            onPressed: attendance.isBusy || widget.sessionLoading
-                ? null
-                : !hasConfirmedLecture
-                ? _refreshLecture
-                : () => _handleAttendance(context),
-            style: (baseStyle ?? ElevatedButton.styleFrom()).copyWith(
-              enableFeedback: false,
-              animationDuration: reduceMotion
-                  ? Duration.zero
-                  : const Duration(milliseconds: 240),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (reduceMotion)
-                  actionIcon
-                else
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 120),
-                    child: actionIcon,
-                  ),
-                Flexible(
-                  child: AppAnimatedSwitcher(
-                    duration: const Duration(milliseconds: 120),
-                    layoutBuilder: (current, previous) => Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        for (final outgoing in previous)
-                          Positioned.fill(child: outgoing),
-                        current ?? const SizedBox.shrink(),
-                      ],
+          child: PressScale(
+            child: ElevatedButton(
+              onPressed: attendance.isBusy || widget.sessionLoading
+                  ? null
+                  : !hasConfirmedLecture
+                  ? _refreshLecture
+                  : () => _handleAttendance(context),
+              style: (baseStyle ?? ElevatedButton.styleFrom()).copyWith(
+                enableFeedback: false,
+                animationDuration: reduceMotion
+                    ? Duration.zero
+                    : const Duration(milliseconds: 240),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (reduceMotion)
+                    actionIcon
+                  else
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 120),
+                      child: actionIcon,
                     ),
-                    child: Text(
-                      actionTitle,
-                      key: ValueKey(actionTitle),
-                      textAlign: TextAlign.center,
+                  Flexible(
+                    child: AppAnimatedSwitcher(
+                      duration: const Duration(milliseconds: 120),
+                      layoutBuilder: (current, previous) => Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          for (final outgoing in previous)
+                            Positioned.fill(child: outgoing),
+                          current ?? const SizedBox.shrink(),
+                        ],
+                      ),
+                      child: Text(
+                        actionTitle,
+                        key: ValueKey(actionTitle),
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );

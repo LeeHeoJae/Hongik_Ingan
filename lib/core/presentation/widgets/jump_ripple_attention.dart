@@ -37,6 +37,9 @@ class JumpRippleAttention extends StatefulWidget {
 
 class _JumpRippleAttentionState extends State<JumpRippleAttention>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  static const _jumpEnd = 450 / 920;
+  static const _jumpPeak = _jumpEnd * 0.42;
+
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: JumpRippleAttention.cycleDuration,
@@ -44,6 +47,7 @@ class _JumpRippleAttentionState extends State<JumpRippleAttention>
   Timer? _nextCycleTimer;
   bool _running = false;
   bool _resumed = true;
+  bool _pressed = false;
 
   @override
   void initState() {
@@ -126,7 +130,7 @@ class _JumpRippleAttentionState extends State<JumpRippleAttention>
   }
 
   void _playOnce() {
-    if (!_canAnimate) return;
+    if (!_canAnimate || _pressed) return;
     _nextCycleTimer?.cancel();
     _controller.forward(from: 0);
   }
@@ -137,6 +141,25 @@ class _JumpRippleAttentionState extends State<JumpRippleAttention>
       _controller.value = 0;
       return;
     }
+    if (!_pressed) _scheduleNextCycle();
+  }
+
+  /// 누르는 동안 점프가 눌림 표현과 겹치거나 버튼이 손끝에서 움직이지 않게 한다.
+  void _handlePress(bool pressed) {
+    if (_pressed == pressed) return;
+    _pressed = pressed;
+    if (!pressed) {
+      if (_running) _scheduleNextCycle();
+      return;
+    }
+    _nextCycleTimer?.cancel();
+    // 떠오르던 중이면 되돌리고, 이미 내려오는 중이면 그대로 착지시킨다.
+    if (_controller.isAnimating && _controller.value < _jumpPeak) {
+      _controller.reverse();
+    }
+  }
+
+  void _scheduleNextCycle() {
     final wait = widget.period - JumpRippleAttention.cycleDuration;
     _nextCycleTimer?.cancel();
     _nextCycleTimer = Timer(wait.isNegative ? Duration.zero : wait, _playOnce);
@@ -144,9 +167,8 @@ class _JumpRippleAttentionState extends State<JumpRippleAttention>
 
   double _scaleAt(double t) {
     // 0 ~ 0.49 (450ms): 점프 후 착지
-    const jumpEnd = 450 / 920;
-    if (t <= 0 || t >= jumpEnd) return 1.0;
-    final p = t / jumpEnd;
+    if (t <= 0 || t >= _jumpEnd) return 1.0;
+    final p = t / _jumpEnd;
     if (p < 0.42) {
       final eased = Curves.easeOutCubic.transform(p / 0.42);
       return 1.0 + (widget.peakScale - 1.0) * eased;
@@ -160,9 +182,8 @@ class _JumpRippleAttentionState extends State<JumpRippleAttention>
   }
 
   double _liftAt(double t) {
-    const jumpEnd = 450 / 920;
-    if (t <= 0 || t >= jumpEnd) return 0.0;
-    final p = t / jumpEnd;
+    if (t <= 0 || t >= _jumpEnd) return 0.0;
+    final p = t / _jumpEnd;
     if (p < 0.42) {
       return -widget.lift * Curves.easeOutCubic.transform(p / 0.42);
     }
@@ -183,31 +204,36 @@ class _JumpRippleAttentionState extends State<JumpRippleAttention>
   @override
   Widget build(BuildContext context) {
     final ringColor = Theme.of(context).colorScheme.primary;
-    return AnimatedBuilder(
-      animation: _controller,
-      child: widget.child,
-      builder: (context, child) {
-        final t = _controller.value;
-        final scale = _scaleAt(t);
-        final dy = _liftAt(t);
-        final ripple = _rippleProgressAt(t);
-        return CustomPaint(
-          painter: ripple > 0
-              ? _LandingRipplePainter(
-                  progress: ripple,
-                  color: ringColor,
-                  borderRadius: widget.borderRadius,
-                  outset: widget.ringOutset,
-                  strokeWidth: widget.ringWidth,
-                  maxOpacity: widget.ringOpacity,
-                )
-              : null,
-          child: Transform.translate(
-            offset: Offset(0, dy),
-            child: Transform.scale(scale: scale, child: child),
-          ),
-        );
-      },
+    return Listener(
+      onPointerDown: (_) => _handlePress(true),
+      onPointerUp: (_) => _handlePress(false),
+      onPointerCancel: (_) => _handlePress(false),
+      child: AnimatedBuilder(
+        animation: _controller,
+        child: widget.child,
+        builder: (context, child) {
+          final t = _controller.value;
+          final scale = _scaleAt(t);
+          final dy = _liftAt(t);
+          final ripple = _rippleProgressAt(t);
+          return CustomPaint(
+            painter: ripple > 0
+                ? _LandingRipplePainter(
+                    progress: ripple,
+                    color: ringColor,
+                    borderRadius: widget.borderRadius,
+                    outset: widget.ringOutset,
+                    strokeWidth: widget.ringWidth,
+                    maxOpacity: widget.ringOpacity,
+                  )
+                : null,
+            child: Transform.translate(
+              offset: Offset(0, dy),
+              child: Transform.scale(scale: scale, child: child),
+            ),
+          );
+        },
+      ),
     );
   }
 }

@@ -77,6 +77,41 @@ void main() {
     },
   );
 
+  testWidgets('auxiliary card presses in, primary card does not', (
+    tester,
+  ) async {
+    final h = _Harness();
+    await h.mount(tester);
+    final seat = find.byKey(const ValueKey('home-service-seat'));
+
+    // 주 영역 카드는 안쪽을 눌러도 그대로다.
+    final primaryRect = tester.getRect(panel);
+    final primaryPress = await tester.startGesture(primaryRect.center);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(panel), primaryRect);
+    await primaryPress.up();
+    await tester.pumpAndSettle();
+
+    final rest = tester.getRect(seat);
+    final press = await tester.startGesture(rest.center);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(seat).width / rest.width, closeTo(0.98, 0.0001));
+    expect(tester.getRect(seat).center, rest.center);
+
+    // 손을 떼면 되돌아오면서 끊김 없이 주 영역으로 커진다.
+    await press.up();
+    var previous = tester.getRect(seat).width;
+    for (var elapsed = 0; elapsed < 480; elapsed += 16) {
+      await tester.pump(const Duration(milliseconds: 16));
+      final current = tester.getRect(seat).width;
+      expect(current, greaterThanOrEqualTo(previous - 0.01));
+      previous = current;
+    }
+    await tester.pumpAndSettle();
+    expect(tester.getRect(seat), primaryRect);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final width in [320.0, 390.0, 1200.0]) {
     for (final dark in [false, true]) {
       testWidgets(

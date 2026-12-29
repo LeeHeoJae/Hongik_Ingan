@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hongik_ingan/core/presentation/widgets/keep_words_text.dart';
+import 'package:hongik_ingan/core/presentation/widgets/press_scale.dart';
 import 'package:hongik_ingan/core/presentation/app_motion.dart';
 import 'package:hongik_ingan/core/theme/color.dart';
 
@@ -136,8 +137,8 @@ class AppDialog extends StatelessWidget {
   final Widget? leading;
   final Widget title;
   final Widget content;
-  final Widget action;
-  final Widget? secondaryAction;
+  final ButtonStyleButton action;
+  final ButtonStyleButton? secondaryAction;
 
   @override
   Widget build(BuildContext context) {
@@ -199,14 +200,16 @@ class AppDialog extends StatelessWidget {
 class AppDialogActions extends StatelessWidget {
   const AppDialogActions({super.key, required this.action, this.secondary});
 
-  final Widget action;
-  final Widget? secondary;
+  final ButtonStyleButton action;
+  final ButtonStyleButton? secondary;
 
   @override
   Widget build(BuildContext context) {
-    if (secondary == null) {
+    final action = PressScale(child: this.action);
+    if (this.secondary == null) {
       return SizedBox(width: double.infinity, child: action);
     }
+    final secondary = PressScale(child: this.secondary!);
     final stacked =
         MediaQuery.sizeOf(context).width < 360 ||
         MediaQuery.textScalerOf(context).scale(17) > 22;
@@ -214,12 +217,12 @@ class AppDialogActions extends StatelessWidget {
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [action, const SizedBox(height: 10), secondary!],
+        children: [action, const SizedBox(height: 10), secondary],
       );
     }
     return Row(
       children: [
-        Expanded(flex: 10, child: secondary!),
+        Expanded(flex: 10, child: secondary),
         const SizedBox(width: 10),
         Expanded(flex: 16, child: action),
       ],
