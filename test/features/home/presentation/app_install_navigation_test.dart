@@ -5,7 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hongik_ingan/core/app.dart';
+import 'package:hongik_ingan/app/app.dart';
 import 'package:hongik_ingan/features/auth/application/session_controller.dart';
 import 'package:hongik_ingan/features/home/presentation/home_splash_messages.dart';
 import 'package:hongik_ingan/features/home/presentation/widgets/home_splash_brand.dart';

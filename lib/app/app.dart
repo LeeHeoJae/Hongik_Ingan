@@ -1,12 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:hongik_ingan/core/logging/keyboard_diagnostics.dart';
+import 'package:hongik_ingan/core/navigation/modal_navigation.dart';
 import 'package:hongik_ingan/core/theme/theme.dart';
 import 'package:hongik_ingan/core/theme/theme_mode_provider.dart';
 
 import 'package:hongik_ingan/features/home/presentation/home_screen.dart';
-
-import 'navigation/modal_navigation.dart';
-import 'logging/keyboard_diagnostics.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
