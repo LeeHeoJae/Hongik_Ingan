@@ -4,13 +4,15 @@
 
 # 홍익인간
 
-> **전자출결 화면에 빠르게 도달할 수 있도록 만든 홍익대학교 학생용 비공식 오픈소스 앱**
+<p><strong>전자출결 화면에 빠르게 도달할 수 있도록 만든 홍익대학교 학생용 비공식 오픈소스 앱</strong></p>
 
-[![Latest Release](https://img.shields.io/github/v/release/LeeHeoJae/Hongik_Ingan?label=Release)](https://github.com/LeeHeoJae/Hongik_Ingan/releases)
-[![Downloads](https://img.shields.io/github/downloads/LeeHeoJae/Hongik_Ingan/total?label=Downloads)](https://github.com/LeeHeoJae/Hongik_Ingan/releases)
-[![Stars](https://img.shields.io/github/stars/LeeHeoJae/Hongik_Ingan?style=flat&label=Stars)](https://github.com/LeeHeoJae/Hongik_Ingan/stargazers)
-[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
-![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Web%20PWA-05014A)
+<p align="center">
+  <a href="https://github.com/LeeHeoJae/Hongik_Ingan/releases"><img src="https://img.shields.io/github/v/release/LeeHeoJae/Hongik_Ingan?label=Release" alt="Latest Release" /></a>
+  <a href="https://github.com/LeeHeoJae/Hongik_Ingan/releases"><img src="https://img.shields.io/github/downloads/LeeHeoJae/Hongik_Ingan/total?label=Downloads" alt="Downloads" /></a>
+  <a href="https://github.com/LeeHeoJae/Hongik_Ingan/stargazers"><img src="https://img.shields.io/github/stars/LeeHeoJae/Hongik_Ingan?style=flat&label=Stars" alt="Stars" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-blue.svg" alt="License: AGPL-3.0" /></a>
+  <img src="https://img.shields.io/badge/Platform-Android%20%7C%20Web%20PWA-05014A" alt="Platform" />
+</p>
 
 [바로 사용하기](#바로-사용하기) | [웹 버전 열기](https://hongik-ingan.vercel.app) | [GitHub Releases](https://github.com/LeeHeoJae/Hongik_Ingan/releases) | [개인정보처리방침](https://hongik-ingan.vercel.app/privacy.html)
 
